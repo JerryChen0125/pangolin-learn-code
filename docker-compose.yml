@@ -1,0 +1,53 @@
+# docker-compose.yml
+services:
+  # 1. 資料庫服務 (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: pangolin_db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASS:-postgres}
+      POSTGRES_DB: ${DB_NAME:-pangolin_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db_init:/docker-entrypoint-initdb.d
+
+  # 2. Python 後端服務
+  backend:
+    build:
+      context: ./backend
+    container_name: pangolin_backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASS:-postgres}@db:5432/${DB_NAME:-pangolin_db}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    depends_on:
+      - db
+    volumes:
+      # 掛載本地端目錄，這樣改 Python 程式碼時不用一直重 build
+      - ./backend:/app
+      # 讓後端可以讀取到外部的 questions 資料夾
+      - ./questions:/app/questions
+
+  # 3. 前端網頁服務 (Nginx)
+  frontend:
+    build:
+      context: ./frontend
+    container_name: pangolin_frontend
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    volumes:
+      # 掛載本地端目錄，存檔 HTML/JS 會即時更新
+      - ./frontend:/usr/share/nginx/html
+
+# 宣告資料庫的持久化儲存空間
+volumes:
+  pgdata:
