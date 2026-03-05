@@ -1,0 +1,135 @@
+/* 基礎設定與字體 */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
+    background-color: #fdfbf7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* 主容器 (外層黑框) */
+.shop-box {
+    display: flex;
+    flex-direction: column;
+    width: 800px;
+    height: 500px;
+    background-color: #ffffff;
+    border: 3px solid #000000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* ================= 上方導覽區 ================= */
+.shop-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 30px;
+    border-bottom: 3px solid #000000; /* 水平黑線 */
+    position: relative;
+}
+
+.home-btn {
+    width: 40px;
+    height: 40px;
+    border: 2px solid #0066cc;
+    border-radius: 50%; /* 改成圓形以符合草圖左上角的圓圈感 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.home-btn:hover {
+    background-color: #e6f0fa;
+}
+
+.shop-title {
+    color: #0066cc; /* 藍色標題 */
+    font-size: 2rem;
+    margin: 0;
+    letter-spacing: 3px;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%); /* 確保標題絕對置中 */
+}
+
+.points-display {
+    color: #0066cc;
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+.points-value {
+    color: #ef4444; /* 紅/粉色的數字 */
+    margin-right: 5px;
+}
+
+/* ================= 下方內容區 ================= */
+.shop-body {
+    display: flex;
+    flex: 1; /* 填滿剩餘高度 */
+}
+
+/* 左側分類欄 */
+.left-sidebar {
+    width: 25%;
+    border-right: 3px solid #000000; /* 垂直黑線 */
+    padding: 40px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.category-item {
+    color: #f59e0b; /* 橘黃色字體 */
+    font-size: 1.8rem;
+    font-weight: bold;
+    padding-bottom: 10px;
+    border-bottom: 3px solid #000000; /* 分類下方的短黑線 */
+    width: 60%;
+    text-align: center;
+}
+
+/* 右側商品列表 */
+.right-content {
+    width: 75%;
+    padding: 40px 50px;
+    overflow-y: auto;
+}
+
+.items-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+/* 單項商品 */
+.item-row {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.item-icon {
+    font-size: 2.5rem; /* 用 Emoji 當作蘋果/蟲蟲圖示 */
+}
+
+.item-name {
+    color: #0066cc; /* 藍色商品名 */
+    font-size: 1.5rem;
+    font-weight: bold;
+    width: 150px; /* 固定寬度讓價格對齊 */
+}
+
+.item-price {
+    color: #ef4444; /* 紅色價格 */
+    font-size: 1.5rem;
+    font-weight: bold;
+}

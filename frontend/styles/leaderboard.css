@@ -1,0 +1,126 @@
+/* 基礎設定 */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
+    background-color: #fdfbf7;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+}
+
+/* 主容器 (對應手稿的大黑框) */
+.leaderboard-box {
+    display: flex;
+    width: 800px;
+    height: 500px;
+    background-color: #ffffff;
+    border: 3px solid #000000; /* 外層黑框 */
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+/* ================= 左側面板 ================= */
+.left-panel {
+    width: 30%;
+    border-right: 3px solid #000000; /* 垂直黑線分隔 */
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 返回首頁按鈕 (藍色方框) */
+/* 修改後的：返回首頁按鈕 (藍色圓圈) */
+.home-btn {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    width: 40px; 
+    height: 40px; 
+    border: 2px solid #0066cc;
+    border-radius: 50%; /* 加上這行，就會變成正圓形 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+.home-btn:hover {
+    background-color: #e6f0fa;
+}
+
+/* 左側直式標題 */
+.panel-title {
+    color: #0066cc;
+    font-size: 2rem;
+    line-height: 1.2;
+    text-align: center;
+    margin-top: 60px;
+    letter-spacing: 5px;
+}
+
+/* ================= 右側面板 ================= */
+.right-panel {
+    width: 70%;
+    padding: 40px 50px;
+    overflow-y: auto;
+}
+
+/* 列表容器 */
+.ranking-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+}
+
+/* 單筆資料 */
+.ranking-item {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+/* 名次黃色圈圈 */
+.rank-circle {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 2px solid #fbbf24; /* 黃色框 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #0066cc; /* 藍色數字 */
+    font-size: 1.5rem;
+    font-weight: bold;
+    position: relative;
+}
+
+/* 第一名的紅色火花 */
+.fire-icon {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ef4444; /* 紅色 */
+    font-size: 1.5rem;
+}
+
+/* 玩家名稱 */
+.username {
+    color: #0066cc;
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+/* 玩家分數 (靠右對齊) */
+.score {
+    margin-left: auto;
+    color: #0066cc;
+    font-size: 1.2rem;
+}
