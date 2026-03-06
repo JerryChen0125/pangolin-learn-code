@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>第一關 - 穿山甲 C 語言教學</title>
+    <link rel="stylesheet" href="./styles/game.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.js"></script>
+</head>
+<body>
+    <header class="game-header">
+        <button class="back-btn" onclick="window.history.back()">←</button>
+        <h1 class="level-title">第一關 XXX</h1>
+        
+        <div class="control-panel">
+            <span id="timer-display">00:00</span>
+            <button class="ctrl-btn btn-play" id="btn-play" title="開始/計時">▶</button>
+            <button class="ctrl-btn btn-pause" id="btn-pause" title="暫停">⏸</button>
+            <button class="ctrl-btn btn-save" id="btn-save" title="儲存">💾</button>
+        </div>
+    </header>
+
+    <main class="workspace">
+        
+        <section class="left-panel" id="left-panel">
+            <div class="tabs">
+                <button class="tab-btn active" data-target="tab-question">題目</button>
+                <button class="tab-btn" data-target="tab-example">範例說明</button>
+                <button class="tab-btn" data-target="tab-ai" id="tab-btn-ai">AI聊天記錄</button>
+            </div>
+            <div class="tab-content">
+                <div id="tab-question" class="tab-pane active">
+                    <p>這裡未來會透過資料庫匯入題目敘述...</p>
+                </div>
+                <div id="tab-example" class="tab-pane">
+                    <p>這裡放輸入與輸出的範例說明...</p>
+                </div>
+                <div id="tab-ai" class="tab-pane ai-chat-container">
+                    <div class="chat-history" id="chat-history">
+                        <div class="chat-message ai-message">
+                            你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！
+                        </div>
+                    </div>
+                    <div class="chat-input-area">
+                        <input type="text" id="chat-input" placeholder="輸入問題與穿山甲討論...">
+                        <button id="send-btn">發送</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <div class="resizer resizer-x" id="resizer-x"></div>
+
+        <section class="right-panel">
+            
+            <div class="editor-area" id="editor-area">
+                <div id="code-editor"></div>
+            </div>
+
+            <div class="resizer resizer-y" id="resizer-y"></div>
+
+            <div class="bottom-area" id="bottom-area">
+                <div class="tabs">
+                    <button class="tab-btn active" data-target="tab-terminal">Terminal</button>
+                    <button class="tab-btn" data-target="tab-judge">Judge結果</button>
+                    <button class="tab-btn" data-target="tab-detect">偵測問題</button>
+                </div>
+                <div class="tab-content">
+                    <div id="tab-terminal" class="tab-pane active">
+                        <p class="terminal-text">> 程式執行結果會顯示在這裡...</p>
+                    </div>
+                    <div id="tab-judge" class="tab-pane">
+                        <p>AC / WA 結果...</p>
+                    </div>
+                    <div id="tab-detect" class="tab-pane">
+                        <p>語法錯誤提示...</p>
+                    </div>
+                </div>
+
+                <div class="mascot-container" id="mascot-btn">
+                    <div class="speech-bubble">需要幫忙嗎？點我！</div>
+                    <div id="corner-mascot" class="mascot-anim"></div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <div id="galgame-overlay" class="galgame-overlay">
+    <div id="galgame-mascot" class="galgame-mascot"></div>
+
+    <div class="galgame-dialog">
+        <h3 class="dialog-name">快樂小狗助教 (暫代穿山甲)</h3>
+        <p class="dialog-text" id="dialog-text">我看你盯著螢幕很久了，是不是遇到困難了呢？需要我給你一些提示嗎？</p>
+
+        <div class="dialog-choices">
+            <button class="choice-btn btn-yes" id="btn-need-help">好啊，拜託你了！</button>
+            <button class="choice-btn btn-no" id="btn-no-help">不用，我想自己再試試看。</button>
+        </div>
+    </div>
+</div>
+    <script src="./js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+/* 基礎重置 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    font-family: 'Microsoft JhengHei', sans-serif;
+    background-color: #fdfbf7;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* 頂部導覽列 */
+.game-header {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    background-color: #fff;
+    border-bottom: 2px solid #333;
+}
+.back-btn {
+    font-size: 24px;
+    background: none;
+    border: 1px solid #ccc;
+    border-radius: 50%;
+    width: 40px; height: 40px;
+    cursor: pointer;
+}
+.level-title { color: #3b82f6; font-size: 1.5rem; }
+
+/* 控制按鈕 (右上角) */
+.control-panel { display: flex; align-items: center; gap: 10px; }
+#timer-display { font-weight: bold; font-size: 1.2rem; margin-right: 10px; }
+.ctrl-btn {
+    width: 35px; height: 35px;
+    border-radius: 50%;
+    border: 2px solid #ccc;
+    cursor: pointer;
+    font-size: 16px;
+    background: white;
+}
+.btn-play { border-color: #22c55e; color: #22c55e; } /* 綠色 */
+.btn-pause { border-color: #ef4444; color: #ef4444; } /* 紅色 */
+.btn-save { border-color: #f59e0b; color: #f59e0b; } /* 橘色 */
+
+/* 主要工作區 (Flex 佈局) */
+.workspace {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 60px);
+}
+
+/* 拖曳桿 (對應草圖的紅色雙向箭頭) */
+.resizer { background-color: #ccc; z-index: 10; }
+.resizer:hover { background-color: #ef4444; } /* 摸到變紅色 */
+.resizer-x { width: 6px; cursor: col-resize; }
+.resizer-y { height: 6px; cursor: row-resize; }
+
+/* 面板共用設定 */
+.left-panel { width: 30%; display: flex; flex-direction: column; background: #fff; }
+.right-panel { flex: 1; display: flex; flex-direction: column; }
+.editor-area { height: 60%; display: flex; flex-direction: column; }
+.bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: #f8f9fa;}
+
+/* 頁籤 UI */
+.tabs {
+    display: flex;
+    padding: 10px;
+    gap: 10px;
+    border-bottom: 1px solid #ddd;
+}
+.tab-btn {
+    padding: 5px 15px;
+    border: 2px solid #aaa;
+    border-radius: 20px;
+    background: white;
+    cursor: pointer;
+    color: #3b82f6;
+    font-weight: bold;
+}
+.tab-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+.tab-content { flex: 1; padding: 15px; overflow-y: auto; }
+.tab-pane { display: none; height: 100%; }
+.tab-pane.active { display: block; }
+#tab-ai.active { display: flex; }
+
+/* 程式碼編輯器 */
+#code-editor { flex: 1; width: 100%; font-size: 16px; }
+
+/* AI 聊天區塊 */
+.ai-chat-container { flex-direction: column; height: 100%; }
+.chat-history { flex: 1; overflow-y: auto; margin-bottom: 10px; }
+.chat-message { padding: 10px; border-radius: 10px; margin-bottom: 10px; max-width: 80%; }
+.ai-message { background-color: #fce7f3; align-self: flex-start; }
+.user-message { background-color: #dbeafe; align-self: flex-end; margin-left: auto; }
+.chat-input-area { display: flex; gap: 5px; }
+.chat-input-area input { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+.chat-input-area button { padding: 8px 15px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; }
+
+/* 吉祥物與對話框 (右下角) */
+.mascot-container {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.2s;
+}
+.mascot-container:hover { transform: scale(1.05); }
+.mascot-img {
+    width: 100px; /* 依照您的圖片調整 */
+    height: 100px;
+    object-fit: contain;
+}
+.speech-bubble {
+    background: white;
+    border: 2px solid #f472b6;
+    border-radius: 15px;
+    padding: 8px 12px;
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 10px;
+    position: relative;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+/* 對話框的三角形游標 */
+.speech-bubble::after {
+    content: ''; position: absolute; bottom: -10px; right: 20px;
+    border-width: 10px 10px 0 0; border-style: solid;
+    border-color: #f472b6 transparent transparent transparent;
+}
+
+/* 右下角 Lottie 容器大小 */
+.mascot-anim {
+    width: 100px;
+    height: 100px;
+}
+
+/* =========================================
+   Galgame 互動覆蓋層樣式
+   ========================================= */
+.galgame-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.7); /* 淡灰色/半透明黑底 */
+    z-index: 2000;
+    
+    /* 🌟 魔法核心：把 display: none 換成這三行隱身術 */
+    display: flex; 
+    opacity: 0; 
+    visibility: hidden;
+    pointer-events: none; /* 讓滑鼠可以直接穿透它，避免擋到後面的程式碼 */
+
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    padding-bottom: 30px;
+    transition: opacity 0.4s ease-out, visibility 0.4s; /* 用轉場代替原本的 fadeIn 動畫 */
+}
+
+/* 當加上 active class 時解除隱身 */
+.galgame-overlay.active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto; /* 恢復可點擊狀態 */
+}
+
+.galgame-mascot {
+    width: 400px; 
+    height: 400px;
+    margin-bottom: -30px; 
+    z-index: 2001;
+    transform: scale(0);
+}
+/* 當背景層加上 active 時，觸發彈跳放大動畫 */
+.galgame-overlay.active .galgame-mascot {
+    /* 使用 cubic-bezier 做出帶有 Q 彈感的動畫 */
+    animation: jumpToCenter 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    animation-delay: 0.1s; /* 稍微慢一點點出來，感覺更生動 */
+}
+
+/* 🌟 新增這段：從小狗原本的右下角，飛到畫面中間並放大的動畫 */
+@keyframes jumpToCenter {
+    0% {
+        transform: scale(0.2) translate(50vw, 50vh); /* 起點在右下角 */
+        opacity: 0;
+    }
+    100% {
+        transform: scale(1) translate(0, 0); /* 終點在正中間 */
+        opacity: 1;
+    }
+}
+
+.galgame-dialog {
+    width: 80%;
+    max-width: 800px;
+    background: rgba(255, 255, 255, 0.95);
+    border: 4px solid #f472b6;
+    border-radius: 15px;
+    padding: 25px 35px;
+    z-index: 2002;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+}
+
+.dialog-name { color: #f472b6; margin-bottom: 12px; font-size: 1.5rem; }
+.dialog-text { font-size: 1.2rem; line-height: 1.6; color: #333; min-height: 80px; }
+.dialog-choices { display: flex; gap: 15px; margin-top: 20px; justify-content: flex-end; }
+
+.choice-btn {
+    padding: 10px 25px; font-size: 1.1rem; cursor: pointer;
+    border: none; border-radius: 8px; font-weight: bold; transition: 0.2s;
+}
+.btn-yes { background: #3b82f6; color: white; }
+.btn-yes:hover { background: #2563eb; transform: scale(1.05); }
+.btn-no { background: #e5e7eb; color: #4b5563; }
+.btn-no:hover { background: #d1d5db; transform: scale(1.05); }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
