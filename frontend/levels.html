@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>選擇關卡 - 櫻花養成計畫</title>
+    <link rel="stylesheet" href="./styles/levels.css">
+</head>
+<body>
+    <div class="sky-background">
+        <div class="cloud cloud-1">☁️</div>
+        <div class="cloud cloud-2">☁️</div>
+        <div class="cloud cloud-3">☁️</div>
+    </div>
+
+    <a href="javascript:history.back()" class="home-btn">🏠</a>
+
+    <h1 class="title">選擇關卡</h1>
+
+    <div class="scene">
+        <div class="ground-3d">
+            <div class="buried-rock rock-1"></div>
+            <div class="buried-rock rock-2"></div>
+        </div>
+
+        <div class="objects-container">
+            <div class="decorations">
+                <div class="deco-item rock" style="left: 15%;">🪨</div>
+                <div class="deco-item grass" style="left: 35%;">🌿</div>
+                <div class="deco-item grass" style="left: 75%;">🌿</div>
+                <div class="deco-item petal" style="left: 85%;">🌸</div>
+            </div>
+
+            <div class="sapling-container">
+                <div class="sapling-glow"></div>
+                <div class="sapling">🌱</div>
+            </div>
+
+            <div class="pangolin" id="pangolin">
+                <div class="body"></div>
+                <div class="eye"></div>
+            </div>
+
+            <div class="level-zone">
+                <div class="signpost">
+                    <div class="board">關卡 1</div>
+                    <div class="pole"></div>
+                </div>
+                
+                <div class="hole" id="hole-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="levels.js"></script>
+</body>
+</html>

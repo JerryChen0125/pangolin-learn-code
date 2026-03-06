@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地下關卡 - C語言學習平台</title>
+    <link rel="stylesheet" href="./styles/level_under.css">
+</head>
+<body>
+    <a href="javascript:history.back()" class="home-btn">🏠 返回地面</a>
+
+    <div class="surface-edge">
+        <div class="hole-shadow"></div>
+    </div>
+
+    <div class="underground-world" id="underground-world">
+        <svg class="tunnel-svg" id="tunnel-svg"></svg>
+        
+        <div id="map-container"></div>
+    </div>
+
+    <div class="info-modal-overlay" id="info-modal">
+        <div class="info-card">
+            <button class="close-btn" id="close-modal">✖</button>
+            <h2 id="card-title">關卡標題</h2>
+            <div class="card-details">
+                <p>🌸 獲得花瓣：<span id="card-petals">0</span></p>
+                <p>⏱️ 通關時間：<span id="card-time">--:--</span></p>
+            </div>
+            <button class="start-btn" id="start-level-btn">開始挑戰 (模擬通關)</button>
+        </div>
+    </div>
+
+    <script src="level_under.js"></script>
+</body>
+</html>

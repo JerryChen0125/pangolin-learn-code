@@ -1,0 +1,282 @@
+/* =========================================
+   1. 基礎設定與動態天空
+   ========================================= */
+body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
+    /* 換成春意盎然的魔法晨曦天空漸層 */
+    background: linear-gradient(135deg, #a1c4fd 0%, #c2e9fb 100%);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.sky-background {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+/* 雲朵動畫 */
+.cloud {
+    position: absolute;
+    font-size: 60px;
+    opacity: 0.8;
+    animation: floatCloud linear infinite;
+}
+
+.cloud-1 { top: 10%; left: -10%; animation-duration: 40s; font-size: 80px; }
+.cloud-2 { top: 25%; left: -20%; animation-duration: 55s; font-size: 50px; opacity: 0.6; }
+.cloud-3 { top: 15%; left: -15%; animation-duration: 70s; font-size: 100px; opacity: 0.9; }
+
+@keyframes floatCloud {
+    from { transform: translateX(-10vw); }
+    to { transform: translateX(110vw); }
+}
+
+.title {
+    position: absolute;
+    top: 30px;
+    width: 100%;
+    text-align: center;
+    color: #ffffff;
+    font-size: 2.8rem;
+    margin: 0;
+    letter-spacing: 3px;
+    z-index: 10;
+    /* 讓標題有遊戲 Logo 的厚實感 */
+    text-shadow: 2px 2px 0 #3b82f6, 4px 4px 0 #1e3a8a, 0 0 20px rgba(255, 255, 255, 0.5);
+}
+
+.scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    z-index: 1;
+}
+
+/* =========================================
+   2. 強化版泥土地層
+   ========================================= */
+.ground-3d {
+    position: absolute;
+    bottom: 0;
+    width: 100vw;
+    height: 20vh;
+    /* 更豐富的泥土層次 */
+    background: linear-gradient(to bottom, #6d4c41 0%, #4e342e 40%, #3e2723 100%);
+    /* 草地受光面改為鮮亮的翠綠色 */
+    border-top: 18px solid #7cb342;
+    box-shadow: inset 0 20px 30px -10px rgba(0,0,0,0.7), 0 -5px 15px rgba(124, 179, 66, 0.4);
+    z-index: 1;
+}
+
+/* 泥土顆粒 */
+.ground-3d::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: radial-gradient(circle, #2a1a17 2px, transparent 2.5px);
+    background-size: 30px 30px;
+    opacity: 0.3;
+}
+
+/* 埋在土裡的小岩塊裝飾 */
+.buried-rock {
+    position: absolute;
+    background: #5d4037;
+    border-radius: 50%;
+    box-shadow: inset -2px -2px 5px rgba(0,0,0,0.5);
+}
+.rock-1 { width: 40px; height: 25px; top: 30%; left: 25%; }
+.rock-2 { width: 60px; height: 35px; top: 60%; left: 70%; }
+
+/* =========================================
+   3. 物件層與主角樹苗
+   ========================================= */
+.objects-container {
+    position: absolute;
+    bottom: 20vh; 
+    width: 100vw;
+    height: 150px;
+    z-index: 2;
+}
+
+/* 背景裝飾物 (石頭、草、花瓣) */
+.decorations .deco-item {
+    position: absolute;
+    bottom: -8px;
+    font-size: 24px;
+    z-index: 1;
+    filter: drop-shadow(0 5px 2px rgba(0,0,0,0.2));
+}
+
+/* 樹苗容器與發光魔法陣 */
+.sapling-container {
+    position: absolute;
+    left: 50%;
+    bottom: -15px;
+    transform: translateX(-50%);
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+/* 樹底下的神聖光暈 */
+.sapling-glow {
+    position: absolute;
+    bottom: 0;
+    width: 120px;
+    height: 30px;
+    background: radial-gradient(ellipse, rgba(255, 235, 59, 0.6) 0%, rgba(255, 235, 59, 0) 70%);
+    border-radius: 50%;
+    animation: pulseGlow 2s infinite alternate;
+}
+
+@keyframes pulseGlow {
+    from { transform: scale(1); opacity: 0.6; }
+    to { transform: scale(1.3); opacity: 1; }
+}
+
+.sapling {
+    font-size: 150px; 
+    z-index: 2;
+    filter: drop-shadow(0 10px 10px rgba(0,0,0,0.3));
+    /* 給樹苗一點呼吸感 */
+    animation: breathe 3s ease-in-out infinite;
+    transform-origin: bottom center;
+}
+
+@keyframes breathe {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(1.02); }
+}
+
+/* =========================================
+   4. 互動關卡區 (告示牌、地洞)
+   ========================================= */
+.level-zone {
+    position: absolute;
+    left: calc(50% + 150px); 
+    bottom: 0;
+    width: 250px;
+    height: 100px;
+}
+
+.signpost {
+    position: absolute;
+    left: 20px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* 讓牌子也有陰影 */
+    filter: drop-shadow(3px 5px 2px rgba(0,0,0,0.3));
+}
+
+.signpost .board {
+    background: linear-gradient(to bottom, #fcd34d, #f59e0b);
+    border: 2px solid #92400e;
+    border-radius: 5px;
+    padding: 6px 14px;
+    color: #451a03;
+    font-weight: bold;
+    font-size: 16px;
+    z-index: 2;
+}
+
+.signpost .pole {
+    width: 8px;
+    height: 35px;
+    background: linear-gradient(to right, #b45309, #78350f);
+    z-index: 1;
+}
+
+.hole {
+    position: absolute;
+    left: -10px;
+    bottom: -20px; 
+    width: 90px;
+    height: 30px;
+    background-color: #1a100c; 
+    border-radius: 50%;
+    border-bottom: 3px solid #7cb342; /* 對齊草地顏色 */
+    box-shadow: inset 0 10px 15px rgba(0,0,0,1), 0 5px 5px rgba(0,0,0,0.3);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    z-index: 1;
+}
+
+.hole:hover {
+    transform: scale(1.05);
+    box-shadow: inset 0 12px 15px rgba(0,0,0,1), 0 0 20px rgba(252, 211, 77, 0.4); /* 洞口發微光 */
+}
+
+/* =========================================
+   5. UI與穿山甲 (維持你喜歡的設定)
+   ========================================= */
+.home-btn {
+    position: absolute;
+    top: 25px;
+    left: 30px;
+    font-size: 1.8rem;
+    text-decoration: none;
+    z-index: 100;
+    background: rgba(255, 255, 255, 0.9);
+    border: 3px solid #3b82f6;
+    border-radius: 50%;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.2s, background 0.2s;
+}
+
+.home-btn:hover {
+    transform: scale(1.1) rotate(-10deg);
+    background: #eef2ff;
+}
+
+.pangolin {
+    position: absolute;
+    left: 10%; 
+    bottom: -5px;
+    width: 45px;
+    height: 28px;
+    z-index: 3;
+    transition: transform 0.3s ease-in-out;
+    filter: drop-shadow(0 5px 3px rgba(0,0,0,0.4)); /* 增加角色的立體陰影 */
+}
+
+.pangolin .body {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #a0522d 0%, #8b4513 100%);
+    border-radius: 20px 20px 5px 5px;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.3);
+}
+
+.pangolin .eye {
+    position: absolute;
+    left: 8px;
+    top: 10px;
+    width: 5px;
+    height: 5px;
+    background-color: white;
+    border-radius: 50%;
+}
+
+.pangolin.jumping { transition: none !important; }
+
+.jump-into-hole { animation: diveIn 0.8s forwards ease-in-out; }
+
+@keyframes diveIn {
+    0% { transform: translateY(0) scale(1); }
+    40% { transform: translate(-30px, -50px) scale(1.1) rotate(-30deg); }
+    100% { transform: translate(-45px, 20px) scale(0) rotate(30deg); opacity: 0; }
+}
