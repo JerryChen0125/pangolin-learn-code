@@ -17,4 +17,4 @@ COPY . .
 
 # 預設啟動指令 (假設使用 Flask 或 FastAPI)
 # 若使用 FastAPI 請改為 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000"]
-CMD ["python", "app.py"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
