@@ -117,7 +117,8 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 
 
--- #level表資料
+-- #level表資料(label欄位有待研究，學長姊的label設計了65關?)
+-- (欄位順序: level_id(自動遞增), title, description, difficulty, label, petals, active, level_language, input_description, output_description)
 INSERT INTO level VALUES 
 (DEFAULT, '輸入', '學習所有程式語言的第一個練習題：請寫一個程式，可以讀入指定的字串，並且輸出指定的字串。例如：輸入字串 "world"，則請輸出 "hello, world"。', 'easy', 'Basic Concepts', 10, TRUE, 'C', '輸入總共一行，內含一組文字。', '輸出題目指定的文字。'),
 (DEFAULT, '找出和', '請寫一個程式，讀入兩個數字，並求出它們的和。', 'easy', 'input and output', 20, TRUE, 'C', '每組輸入共一行，內含有兩個整數 a, b，以空白隔開，a, b絕對值皆小於10的6次方。', '對於每組輸入，輸出該兩整數的和。'),
@@ -196,3 +197,9 @@ INSERT INTO testcases VALUES
 -- 關卡 16：十進制轉二進制 (函式變體)
 (DEFAULT, 16, '65', '二進制值是：1000001', FALSE),
 (DEFAULT, 16, '55', '二進制值是：110111', TRUE);
+
+
+
+-- #商店表資料
+-- (欄位順序: goods_id(自動遞增), good_name, goods_price, goods_info)
+INSERT INTO shop VALUES (DEFAULT, '普通肥料', 10, '單價為10花瓣，可以增加培育值。');
