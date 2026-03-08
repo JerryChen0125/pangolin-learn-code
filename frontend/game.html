@@ -25,17 +25,16 @@
         
         <section class="left-panel" id="left-panel">
             <div class="tabs">
-                <button class="tab-btn active" data-target="tab-question">題目</button>
-                <button class="tab-btn" data-target="tab-example">範例說明</button>
+                <button class="tab-btn active" data-target="tab-desc">題目敘述</button>
                 <button class="tab-btn" data-target="tab-ai" id="tab-btn-ai">AI聊天記錄</button>
             </div>
             <div class="tab-content">
-                <div id="tab-question" class="tab-pane active">
-                    <p>這裡未來會透過資料庫匯入題目敘述...</p>
+                <div id="tab-desc" class="tab-pane active">
+                    <div id="level-description" style="padding: 10px;">
+                        <p>努力載入題目中，請稍候...</p>
+                    </div>
                 </div>
-                <div id="tab-example" class="tab-pane">
-                    <p>這裡放輸入與輸出的範例說明...</p>
-                </div>
+                
                 <div id="tab-ai" class="tab-pane ai-chat-container">
                     <div class="chat-history" id="chat-history">
                         <div class="chat-message ai-message">
@@ -88,18 +87,18 @@
     </main>
 
     <div id="galgame-overlay" class="galgame-overlay">
-    <div id="galgame-mascot" class="galgame-mascot"></div>
+        <div id="galgame-mascot" class="galgame-mascot"></div>
 
-    <div class="galgame-dialog">
-        <h3 class="dialog-name">快樂小狗助教 (暫代穿山甲)</h3>
-        <p class="dialog-text" id="dialog-text">我看你盯著螢幕很久了，是不是遇到困難了呢？需要我給你一些提示嗎？</p>
+        <div class="galgame-dialog">
+            <h3 class="dialog-name">快樂小狗助教 (暫代穿山甲)</h3>
+            <p class="dialog-text" id="dialog-text">我看你盯著螢幕很久了，是不是遇到困難了呢？需要我給你一些提示嗎？</p>
 
-        <div class="dialog-choices">
-            <button class="choice-btn btn-yes" id="btn-need-help">好啊，拜託你了！</button>
-            <button class="choice-btn btn-no" id="btn-no-help">不用，我想自己再試試看。</button>
+            <div class="dialog-choices">
+                <button class="choice-btn btn-yes" id="btn-need-help">好啊，拜託你了！</button>
+                <button class="choice-btn btn-no" id="btn-no-help">不用，我想自己再試試看。</button>
+            </div>
         </div>
     </div>
-</div>
     <script src="./js/game.js"></script>
 </body>
 </html>
