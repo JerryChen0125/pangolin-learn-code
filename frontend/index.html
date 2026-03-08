@@ -1,37 +1,49 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Welcome to the world of C language</title>
-    <link rel="stylesheet" href="./styles/main.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>穿山甲陪你學程式</title>
+  <link rel="stylesheet" href="styles/welcome.css">
 </head>
+
+<nav class="navbar">
+  <div class="nav-container">
+    <a href="index.html" class="logo">穿山甲學程式</a>
+    
+    <ul class="nav-links">
+      <li><a href="login.html">登入</a></li>
+      <li><a href="register.html">註冊</a></li>
+      <li><a href="leaderboard.html">排行榜</a></li>
+      <li><a href="#" class="about">關於我們</a></li>
+    </ul>
+    
+    <!-- 手機漢堡選單（之後再做 JS 展開） -->
+    <div class="hamburger">☰</div>
+  </div>
+</nav>
+
 <body>
-    <div id="app">
-        <h1 class="title">Welcome to the world of C language</h1>
 
-        <div class="tree-container">
-            <img src="./assets/tree.jpg" alt="櫻花樹" class="cherry-tree">
+  <div class="container">
+    <div class="sakura-rain"></div>
+    <header class="header">
+      <h1>穿山甲陪你學 C 與 Java</h1>
+      <p class="tagline">寓教於樂，一起種櫻花、刷題、變強！</p>
+    </header>
 
-            <a href="#" class="nav-btn btn-login" data-target="login">
-                <span class="leaf-icon"></span>登入
-            </a>
-            <a href="#" class="nav-btn btn-intro" data-target="intro">
-                <span class="leaf-icon"></span>功能介紹
-            </a>
 
-            <a href="#" class="nav-btn btn-start" data-target="levels">
-                <span class="leaf-icon"></span>開始刷題
-            </a>
-            <a href="#" class="nav-btn btn-shop" data-target="shop">
-                <span class="leaf-icon"></span>櫻花商店
-            </a>
-            <a href="#" class="nav-btn btn-leaderboard" data-target="leaderboard">
-                <span class="leaf-icon"></span>櫻花積分排行榜
-            </a>
-        </div>
-    </div>
+<div class="hero-wrapper">
+  <div class="tree-bg"></div>           <!-- 純背景樹 -->
+  
+  <div class="cta-orbit">
+    <a href="login.html" class="btn btn-primary btn-orbit bottom-left">登入開始刷題</a>
+    <a href="#" class="btn btn-tertiary btn-orbit bottom-right">功能介紹</a>
+  </div>
+</div>
 
-    <script src="./main.js"></script>
+  </div>
+
+  <script src="js/main.js"></script>
 </body>
 </html>

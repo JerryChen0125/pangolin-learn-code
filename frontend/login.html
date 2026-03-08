@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>穿山甲陪你學程式 - 登入</title>
+  <link rel="stylesheet" href="styles/auth.css">
+</head>
+<body class="auth-body">
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h1 class="auth-logo">穿山甲陪你學程式</h1>
+      <p class="auth-subtitle">登入後開始種櫻花、刷題囉～</p>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="username">帳號 / 信箱</label>
+          <input type="text" id="username" name="username" placeholder="輸入帳號或信箱" required>
+        </div>
+
+        <div class="form-group">
+          <label for="password">密碼</label>
+          <input type="password" id="password" name="password" placeholder="輸入密碼" required>
+        </div>
+
+        <button type="submit" class="btn-primary">登入</button>
+      </form>
+
+    <div class="auth-switch" style="margin-top: 1rem;">
+        <a href="forgetpw.html">忘記密碼？</a>
+    </div>
+
+      <div class="auth-switch">
+        還沒有帳號？ <a href="register.html">立即註冊</a>
+      </div>
+    </div>
+
+    <!-- 可選：放一隻穿山甲看著使用者 -->
+    <!-- <img src="assets/pangolin/waiting.png" alt="" class="pangolin-decor"> -->
+  </div>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

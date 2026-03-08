@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>穿山甲陪你學程式 - 忘記密碼</title>
+  <link rel="stylesheet" href="styles/auth.css">
+</head>
+<body class="auth-body">
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h1 class="auth-logo">穿山甲陪你學程式</h1>
+      <p class="auth-subtitle">輸入註冊信箱，我們會寄驗證碼給你</p>
+
+      <form id="requestCodeForm">
+        <div class="form-group">
+          <label for="email">註冊信箱</label>
+          <input type="email" id="email" name="email" placeholder="你的註冊信箱" required autofocus>
+        </div>
+
+        <button type="submit" class="btn-primary">寄送驗證碼</button>
+      </form>
+
+      <div class="auth-switch">
+        想起密碼了？ <a href="login.html">返回登入</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>
