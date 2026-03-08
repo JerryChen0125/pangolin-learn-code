@@ -167,14 +167,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         if(e.target === modal) modal.classList.remove('active');
     });
 
-    // --- 6. 保留跳轉邏輯 ---
+    // --- 6. 正式串接跳轉邏輯 (🌟 更新這裡) ---
     startBtn.addEventListener('click', () => {
-        if (activeLevelData.status === 'unlocked') {
-            alert(`⚔️ 準備進入編輯器挑戰「${activeLevelData.title}」！`);
-            // window.location.href = `/editor?level=${activeLevelData.id}`;
-        } else if (activeLevelData.status === 'completed') {
-            alert(`🔄 複習關卡「${activeLevelData.title}」！`);
-            // window.location.href = `/editor?level=${activeLevelData.id}`;
+        if (activeLevelData) {
+            // 將原本的 alert 拿掉，直接進行畫面跳轉，並在網址後方帶上 ?level=X 參數
+            window.location.href = `game.html?level=${activeLevelData.id}`;
         }
     });
     
