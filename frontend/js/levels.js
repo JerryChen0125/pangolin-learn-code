@@ -1,95 +1,149 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const hole = document.getElementById('hole-1');
-    const pangolin = document.getElementById('pangolin');
-    
-    if (!hole || !pangolin) {
-        console.error("找不到地洞或穿山甲元素！");
-        return;
-    }
-
-    let isJumping = false; 
-    let walkTimer; // 改用 setTimeout 讓時間更彈性
-    const screenWidth = window.innerWidth;
-    
-    // 【走路速度設定】數字越大走越快，100 代表每秒走 100 像素
-    const SPEED = 100; 
-
-    // --- 隨機漫步系統 (等速版) ---
-    function randomWalk() {
-        if (isJumping) return;
-
-        // 決定目標座標
-        const targetX = Math.random() * (screenWidth * 0.7) + (screenWidth * 0.1);
-        const currentStyleLeft = window.getComputedStyle(pangolin).left;
-        const currentX = parseFloat(currentStyleLeft) || 0;
-
-        // 【核心計算】距離 = 絕對值(目標座標 - 現在座標)
-        const distance = Math.abs(targetX - currentX);
-        // 【核心計算】時間 = 距離 / 速度
-        const walkTime = distance / SPEED; 
-
-        // 判斷方向翻轉身體
-        if (targetX > currentX) {
-            pangolin.style.transform = 'scaleX(-1)';
-        } else {
-            pangolin.style.transform = 'scaleX(1)'; 
-        }
-
-        // 動態賦予這趟旅程專屬的動畫時間！
-        pangolin.style.transition = `left ${walkTime}s linear, transform 0.3s ease-in-out`;
-        pangolin.style.left = targetX + 'px';
-
-        // 等待牠走完這段時間 (walkTime * 1000毫秒)，加上 1500毫秒的喘息時間，再觸發下一步
-        walkTimer = setTimeout(randomWalk, (walkTime * 1000) + 1500);
-    }
-
-    // 網頁載入後半秒開始第一步
-    walkTimer = setTimeout(randomWalk, 500); 
-
-
-    // --- 點擊地洞互動 (等速版) ---
-    hole.addEventListener('click', () => {
-        if (isJumping) return;
-        isJumping = true; 
-
-        // 取消隨機漫步的排程
-        clearTimeout(walkTimer);
-
-        const holeRect = hole.getBoundingClientRect();
-        const targetX = holeRect.left + 50; 
-        const currentStyleLeft = window.getComputedStyle(pangolin).left;
-        const currentX = parseFloat(currentStyleLeft) || 0;
-
-        // 一樣算出走向地洞需要的時間
-        const distance = Math.abs(targetX - currentX);
-        const walkTime = distance / SPEED;
-
-        // 面向地洞
-        if (targetX > currentX) {
-            pangolin.style.transform = 'scaleX(-1)'; 
-        } else {
-            pangolin.style.transform = 'scaleX(1)';  
-        }
-        
-        // 走過去
-        pangolin.style.transition = `left ${walkTime}s linear, transform 0.3s ease-in-out`;
-        pangolin.style.left = targetX + 'px';
-
-        // 精準等待牠走到洞口的時間 (walkTime * 1000)
-        setTimeout(() => {
-            // 拔除 transition，避免跟跳躍動畫打架
-            pangolin.style.transition = 'none';
-            pangolin.classList.add('jumping');
-            pangolin.style.transform = 'scaleX(1)';
+            const hole = document.getElementById('hole-1');
+            const objectsContainer = document.getElementById('objects');
             
-            // 觸發跳躍動畫
-            pangolin.classList.add('jump-into-hole');
+            if (!hole) {
+                console.error("找不到地洞元素！");
+                return;
+            }
 
-            // 等待動畫結束跳轉
-            setTimeout(() => {
-                window.location.href = 'level_under.html';
-            }, 850); 
+            let isTransitioning = false; 
 
-        }, walkTime * 1000); 
-    });
-});
+            // 解決瀏覽器返回上一頁時，狀態仍被鎖定 (isTransitioning = true) 的問題
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    isTransitioning = false;
+                }
+            });
+
+            // --- 產生背景魔法光點特效 ---
+            setInterval(() => {
+                if(Math.random() > 0.6) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('magic-particle');
+                    particle.style.left = (window.innerWidth / 2 - 60 + Math.random() * 120) + 'px';
+                    particle.style.bottom = (20 + Math.random() * 20) + 'px';
+                    particle.style.width = (3 + Math.random() * 4) + 'px';
+                    particle.style.height = particle.style.width;
+                    particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
+                    objectsContainer.appendChild(particle);
+                    
+                    setTimeout(() => particle.remove(), 2000);
+                }
+            }, 300);
+
+            // --- 點擊地洞互動 ---
+            hole.addEventListener('click', () => {
+                if (isTransitioning) return;
+                isTransitioning = true; 
+
+                const holeRect = hole.getBoundingClientRect();
+                const targetX = holeRect.left + 50; 
+
+                // 產生進入地洞的魔法光點特效
+                for(let i=0; i<5; i++) {
+                    setTimeout(() => {
+                        const p = document.createElement('div');
+                        p.style.position = 'absolute';
+                        p.style.left = (targetX - 20 + Math.random()*40) + 'px';
+                        p.style.bottom = '0px';
+                        p.style.width = '6px'; p.style.height = '6px';
+                        p.style.background = '#fcd34d';
+                        p.style.borderRadius = '50%';
+                        p.style.animation = 'floatUp 0.8s ease-out forwards';
+                        objectsContainer.appendChild(p);
+                    }, i * 50);
+                }
+
+                // 縮短延遲至 200ms，讓光點剛出現就立刻導向關卡，不再卡頓
+                setTimeout(() => {
+                    window.location.href = 'level_under.html';
+                }, 200); 
+            });
+
+            // =========================================
+            // 樹苗互動視窗與肥料進度條邏輯
+            // =========================================
+            const saplingTrigger = document.getElementById('sapling-trigger');
+            const modalOverlay = document.getElementById('sapling-modal');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const fertilizeBtn = document.getElementById('fertilize-btn');
+            const progressFill = document.getElementById('progress-fill');
+            const progressText = document.getElementById('progress-text');
+
+            let currentExp = 30; // 初始經驗值
+            const maxExp = 100;
+            let fertilizerCount = 5; // 新增：初始肥料庫存
+
+            // 更新進度條 UI
+            function updateProgressBar() {
+                const percentage = Math.min((currentExp / maxExp) * 100, 100);
+                progressFill.style.width = percentage + '%';
+                progressText.innerText = `${currentExp} / ${maxExp}`;
+            }
+
+            // 更新按鈕文字
+            function updateFertilizerBtn() {
+                fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
+            }
+
+            // 開啟視窗
+            saplingTrigger.addEventListener('click', () => {
+                if (isTransitioning) return; // 進入關卡時不可開啟
+                updateProgressBar();
+                updateFertilizerBtn();
+                modalOverlay.classList.add('active');
+            });
+
+            // 關閉視窗 (按鈕)
+            closeModalBtn.addEventListener('click', () => {
+                modalOverlay.classList.remove('active');
+            });
+
+            // 關閉視窗 (點擊背景空白處)
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) {
+                    modalOverlay.classList.remove('active');
+                }
+            });
+
+            // 灌肥料按鈕事件
+            fertilizeBtn.addEventListener('click', () => {
+                if (fertilizerCount <= 0) {
+                    alert('肥料庫存不足囉！請去商店購買。');
+                    return;
+                }
+
+                if (currentExp >= maxExp) {
+                    alert('櫻花樹苗已經吸收足夠的養分，準備長大啦！🌸');
+                    return;
+                }
+                
+                // 扣除庫存並增加經驗值
+                fertilizerCount--;
+                currentExp += 10;
+                if(currentExp > maxExp) currentExp = maxExp;
+                
+                updateProgressBar();
+                updateFertilizerBtn();
+
+                // 產生肥料吸收特效 (動態飄浮綠色小光點)
+                for(let i=0; i<8; i++) {
+                    setTimeout(() => {
+                        const particle = document.createElement('div');
+                        particle.classList.add('magic-particle'); 
+                        particle.style.left = (window.innerWidth / 2 - 40 + Math.random() * 80) + 'px';
+                        particle.style.bottom = (20 + Math.random() * 80) + 'px'; 
+                        particle.style.width = '8px';
+                        particle.style.height = '8px';
+                        particle.style.background = '#81C784'; 
+                        particle.style.boxShadow = '0 0 10px #81C784';
+                        particle.style.zIndex = '1001'; 
+                        objectsContainer.appendChild(particle);
+                        
+                        setTimeout(() => particle.remove(), 2000);
+                    }, i * 60);
+                }
+            });
+
+        });

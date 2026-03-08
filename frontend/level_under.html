@@ -7,14 +7,23 @@
     <link rel="stylesheet" href="./styles/level_under.css">
 </head>
 <body>
+    <!-- 背景裝飾粒子 -->
+    <div class="particles" id="particles-container"></div>
+
+    <!-- 保留原本的路由邏輯 -->
     <a href="javascript:history.back()" class="home-btn">🏠 返回地面</a>
 
     <div class="underground-world" id="underground-world">
-        <svg class="tunnel-svg" id="tunnel-svg"></svg>
+        <!-- SVG 地道：增加了一層 bg 當作挖空的質感 -->
+        <svg class="tunnel-svg" id="tunnel-svg">
+            <path class="tunnel-bg" id="path-bg"></path>
+            <path class="tunnel-path" id="path-line"></path>
+        </svg>
         
         <div id="map-container"></div>
     </div>
 
+    <!-- 資訊卡片 -->
     <div class="info-modal-overlay" id="info-modal">
         <div class="info-card">
             <button class="close-btn" id="close-modal">✖</button>
@@ -23,7 +32,7 @@
                 <p>🌸 獲得花瓣：<span id="card-petals">0</span></p>
                 <p>⏱️ 通關時間：<span id="card-time">--:--</span></p>
             </div>
-            <button class="start-btn" id="start-level-btn">開始挑戰 (模擬通關)</button>
+            <button class="start-btn" id="start-level-btn">開始挑戰</button>
         </div>
     </div>
 

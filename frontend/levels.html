@@ -7,51 +7,99 @@
     <link rel="stylesheet" href="./styles/levels.css">
 </head>
 <body>
-    <div class="sky-background">
+    <div class="sky-background" id="sky">
+        <div class="bird">
+            <svg viewBox="0 0 100 100" width="40" height="40" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20,50 Q40,30 70,50 Q90,60 100,50 Q70,70 20,50" fill="#4A90E2"/>
+                <path class="bird-wing" d="M50,45 Q60,10 80,5 Q65,25 55,45" fill="#5CACE2"/>
+            </svg>
+        </div>
         <div class="cloud cloud-1">☁️</div>
         <div class="cloud cloud-2">☁️</div>
         <div class="cloud cloud-3">☁️</div>
     </div>
 
-    <a href="javascript:history.back()" class="home-btn">🏠</a>
+    <!-- 左側櫻花選單 -->
+    <nav class="side-menu">
+        <button class="menu-item">
+            <div class="petal-icon"></div>
+            <span>商店</span>
+        </button>
+        <button class="menu-item">
+            <div class="petal-icon"></div>
+            <span>排行榜</span>
+        </button>
+        <button class="menu-item">
+            <div class="petal-icon"></div>
+            <span>功能介紹</span>
+        </button>
+        <button class="menu-item">
+            <div class="petal-icon"></div>
+            <span>個人資料</span>
+        </button>
+        <button class="menu-item logout">
+            <div class="petal-icon"></div>
+            <span>登出</span>
+        </button>
+    </nav>
 
-    <h1 class="title">選擇關卡</h1>
+    <!-- 樹苗互動彈出視窗 -->
+    <div class="modal-overlay" id="sapling-modal">
+        <div class="modal-box">
+            <button class="close-btn" id="close-modal-btn">✖</button>
+            <h2 class="modal-title">櫻花樹苗成長進度</h2>
+            <div class="progress-bg">
+                <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <div class="progress-text" id="progress-text">30 / 100</div>
+            <button class="fertilize-btn" id="fertilize-btn">💧 灌肥料 (庫存: 5)</button>
+        </div>
+    </div>
+
+    <!-- 安全提高位置且字體縮小的標題 -->
+    <h1 class="title">Welcome to the world of C language</h1>
 
     <div class="scene">
+        
+        <!-- 恢復成原本簡單、可愛的厚實草皮與泥土地層 -->
         <div class="ground-3d">
+            <div class="ground-texture"></div>
             <div class="buried-rock rock-1"></div>
             <div class="buried-rock rock-2"></div>
         </div>
 
-        <div class="objects-container">
-            <div class="decorations">
-                <div class="deco-item rock" style="left: 15%;">🪨</div>
-                <div class="deco-item grass" style="left: 35%;">🌿</div>
-                <div class="deco-item grass" style="left: 75%;">🌿</div>
-                <div class="deco-item petal" style="left: 85%;">🌸</div>
+        <div class="objects-container" id="objects">
+            
+            <div class="butterfly-wrapper">
+                <div class="butterfly">
+                    <div class="wing left"></div>
+                    <div class="wing right"></div>
+                </div>
             </div>
 
-            <div class="sapling-container">
+            <!-- 點擊目標：樹苗 -->
+            <div class="sapling-container" id="sapling-trigger" title="點擊照顧樹苗">
                 <div class="sapling-glow"></div>
-                <div class="sapling">🌱</div>
-            </div>
-
-            <div class="pangolin" id="pangolin">
-                <div class="body"></div>
-                <div class="eye"></div>
+                <div class="sapling">
+                    <svg viewBox="0 0 100 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50,115 Q45,70 50,30" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M49,75 C20,85 5,45 25,40 C40,35 50,60 49,75" fill="#81C784"/>
+                        <path d="M50,55 C80,50 90,15 65,15 C50,15 45,45 50,55" fill="#AED581"/>
+                        <path d="M49,35 C35,10 65,0 65,20 C65,35 55,40 49,35" fill="#66BB6A"/>
+                    </svg>
+                </div>
             </div>
 
             <div class="level-zone">
                 <div class="signpost">
-                    <div class="board">關卡 1</div>
+                    <div class="board">關卡</div>
                     <div class="pole"></div>
                 </div>
                 
-                <div class="hole" id="hole-1"></div>
+                <div class="hole" id="hole-1" title="進入關卡！"></div>
             </div>
         </div>
     </div>
-
     <script src="./js/levels.js"></script>
 </body>
 </html>
