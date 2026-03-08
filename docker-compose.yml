@@ -6,9 +6,9 @@ services:
     container_name: pangolin_db
     restart: always
     environment:
-      POSTGRES_USER:root
-      POSTGRES_PASSWORD:123321
-      POSTGRES_DB:db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: 123321
+      POSTGRES_DB: db
     ports:
       - "5432:5432"
     volumes:
