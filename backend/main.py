@@ -70,22 +70,21 @@ async def chat_with_ai(req: ChatRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-# --- 取得關卡與測資資訊 ---
-@app.get("/api/current-level")
-async def get_first_level():
-    """取得「第一題」的資訊 (暫時替代方案，供單一頁面測試使用)"""
+# 網址中的 {level_id} 會自動變成函數裡的參數
+@app.get("/api/levels/{level_id}")
+async def get_level_detail(level_id: int):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        # 固定抓 level_id = 1
-        cur.execute("SELECT * FROM level WHERE level_id = 1")
+        # 根據傳入的 level_id 去資料庫抓題目
+        cur.execute("SELECT * FROM level WHERE level_id = %s", (level_id,))
         level = cur.fetchone()
         
         if not level:
-            raise HTTPException(status_code=404, detail="找不到第一題資料")
+            raise HTTPException(status_code=404, detail="找不到該關卡資料")
             
         # 取得該關卡的公開測資作為範例
-        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = 1 AND is_hidden = FALSE")
+        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s AND is_hidden = FALSE", (level_id,))
         examples = cur.fetchall()
         
         return {
@@ -96,13 +95,43 @@ async def get_first_level():
         cur.close()
         conn.close()
 
+# --- 取得所有關卡列表 (供關卡選擇頁面使用) ---
+@app.get("/api/levels")
+async def get_all_levels():
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        # 從資料庫抓取所有啟用的關卡，並把 level_id 重新命名為 id 讓前端好讀取
+        cur.execute("SELECT level_id AS id, title, petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
+        levels = cur.fetchall()
+        
+        # ⚠️ 因為目前我們還沒做「使用者登入與通關紀錄 (user_level表)」
+        # 為了讓您可以測試每一關，我們先強制把所有關卡的狀態都設定為 'unlocked' (已解鎖)
+        for level in levels:
+            level['status'] = 'unlocked'
+            
+        return {"levels": levels}
+    finally:
+        cur.close()
+        conn.close()
 
-# --- 程式碼判題引擎 ---
-@app.post("/api/judge")
-async def judge_code_basic(req: JudgeRequest):
-    """基本版：只負責把程式碼拿去跑，不比對答案"""
-    result = run_c_code(req.code)
-    return result
+# --- 修改判題路由，根據指定關卡抓取對應測資 ---
+@app.post("/api/judge/{level_id}")
+async def judge_specific_level(level_id: int, req: JudgeRequest):
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        # 根據 level_id 抓取該關卡的所有測資 (包含隱藏)
+        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s", (level_id,))
+        testcases = cur.fetchall()
+        
+        # 呼叫判題邏輯
+        from judge import run_c_code_with_testcases
+        results = run_c_code_with_testcases(req.code, testcases)
+        return results
+    finally:
+        cur.close()
+        conn.close()
 
 @app.post("/api/judge/current")
 async def judge_current_level(req: JudgeRequest):

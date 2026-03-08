@@ -1,4 +1,8 @@
 document.addEventListener("DOMContentLoaded", () => {
+    // 🌟 解析網址參數 (例如 game.html?level=3 會抓到 3)
+    const urlParams = new URLSearchParams(window.location.search);
+    const currentLevelId = urlParams.get('level') || 1; // 如果沒帶參數，預設為第 1 關
+
     // 1. 初始化 Ace Editor (程式碼編輯器)
     const editor = ace.edit("code-editor");
     editor.setTheme("ace/theme/chrome"); // 淺色主題
@@ -23,11 +27,13 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==========================================
-    // 3. 載入第一題資訊 (🌟 加入了除錯與排版)
+    // 3. 載入動態關卡資訊 (🌟 已更新為動態 ID 與標題)
     // ==========================================
     function loadCurrentLevel() {
-        console.log("前端廣播：正在向後端請求關卡資料...");
-        fetch('http://localhost:5000/api/current-level')
+        console.log(`前端廣播：正在向後端請求第 ${currentLevelId} 關資料...`);
+        
+        // 🌟 網址改成動態塞入 currentLevelId
+        fetch(`http://localhost:5000/api/levels/${currentLevelId}`)
             .then(response => response.json())
             .then(data => {
                 console.log("前端廣播：成功收到後端資料！", data); 
@@ -39,6 +45,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
 
                 if (data.level) {
+                    // 🌟 動態替換網頁左上角的關卡大標題
+                    const titleElement = document.querySelector('.level-title');
+                    if(titleElement) {
+                        titleElement.textContent = `第 ${data.level.level_id} 關 - ${data.level.title}`;
+                    }
+
                     descArea.innerHTML = `
                         <h3 style="color: #3b82f6; margin-bottom: 10px;">${data.level.title}</h3>
                         <p style="line-height: 1.6;">${data.level.description}</p>
@@ -116,7 +128,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==========================================
-    // 6. 綠色 Play 按鈕 (🌟 改為呼叫真實的資料庫判題 API)
+    // 6. 綠色 Play 按鈕 (🌟 改為動態呼叫判題 API)
     // ==========================================
     document.getElementById('btn-play').addEventListener('click', () => {
         document.querySelector('[data-target="tab-terminal"]').click();
@@ -126,8 +138,8 @@ document.addEventListener("DOMContentLoaded", () => {
         
         const code = editor.getValue();
         
-        // 🌟 這裡改成 /api/judge/current
-        fetch('http://localhost:5000/api/judge/current', {
+        // 🌟 網址改成動態塞入 currentLevelId
+        fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ code: code })
