@@ -7,30 +7,38 @@
     <link rel="stylesheet" href="./styles/shop.css">
 </head>
 <body>
+    <div id="sakura-container"></div>
+
     <div class="shop-box">
         <header class="shop-header">
-            <a href="index.html" class="back-btn">←</a>
+            <a href="index.html" class="back-btn">❮</a>
             <h1 class="shop-title">櫻花商店</h1>
-            <div class="points-display">
-                <span id="current-points" class="points-value">0</span> 目前積分
+            <div class="points-badge">
+                目前積分 <span class="coin-icon">🪙</span> <span id="current-points" class="points-value">1500</span>
             </div>
         </header>
 
         <div class="shop-body">
             <aside class="left-sidebar">
-                <div class="category-item">肥料</div>
+                <div class="category-item active">
+                    <div class="active-indicator"></div>
+                    肥料
+                </div>
+                <div class="category-item">裝飾</div>
             </aside>
 
             <main class="right-content">
                 <div class="list-header">
-                    <span class="header-price">所需積分</span>
-                    <span class="header-qty">數量</span>
+                    <span class="header-name">商品名稱</span>
+                    <span class="header-price">單價</span>
+                    <span class="header-qty">購買數量</span>
                 </div>
 
-                <div id="shop-items-list" class="items-list"></div>
+                <div id="shop-items-list" class="items-list">
+                    </div>
                 
                 <div class="buy-action-container">
-                    <button id="buy-btn" class="buy-btn">購買</button>
+                    <button id="buy-btn" class="buy-btn">確認購買</button>
                 </div>
             </main>
         </div>

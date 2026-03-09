@@ -1,6 +1,11 @@
-let currentPoints = 0; 
+let currentPoints = 1500; // 配合設計圖預設為 1500
+
+createSakuraPetals();
 
 document.addEventListener('DOMContentLoaded', () => {
+    // 初始化顯示積分
+    document.getElementById('current-points').innerText = currentPoints;
+    
     fetchShopItems();
     
     const buyBtn = document.getElementById('buy-btn');
@@ -12,14 +17,14 @@ async function fetchShopItems() {
         const response = await fetch('/api/shop');
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
-        
-        // 將 Flask 傳來的資料渲染到畫面上
         renderShopItems(data.items);
     } catch (error) {
         console.log('無法連接 API，啟用手繪稿測試資料');
-        // fallback 假資料
+        // 依照設計圖更新假資料，加入 iconClass 和 desc
         renderShopItems([
-            { id: 1, name: '普通肥料', price: 1000, icon: '🍎' }
+            { id: 1, name: '普通肥料', desc: '提供基礎養分', price: 100, icon: '🍃', iconClass: 'icon-green' },
+            { id: 2, name: '高級營養液', desc: '加速生長速度', price: 300, icon: '💧', iconClass: 'icon-blue' },
+            { id: 3, name: '魔法促花肥', desc: '必定開出稀有花朵', price: 1000, icon: '✨', iconClass: 'icon-yellow' }
         ]);
     }
 }
@@ -31,29 +36,58 @@ function renderShopItems(items) {
 
     items.forEach(item => {
         const row = document.createElement('div');
-        row.className = 'item-row';
+        row.className = 'item-card';
         row.dataset.price = item.price;
         row.dataset.id = item.id;
 
-        // 如果後端沒給圖示，預設使用蘋果
-        const iconToUse = item.icon || '🍎';
+        const iconToUse = item.icon || '🍃';
+        const bgClass = item.iconClass || 'icon-green';
+        const description = item.desc || '說明文字';
 
         row.innerHTML = `
             <div class="item-info">
-                <span class="item-icon">${iconToUse}</span>
-                <span class="item-name">${item.name}</span>
+                <div class="icon-box ${bgClass}">${iconToUse}</div>
+                <div class="item-text">
+                    <span class="item-name">${item.name}</span>
+                    <span class="item-desc">${description}</span>
+                </div>
             </div>
             <div class="item-price">${item.price}</div>
-            <div class="input-wrapper">
-                <input type="number" class="qty-input" value="10" min="0">
+            <div class="qty-control">
+                <button class="qty-btn minus-btn">-</button>
+                <input type="number" class="qty-input" value="0" min="0">
+                <button class="qty-btn plus-btn">+</button>
             </div>
         `;
         list.appendChild(row);
     });
+
+    // 綁定 +/- 按鈕事件
+    setupQuantityButtons();
+}
+
+// 處理 +/- 按鈕點擊邏輯
+function setupQuantityButtons() {
+    const cards = document.querySelectorAll('.item-card');
+    cards.forEach(card => {
+        const minusBtn = card.querySelector('.minus-btn');
+        const plusBtn = card.querySelector('.plus-btn');
+        const input = card.querySelector('.qty-input');
+
+        minusBtn.addEventListener('click', () => {
+            let currentValue = parseInt(input.value) || 0;
+            if (currentValue > 0) input.value = currentValue - 1;
+        });
+
+        plusBtn.addEventListener('click', () => {
+            let currentValue = parseInt(input.value) || 0;
+            input.value = currentValue + 1;
+        });
+    });
 }
 
 function handlePurchase() {
-    const rows = document.querySelectorAll('.item-row');
+    const rows = document.querySelectorAll('.item-card');
     let totalCost = 0;
     let purchaseData = []; 
 
@@ -71,14 +105,45 @@ function handlePurchase() {
         }
     });
 
-    if (totalCost === 0) return alert("請輸入數量！");
+    if (totalCost === 0) return alert("請增加商品數量！");
 
     if (currentPoints >= totalCost) {
         currentPoints -= totalCost;
         document.getElementById('current-points').innerText = currentPoints;
         alert(`購買成功！總共花費 ${totalCost} 積分`);
+        
+        // 購買後數量歸零
+        rows.forEach(row => row.querySelector('.qty-input').value = 0);
+        
         console.log("準備送出給後端的資料:", purchaseData);
     } else {
-        alert(`積分不足！你需要 ${totalCost} 積分。`);
+        alert(`積分不足！你需要 ${totalCost} 積分，目前只有 ${currentPoints} 積分。`);
+    }
+}
+
+function createSakuraPetals() {
+    const container = document.getElementById('sakura-container');
+    if (!container) return;
+
+    const petalCount = 35; 
+
+    for (let i = 0; i < petalCount; i++) {
+        const petal = document.createElement('div');
+        petal.classList.add('petal');
+
+        const size = Math.random() * 8 + 8; 
+        const startLeft = Math.random() * 100; 
+        const fallDuration = Math.random() * 5 + 6; 
+        const swayDuration = Math.random() * 2 + 2; 
+        const fallDelay = -(Math.random() * fallDuration); 
+        const swayDelay = -(Math.random() * swayDuration); 
+
+        petal.style.width = `${size}px`;
+        petal.style.height = `${size}px`;
+        petal.style.left = `${startLeft}vw`;
+        petal.style.animationDuration = `${fallDuration}s, ${swayDuration}s`;
+        petal.style.animationDelay = `${fallDelay}s, ${swayDelay}s`;
+
+        container.appendChild(petal);
     }
 }

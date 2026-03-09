@@ -4,17 +4,22 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    background-color: #fdfbf7;
     font-family: "Microsoft JhengHei", sans-serif;
+    /* 粉嫩漸層背景 */
+    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
 }
 
 .shop-box {
-    width: 800px;
-    height: 500px;
-    background: white;
-    border: 2px solid black;
+    width: 900px;
+    height: 600px;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
     display: flex;
     flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    z-index: 10;
 }
 
 /* 頂部標題 */
@@ -22,64 +27,100 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 30px;
-    border-bottom: 2px solid black;
+    padding: 20px 30px;
+    border-bottom: 2px solid #fff0f3;
 }
 
+/* 返回鍵與特效保留 */
 .back-btn {
-    width: 35px;
-    height: 35px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    border: 2px solid #a0a0a0;
+    background-color: #fff0f3;
     display: flex;
     justify-content: center;
     align-items: center;
     text-decoration: none;
-    color: #0066cc;
+    color: #ff6b81;
     font-size: 20px;
     font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+.back-btn:hover {
+    background-color: #ffb7c5;
+    color: white;
+    border-radius: 15px 0 15px 0; 
+    transform: scale(1.1) rotate(-5deg);
 }
 
 .shop-title {
-    color: #0066cc;
+    color: #333;
     margin: 0;
-    font-size: 28px;
+    font-size: 24px;
     letter-spacing: 2px;
-}
-
-.points-display {
-    color: #0066cc;
     font-weight: bold;
-    font-size: 18px;
 }
 
-.points-value {
-    color: #ff6b81; /* 手繪稿中的粉紅色 */
-    font-size: 22px;
-    margin-right: 5px;
+/* 積分徽章 */
+.points-badge {
+    background: #f8f9fa;
+    padding: 8px 20px;
+    border-radius: 30px;
+    color: #666;
+    font-weight: bold;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #eee;
 }
 
-.shop-body { display: flex; flex: 1; }
+.points-value { color: #f39c12; font-size: 20px; }
+.coin-icon { font-size: 18px; }
+
+.shop-body { display: flex; flex: 1; overflow: hidden; }
 
 /* 左側邊欄 */
 .left-sidebar {
-    width: 150px;
-    border-right: 2px solid black;
-    padding-top: 40px;
+    width: 180px;
+    border-right: 2px solid #fff0f3;
+    padding-top: 20px;
     display: flex;
     flex-direction: column;
-    align-items: center;
+    gap: 10px;
+    padding-left: 20px;
 }
 
 .category-item {
-    color: #f39c12; /* 手繪稿的橘色 */
-    font-size: 24px;
+    padding: 15px 20px;
+    color: #666;
+    font-size: 18px;
     font-weight: bold;
-    border-bottom: 2px solid black;
-    padding-bottom: 5px;
-    width: 60%;
-    text-align: center;
+    border-radius: 15px 0 0 15px;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    align-items: center;
+    transition: 0.2s;
 }
+
+.category-item.active {
+    background-color: #fff0f3;
+    color: #333;
+}
+
+.active-indicator {
+    position: absolute;
+    left: 10px;
+    width: 5px;
+    height: 25px;
+    background-color: #ff4d85;
+    border-radius: 5px;
+    display: none;
+}
+
+.category-item.active .active-indicator { display: block; }
 
 /* 右側主要內容 */
 .right-content {
@@ -89,30 +130,48 @@ body {
     flex-direction: column;
 }
 
-/* Grid 對齊：讓標題和商品列完全對齊 */
-.list-header, .item-row {
-    display: grid;
-    grid-template-columns: 1fr 120px 80px; /* 名稱區 | 價格區 | 數量區 */
-    align-items: center;
-}
-
+/* 列表標題 */
 .list-header {
-    color: #0066cc;
+    display: grid;
+    grid-template-columns: 1fr 100px 120px;
+    color: #999;
     font-weight: bold;
-    font-size: 18px;
-    margin-bottom: 20px;
+    font-size: 14px;
+    margin-bottom: 15px;
+    padding: 0 15px;
     text-align: center;
 }
 
-.header-price { grid-column: 2; }
-.header-qty { grid-column: 3; }
+.header-name { text-align: left; }
 
 .items-list {
     flex: 1;
     overflow-y: auto;
+    padding-right: 10px;
 }
 
-.item-row { margin-bottom: 20px; }
+/* 自訂捲軸 */
+.items-list::-webkit-scrollbar { width: 6px; }
+.items-list::-webkit-scrollbar-thumb { background: #ffd1dc; border-radius: 10px; }
+
+/* 商品卡片設計 */
+.item-card {
+    display: grid;
+    grid-template-columns: 1fr 100px 120px;
+    align-items: center;
+    background: #ffffff;
+    border: 1px solid #f0f0f0;
+    border-radius: 15px;
+    padding: 15px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    transition: 0.2s;
+}
+
+.item-card:hover {
+    box-shadow: 0 5px 15px rgba(255, 183, 197, 0.3);
+    border-color: #ffe4e8;
+}
 
 .item-info {
     display: flex;
@@ -120,54 +179,113 @@ body {
     gap: 15px;
 }
 
-.item-icon { font-size: 35px; }
-.item-name { color: #0066cc; font-size: 20px; font-weight: bold; }
-
-.item-price {
-    color: #e74c3c;
-    font-size: 22px;
-    font-weight: bold;
-    text-align: center;
-}
-
-.input-wrapper { display: flex; justify-content: center; }
-
-/* 圓形數量框 */
-.qty-input {
-    width: 45px;
-    height: 45px;
-    border: 3px solid #b0b0b0;
-    border-radius: 50%;
-    text-align: center;
-    font-size: 18px;
-    color: #777;
-    outline: none;
-    -moz-appearance: textfield;
-}
-
-.qty-input::-webkit-outer-spin-button,
-.qty-input::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-/* 置底購買按鈕 */
-.buy-action-container {
+/* 圖示背景框 */
+.icon-box {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
     display: flex;
     justify-content: center;
-    padding-bottom: 10px;
+    align-items: center;
+    font-size: 24px;
+}
+.icon-green { background: #e8f5e9; }
+.icon-blue { background: #e3f2fd; }
+.icon-yellow { background: #fff8e1; }
+
+.item-text { display: flex; flex-direction: column; }
+.item-name { color: #333; font-size: 18px; font-weight: bold; }
+.item-desc { color: #999; font-size: 12px; margin-top: 4px; }
+
+.item-price {
+    color: #f39c12;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
 }
 
-.buy-btn {
-    padding: 8px 45px;
-    border-radius: 30px; /* 橢圓形 */
-    border: 3px solid #a0a0a0;
-    background: white;
-    font-size: 20px;
-    color: #0066cc;
-    font-weight: bold;
+/* 數量控制器 (+/-) */
+.qty-control {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f8f9fa;
+    border-radius: 20px;
+    padding: 5px 10px;
+    border: 1px solid #eee;
+}
+
+.qty-btn {
+    background: none;
+    border: none;
+    color: #999;
+    font-size: 18px;
     cursor: pointer;
+    outline: none;
+    width: 25px;
+    height: 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
     transition: 0.2s;
 }
 
-.buy-btn:hover { background: #f0f0f0; }
+.qty-btn:hover { background: #eee; color: #333; }
+
+.qty-input {
+    width: 30px;
+    text-align: center;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    font-weight: bold;
+    color: #333;
+    outline: none;
+    -moz-appearance: textfield;
+}
+.qty-input::-webkit-outer-spin-button,
+.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* 購買按鈕 */
+.buy-action-container {
+    display: flex;
+    justify-content: center;
+    padding-top: 15px;
+    border-top: 2px solid #fff0f3;
+}
+
+.buy-btn {
+    background: #ffb7c5;
+    color: white;
+    padding: 12px 60px;
+    border-radius: 30px;
+    border: none;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 4px 10px rgba(255, 183, 197, 0.5);
+}
+
+.buy-btn:hover {
+    background: #ff8fa3;
+    transform: translateY(-2px);
+}
+
+/* =========================================
+   櫻花飄落特效 (保留不變)
+========================================= */
+#sakura-container {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: -1; overflow: hidden;
+}
+
+.petal {
+    position: absolute; background-color: #ffd1dc; 
+    border-radius: 15px 0 15px 0; opacity: 0.8;
+    animation: fall linear infinite, sway ease-in-out infinite alternate;
+}
+
+@keyframes fall { 0% { top: -10%; } 100% { top: 110%; } }
+@keyframes sway { 0% { transform: translateX(0px) rotate(0deg); } 100% { transform: translateX(30px) rotate(45deg); } }
