@@ -1,16 +1,39 @@
-let currentPoints = 1500; // 配合設計圖預設為 1500
+let currentPoints = 0; // 預設先給 0
 
 createSakuraPetals();
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 初始化顯示積分
-    document.getElementById('current-points').innerText = currentPoints;
-    
-    fetchShopItems();
+    // 1. 網頁載入時，先去呼叫 API 抓取資料庫的花瓣數，抓完再去載入商品
+    fetchUserPetals().then(() => {
+        fetchShopItems();
+    });
     
     const buyBtn = document.getElementById('buy-btn');
     if(buyBtn) buyBtn.addEventListener('click', handlePurchase);
 });
+
+// ==========================================
+// 2. 新增這段：向後端 API 取得真實的 own_petals
+// ==========================================
+async function fetchUserPetals() {
+    try {
+        const response = await fetch('/api/user/petals');
+        if (!response.ok) throw new Error('API 連線失敗');
+        const data = await response.json();
+        
+        // 將變數更新為資料庫傳來的真實花瓣數
+        currentPoints = data.own_petals;
+        
+        // 更新畫面上的顯示數字
+        document.getElementById('current-points').innerText = currentPoints;
+    } catch (error) {
+        console.log('無法連接 API 取得花瓣數，使用預設值 1500');
+        currentPoints = 1500;
+        document.getElementById('current-points').innerText = currentPoints;
+    }
+}
+
+// ... 下方的 async function fetchShopItems() 及其他程式碼完全不需要動 ...
 
 async function fetchShopItems() {
     try {

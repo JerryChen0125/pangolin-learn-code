@@ -221,3 +221,65 @@ async def judge_current_level(req: JudgeRequest):
     finally:
         cur.close()
         conn.close()
+
+# ==========================================
+# --- 新增：取得商店商品列表 ---
+# ==========================================
+@app.get("/api/shop")
+async def get_shop_items():
+    # 讀取 Docker 環境中的資料庫連線字串
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        # 建立非同步資料庫連線
+        conn = await asyncpg.connect(db_url)
+        
+        # 從資料庫的 shop 表撈取所有商品
+        query = "SELECT goods_id, good_name, goods_price, goods_info FROM shop ORDER BY goods_id ASC;"
+        rows = await conn.fetch(query)
+        await conn.close()
+
+        # 將資料庫欄位轉換成前端 shop.js 預期的 JSON 格式
+        items_data = []
+        for row in rows:
+            items_data.append({
+                "id": row["goods_id"],
+                "name": row["good_name"],
+                "price": row["goods_price"],
+                "desc": row["goods_info"]
+                # 註：前端 JS 已有 icon: '🍃' 等預設值，這裡只需回傳核心資料即可
+            })
+
+        return {"items": items_data}
+
+    except Exception as e:
+        print(f"Shop API 查詢發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# --- 新增：取得使用者目前持有的花瓣數 ---
+# ==========================================
+@app.get("/api/user/petals")
+async def get_user_petals():
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        # 暫時寫死 user_id = 1 來測試，之後有做登入功能再換成動態變數
+        query = "SELECT own_petals FROM users WHERE user_id = 1;"
+        row = await conn.fetchrow(query)
+        await conn.close()
+
+        # 如果有找到資料且 own_petals 不為空，則回傳真實數字，否則預設為 0
+        if row and row["own_petals"] is not None:
+            return {"own_petals": row["own_petals"]}
+        else:
+            return {"own_petals": 0}
+
+    except Exception as e:
+        print(f"取得使用者花瓣數發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
