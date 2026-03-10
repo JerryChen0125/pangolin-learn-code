@@ -233,3 +233,44 @@ body {
 .btn-no:hover { background: #d1d5db; transform: scale(1.05); }
 
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* =========================================
+   🌟 優化：對話框關閉按鈕與統一選擇題樣式
+   ========================================= */
+.galgame-dialog {
+    position: relative; /* 確保叉叉能精準定位在右上角 */
+}
+
+/* 叉叉按鈕 */
+.close-dialog-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: none;
+    border: none;
+    font-size: 24px;
+    color: #9ca3af;
+    cursor: pointer;
+    transition: color 0.2s, transform 0.2s;
+}
+.close-dialog-btn:hover {
+    color: #ef4444; /* 滑鼠移過去變紅色警告 */
+    transform: scale(1.2);
+}
+
+/* 統一的選擇題按鈕 (不分對錯顏色) */
+.choice-btn.unified-btn {
+    background: white;
+    color: #3b82f6;
+    border: 2px solid #3b82f6;
+    border-radius: 10px;
+    padding: 10px 20px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+.choice-btn.unified-btn:hover {
+    background: #3b82f6;
+    color: white;
+    transform: scale(1.05);
+}

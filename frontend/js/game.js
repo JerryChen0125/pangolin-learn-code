@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", () => {
         
         choices.forEach(choice => {
             const btn = document.createElement('button');
-            btn.className = `choice-btn ${choice.type === 'yes' ? 'btn-yes' : 'btn-no'}`;
+            btn.className = `choice-btn unified-btn`;
             btn.innerHTML = choice.text;
             btn.onclick = choice.onClick;
             dialogChoices.appendChild(btn);
@@ -139,6 +139,8 @@ document.addEventListener("DOMContentLoaded", () => {
         if (galOverlay) galOverlay.classList.remove('active');
         if (isPaused) btnPause?.click(); // 恢復計時
     }
+
+    document.getElementById('close-dialog-btn')?.addEventListener('click', closeDialog);
 
     // 啟動對話框並暫停遊戲
     function openDialog() {

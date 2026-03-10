@@ -276,17 +276,25 @@ class ScaffoldRequest(BaseModel):
 
 @app.post("/api/scaffold")
 async def generate_scaffold(req: ScaffoldRequest):
-# 1. 精心設計的 Prompt，嚴格限制輸出格式與教學難度
-    prompt = f"""你是一個親切的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
-學生在第 {req.level_id} 關遇到了編譯錯誤或執行錯誤。
-請根據學生的程式碼與報錯訊息，產生一道「單選題（包含兩個選項）」，一步步引導學生找出錯誤。
+    # 🌟 1. 啟動 RAG 檢索：利用報錯訊息去翻找本地知識庫 (.md 教材)
+    # 如果沒有報錯訊息，就預設搜尋 C 語言基礎
+    search_query = req.error_message if req.error_message else "C語言 基礎 語法"
+    retrieved_docs = retrieve_knowledge(search_query)
 
-【教學方針與程度限制（非常重要）】
-1. 目標對象是「完全零基礎」的程式初學者。
-2. 解釋必須「極度白話、簡單、具體」。
-3. 絕對「禁止」提及指標 (pointers)、記憶體配置 (malloc/free)、記憶體位址等進階術語。
-4. 如果是變數沒宣告，請說「忘記準備一個箱子(變數)來裝東西了」，不要講「未配置記憶體」。
-5. 如果是少分號，請直接提醒分號。
+    # 🌟 2. 結合 RAG 與蘇格拉底教學法的強大 Prompt
+    prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
+學生在第 {req.level_id} 關遇到了困難。
+請根據學生的程式碼與報錯，產生一道「單選題（包含兩個選項）」，透過「給予提示」來引導他們思考，而不是直接給出正確答案。
+
+【教材知識庫參考】
+請參考以下從知識庫中檢索出的官方教材，確保你的講解與教材觀念一致：
+{retrieved_docs}
+
+【教學方針（最高指導原則）】
+1. 採用「蘇格拉底教學法」：用提問或觀念提示來引導，絕對不要直接寫出完整的正確程式碼給學生抄。
+2. 說明要極度白話，適合零基礎初學者。
+3. 如果是邏輯錯誤（如 && 與 || 用錯），請舉生活中的簡單例子說明兩者的差異。
+4. 兩個選項的差異要明確：一個是「常見的錯誤思考方向」，一個是「正確的思考方向」。
 
 【學生程式碼】
 ```c
@@ -295,68 +303,55 @@ async def generate_scaffold(req: ScaffoldRequest):
 {req.error_message}
 
 【嚴格輸出限制】
-請「必須」且「只能」以純 JSON 格式回傳，不要包含任何開場白、結語或 Markdown 標記。
-你的 JSON 必須完全符合以下結構：
+請「必須」且「只能」以純 JSON 格式回傳，不要有任何 Markdown 標記。格式必須如下：
 {{
-"question": "這裡放你引導學生的問題描述，語氣要活潑鼓勵（句尾可加個汪🐶）。可以使用
-
-
-來換行，或 <code>標籤</code> 來標示程式碼。",
+"question": "（結合教材觀念，點出程式碼哪裡怪怪的，並給予思考方向的提示，語氣活潑加個汪🐶）",
 "choices": [
 {{
-"text": "A. 這裡放一個錯誤的常見迷思或選項",
+"text": "A. （初學者常見的錯誤想法或迷思）",
 "is_correct": false,
-"feedback": "這裡放學生選錯時的提示，引導他再想想"
+"feedback": "（點出這個想法的盲點，引導他重新思考為什麼不對）"
 }},
 {{
-"text": "B. 這裡放正確的解決方案",
+"text": "B. （正確的邏輯方向，例如：應該要同時排除兩個條件才對）",
 "is_correct": true,
-"feedback": "這裡放學生選對時的稱讚，並具體告訴他去修改程式碼的哪裡"
+"feedback": "（稱讚他觀念正確！並鼓勵他依照這個『方向』去修改程式碼試試看，不要直接給 code）"
 }}
 ]
 }}
 """
 
     try:
-        # 2. 呼叫 LLM (使用 AsyncOpenAI)
-        # 將 temperature 設低一點 (0.3)，讓模型產生的 JSON 格式更穩定
+        # 3. 呼叫 LLM 
         response = await client.chat.completions.create(
             model="gpt-3.5-turbo", 
             messages=[{"role": "user", "content": prompt}],
             temperature=0.3 
         )
-        
+    
         ai_response_text = response.choices[0].message.content
 
-        # 3. 清洗與解析 JSON (防禦機制：對付本地 LLM 多嘴加上的 markdown)
+        # 4. 清洗與解析 JSON
         import re
         match = re.search(r'\{.*\}', ai_response_text, re.DOTALL)
         if match:
             clean_json_str = match.group(0)
             parsed_data = json.loads(clean_json_str)
-            
-            # 確保 AI 有乖乖產生正確的格式
             if "question" in parsed_data and "choices" in parsed_data:
                 return parsed_data
-                
-        # 如果正則表達式沒抓到，嘗試直接解析
+            
         return json.loads(ai_response_text)
-
+    
     except Exception as e:
         print(f"Scaffold Error: {e}")
-        try:
-            print(f"AI Raw Response: {ai_response_text}")
-        except:
-            pass
-            
-        # 【防呆機制】如果 AI 罷工、產生非 JSON，回傳一個備用的基礎題目
+        # 防呆機制
         return {
             "question": "哎呀，我的大腦剛才稍微當機了一下 😵‍💫<br>不過看這個紅字，通常是語法漏了什麼，你要不要檢查一下每一行的結尾？汪！🐶",
             "choices": [
                 {
                     "text": "A. 我去檢查看看有沒有漏掉分號 (;)",
                     "is_correct": True,
-                    "feedback": "沒錯！C語言最容易忘記分號了，快去加上吧！"
+                    "feedback": "沒錯！C語言最容易忘記分號了，依照這個方向去檢查看看吧！"
                 },
                 {
                     "text": "B. 我覺得程式碼很完美",
