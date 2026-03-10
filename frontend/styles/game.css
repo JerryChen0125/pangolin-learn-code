@@ -1,12 +1,73 @@
+/* =========================================
+   🌟 主題色彩變數設定
+   ========================================= */
+:root {
+    --bg-body: #fdfbf7;
+    --bg-header: #fff;
+    --bg-panel: #fff;
+    --bg-bottom: #f8f9fa;
+    --text-main: #333;
+    --text-title: #3b82f6;
+    --border-dark: #333;
+    --border-light: #ddd;
+    --pre-bg: #f3f4f6;
+    --pre-text: #333;
+    --input-bg: #fff;
+    --tab-btn-bg: #fff;
+    --btn-border: #aaa;
+}
+
+/* 🌙 極簡黑主題 */
+body.theme-dark {
+    --bg-body: #121212;
+    --bg-header: #1e1e1e;
+    --bg-panel: #1e1e1e;
+    --bg-bottom: #252525;
+    --text-main: #e5e7eb;
+    --text-title: #60a5fa;
+    --border-dark: #555;
+    --border-light: #444;
+    --pre-bg: #2d2d2d;
+    --pre-text: #e5e7eb; /* 高對比文字，防止糊掉 */
+    --input-bg: #333;
+    --tab-btn-bg: #333;
+    --btn-border: #555;
+}
+
+/* 🌸 櫻花彩 (圖片) 主題 */
+body.theme-image {
+    /* 🌟 在這裡替換你的背景圖片網址 */
+    background-image: url('../assets/game_background_1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    
+    --bg-body: transparent;
+    --bg-header: rgba(255, 255, 255, 0.85);
+    --bg-panel: rgba(255, 255, 255, 0.75); /* 半透明面板 */
+    --bg-bottom: rgba(248, 249, 250, 0.75);
+    --text-main: #222;
+    --text-title: #2563eb;
+    --border-dark: rgba(51, 51, 51, 0.5);
+    --border-light: rgba(221, 221, 221, 0.5);
+    --pre-bg: rgba(243, 244, 246, 0.85);
+    --pre-text: #111;
+    --input-bg: rgba(255, 255, 255, 0.9);
+    --tab-btn-bg: rgba(255, 255, 255, 0.8);
+    --btn-border: rgba(170, 170, 170, 0.8);
+}
+
 /* 基礎重置 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
     font-family: 'Microsoft JhengHei', sans-serif;
-    background-color: #fdfbf7;
+    background-color: var(--bg-body);
+    color: var(--text-main);
     height: 100vh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    transition: background-color 0.3s, background-image 0.3s;
 }
 
 /* 頂部導覽列 */
@@ -16,29 +77,31 @@ body {
     align-items: center;
     justify-content: space-between;
     padding: 0 20px;
-    background-color: #fff;
-    border-bottom: 2px solid #333;
+    background-color: var(--bg-header);
+    border-bottom: 2px solid var(--border-dark);
+    transition: background-color 0.3s, border-color 0.3s;
 }
 .back-btn {
     font-size: 24px;
     background: none;
-    border: 1px solid #ccc;
+    border: 1px solid var(--border-light);
+    color: var(--text-main);
     border-radius: 50%;
     width: 40px; height: 40px;
     cursor: pointer;
 }
-.level-title { color: #3b82f6; font-size: 1.5rem; }
+.level-title { color: var(--text-title); font-size: 1.5rem; }
 
 /* 控制按鈕 (右上角) */
 .control-panel { display: flex; align-items: center; gap: 10px; }
-#timer-display { font-weight: bold; font-size: 1.2rem; margin-right: 10px; }
+#timer-display { font-weight: bold; font-size: 1.2rem; margin-right: 10px; color: var(--text-main); }
 .ctrl-btn {
     width: 35px; height: 35px;
     border-radius: 50%;
-    border: 2px solid #ccc;
+    border: 2px solid var(--btn-border);
     cursor: pointer;
     font-size: 16px;
-    background: white;
+    background: var(--input-bg);
 }
 .btn-play { border-color: #22c55e; color: #22c55e; } /* 綠色 */
 .btn-pause { border-color: #ef4444; color: #ef4444; } /* 紅色 */
@@ -52,35 +115,35 @@ body {
 }
 
 /* 拖曳桿 (對應草圖的紅色雙向箭頭) */
-.resizer { background-color: #ccc; z-index: 10; }
+.resizer { background-color: var(--border-light); z-index: 10; }
 .resizer:hover { background-color: #ef4444; } /* 摸到變紅色 */
 .resizer-x { width: 6px; cursor: col-resize; }
 .resizer-y { height: 6px; cursor: row-resize; }
 
 /* 面板共用設定 */
-.left-panel { width: 30%; display: flex; flex-direction: column; background: #fff; }
+.left-panel { width: 30%; display: flex; flex-direction: column; background: var(--bg-panel); transition: background-color 0.3s; }
 .right-panel { flex: 1; display: flex; flex-direction: column; }
 .editor-area { height: 60%; display: flex; flex-direction: column; }
-.bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: #f8f9fa;}
+.bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: var(--bg-bottom); transition: background-color 0.3s; }
 
 /* 頁籤 UI */
 .tabs {
     display: flex;
     padding: 10px;
     gap: 10px;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid var(--border-light);
 }
 .tab-btn {
     padding: 5px 15px;
-    border: 2px solid #aaa;
+    border: 2px solid var(--btn-border);
     border-radius: 20px;
-    background: white;
+    background: var(--tab-btn-bg);
     cursor: pointer;
-    color: #3b82f6;
+    color: var(--text-main);
     font-weight: bold;
 }
 .tab-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
-.tab-content { flex: 1; padding: 15px; overflow-y: auto; }
+.tab-content { flex: 1; padding: 15px; overflow-y: auto; color: var(--text-main); }
 /* 基礎隱藏 */
 .tab-pane {
     display: none !important;
@@ -104,11 +167,11 @@ body {
 /* AI 聊天區塊 */
 .ai-chat-container { flex-direction: column; height: 100%; }
 .chat-history { flex: 1; overflow-y: auto; margin-bottom: 10px; }
-.chat-message { padding: 10px; border-radius: 10px; margin-bottom: 10px; max-width: 80%; }
+.chat-message { padding: 10px; border-radius: 10px; margin-bottom: 10px; max-width: 80%; color: #333; }
 .ai-message { background-color: #fce7f3; align-self: flex-start; }
 .user-message { background-color: #dbeafe; align-self: flex-end; margin-left: auto; }
 .chat-input-area { display: flex; gap: 5px; }
-.chat-input-area input { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+.chat-input-area input { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid var(--border-light); background: var(--input-bg); color: var(--text-main); }
 .chat-input-area button { padding: 8px 15px; background: #3b82f6; color: white; border: none; border-radius: 5px; cursor: pointer; }
 
 /* 吉祥物與對話框 (右下角) */
@@ -162,7 +225,6 @@ body {
     background: rgba(0, 0, 0, 0.7); /* 淡灰色/半透明黑底 */
     z-index: 2000;
     
-    /* 🌟 魔法核心：把 display: none 換成這三行隱身術 */
     display: flex; 
     opacity: 0; 
     visibility: hidden;
@@ -172,7 +234,7 @@ body {
     justify-content: flex-end;
     align-items: center;
     padding-bottom: 30px;
-    transition: opacity 0.4s ease-out, visibility 0.4s; /* 用轉場代替原本的 fadeIn 動畫 */
+    transition: opacity 0.4s ease-out, visibility 0.4s; 
 }
 
 /* 當加上 active class 時解除隱身 */
@@ -196,7 +258,6 @@ body {
     animation-delay: 0.1s; /* 稍微慢一點點出來，感覺更生動 */
 }
 
-/* 🌟 新增這段：從小狗原本的右下角，飛到畫面中間並放大的動畫 */
 @keyframes jumpToCenter {
     0% {
         transform: scale(0.2) translate(50vw, 50vh); /* 起點在右下角 */
@@ -217,6 +278,7 @@ body {
     padding: 25px 35px;
     z-index: 2002;
     box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    position: relative; /* 確保叉叉能精準定位在右上角 */
 }
 
 .dialog-name { color: #f472b6; margin-bottom: 12px; font-size: 1.5rem; }
@@ -237,10 +299,6 @@ body {
 /* =========================================
    🌟 優化：對話框關閉按鈕與統一選擇題樣式
    ========================================= */
-.galgame-dialog {
-    position: relative; /* 確保叉叉能精準定位在右上角 */
-}
-
 /* 叉叉按鈕 */
 .close-dialog-btn {
     position: absolute;
@@ -273,4 +331,19 @@ body {
     background: #3b82f6;
     color: white;
     transform: scale(1.05);
+}
+
+/* =========================================
+   🌸 讓 Ace Editor 在櫻花彩模式下微透明
+   ========================================= */
+body.theme-image .ace_editor {
+    background-color: rgba(255, 255, 255, 0.7) !important; /* 編輯器主要背景微透明 */
+}
+
+body.theme-image .ace_gutter {
+    background-color: rgba(240, 240, 240, 0.7) !important; /* 左側行號區塊微透明 */
+}
+
+body.theme-image .ace_marker-layer .ace_active-line {
+    background-color: rgba(0, 0, 0, 0.05) !important; /* 滑鼠點擊的那一行稍微降低突兀感 */
 }

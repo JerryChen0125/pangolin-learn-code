@@ -39,6 +39,31 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     // ==========================================
+    // 🌟 新增：主題切換邏輯
+    // ==========================================
+    const themeSelector = document.getElementById('theme-selector');
+    if (themeSelector) {
+        themeSelector.addEventListener('change', (e) => {
+            const theme = e.target.value;
+            // 清除現有主題 class
+            document.body.classList.remove('theme-dark', 'theme-image');
+            
+            if (theme === 'dark') {
+                document.body.classList.add('theme-dark');
+                // 黑色模式切換編輯器為暗色主題 
+                editor.setTheme("ace/theme/tomorrow_night_eighties"); 
+            } else if (theme === 'image') {
+                document.body.classList.add('theme-image');
+                // 圖片模式保留淺色編輯器，確保文字清晰
+                editor.setTheme("ace/theme/chrome");
+            } else {
+                // 預設白
+                editor.setTheme("ace/theme/chrome");
+            }
+        });
+    }
+
+    // ==========================================
     // 2. 頁籤切換邏輯
     // ==========================================
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -71,9 +96,9 @@ document.addEventListener("DOMContentLoaded", () => {
                     descArea.innerHTML = `
                         <h3 style="color: #3b82f6; margin-bottom: 10px;">${data.level.title}</h3>
                         <p style="line-height: 1.6;">${data.level.description}</p>
-                        <hr style="margin: 15px 0; border: 0; border-top: 1px solid #ddd;">
-                        <h4 style="color: #4b5563; margin-bottom: 10px;">📋 範例輸入/輸出：</h4>
-                        <pre style="background: #f3f4f6; padding: 10px; border-radius: 5px; font-family: monospace; white-space: pre-wrap;">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n-------------------\n\n')}</pre>
+                        <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-light);">
+                        <h4 style="margin-bottom: 10px;">📋 範例輸入/輸出：</h4>
+                        <pre style="background: var(--pre-bg); color: var(--pre-text); padding: 10px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; border: 1px solid var(--border-light);">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n-------------------\n\n')}</pre>
                     `;
                 }
             }
