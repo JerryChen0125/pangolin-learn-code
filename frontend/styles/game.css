@@ -78,7 +78,7 @@ body {
     justify-content: space-between;
     padding: 0 20px;
     background-color: var(--bg-header);
-    border-bottom: 2px solid var(--border-dark);
+    border-bottom: 2.5px solid var(--border-dark);
     transition: background-color 0.3s, border-color 0.3s;
 }
 .back-btn {
@@ -131,7 +131,7 @@ body {
     display: flex;
     padding: 10px;
     gap: 10px;
-    border-bottom: 1px solid var(--border-light);
+    border-bottom: 2.5px solid var(--border-light);
 }
 .tab-btn {
     padding: 5px 15px;
