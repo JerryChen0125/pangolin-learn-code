@@ -33,6 +33,7 @@ services:
       - ./backend:/app
       # 讓後端可以讀取到外部的 questions 資料夾
       - ./questions:/app/questions
+      - ./knowledge:/app/knowledge
 
   # 3. 前端網頁服務 (Nginx)
   frontend:

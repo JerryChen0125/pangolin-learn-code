@@ -81,8 +81,21 @@ body {
 }
 .tab-btn.active { background: #3b82f6; color: white; border-color: #3b82f6; }
 .tab-content { flex: 1; padding: 15px; overflow-y: auto; }
-.tab-pane { display: none; height: 100%; }
-.tab-pane.active { display: block; }
+/* 基礎隱藏 */
+.tab-pane {
+    display: none !important;
+}
+
+/* 只有 active 時才顯示 */
+.tab-pane.active {
+    display: flex !important; /* Terminal 用 flex 比較好排版 */
+    flex-direction: column;
+}
+
+/* 如果是單純的文字頁籤可以用 block */
+#tab-judge.active, #tab-detect.active {
+    display: block !important;
+}
 #tab-ai.active { display: flex; }
 
 /* 程式碼編輯器 */
@@ -137,6 +150,7 @@ body {
 .mascot-anim {
     width: 100px;
     height: 100px;
+    pointer-events: none;
 }
 
 /* =========================================

@@ -10,14 +10,13 @@
 </head>
 <body>
     <header class="game-header">
-        <button class="back-btn" onclick="window.history.back()">←</button>
-        <h1 class="level-title">第一關 XXX</h1>
+        <button class="back-btn" onclick="window.location.href='level_under.html'">←</button>
+        <h1 class="level-title">第一關 讀取中...</h1>
         
         <div class="control-panel">
-            <span id="timer-display">00:00</span>
-            <button class="ctrl-btn btn-play" id="btn-play" title="開始/計時">▶</button>
+            <span id="timer-display">15:00</span>
+            <button id="btn-play" style="background: #22c55e; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 14px;">🚀 執行判題</button>
             <button class="ctrl-btn btn-pause" id="btn-pause" title="暫停">⏸</button>
-            <button class="ctrl-btn btn-save" id="btn-save" title="儲存">💾</button>
         </div>
     </header>
 
@@ -61,19 +60,15 @@
 
             <div class="bottom-area" id="bottom-area">
                 <div class="tabs">
-                    <button class="tab-btn active" data-target="tab-terminal">Terminal</button>
-                    <button class="tab-btn" data-target="tab-judge">Judge結果</button>
-                    <button class="tab-btn" data-target="tab-detect">偵測問題</button>
+                    <button class="tab-btn active" data-target="tab-judge" id="btn-tab-judge">Judge結果</button>
+                    <button class="tab-btn" data-target="tab-detect" id="btn-tab-detect">偵測問題</button>
                 </div>
                 <div class="tab-content">
-                    <div id="tab-terminal" class="tab-pane active">
-                        <p class="terminal-text">> 程式執行結果會顯示在這裡...</p>
-                    </div>
-                    <div id="tab-judge" class="tab-pane">
-                        <p>AC / WA 結果...</p>
+                    <div id="tab-judge" class="tab-pane active">
+                        <p>> 尚未執行判題...</p>
                     </div>
                     <div id="tab-detect" class="tab-pane">
-                        <p>語法錯誤提示...</p>
+                        <p>> 無語法錯誤...</p>
                     </div>
                 </div>
 
