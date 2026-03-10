@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 from openai import AsyncOpenAI
 from judge import run_c_code_with_testcases
 from typing import List, Optional
+import re
 
 # ==========================================
 # 1. 系統與環境設定
@@ -57,6 +58,10 @@ class RunRequest(BaseModel):
     code: str
     custom_input: str
 
+class ScaffoldRequest(BaseModel):
+    level_id: int
+    code: str
+    error_message: str
 # ==========================================
 # 3. RAG 知識庫檢索函數
 # ==========================================
@@ -259,3 +264,104 @@ async def judge_specific_level(level_id: int, req: JudgeRequest):
 async def run_code_endpoint(req: RunRequest):
     from judge import run_custom_code
     return run_custom_code(req.code, req.custom_input)
+
+# ==========================================
+# 🌟 AI 動態出題引擎 (Scaffolding) 模型與路由
+# ==========================================
+
+class ScaffoldRequest(BaseModel):
+    level_id: int
+    code: str
+    error_message: str
+
+@app.post("/api/scaffold")
+async def generate_scaffold(req: ScaffoldRequest):
+# 1. 精心設計的 Prompt，嚴格限制輸出格式與教學難度
+    prompt = f"""你是一個親切的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
+學生在第 {req.level_id} 關遇到了編譯錯誤或執行錯誤。
+請根據學生的程式碼與報錯訊息，產生一道「單選題（包含兩個選項）」，一步步引導學生找出錯誤。
+
+【教學方針與程度限制（非常重要）】
+1. 目標對象是「完全零基礎」的程式初學者。
+2. 解釋必須「極度白話、簡單、具體」。
+3. 絕對「禁止」提及指標 (pointers)、記憶體配置 (malloc/free)、記憶體位址等進階術語。
+4. 如果是變數沒宣告，請說「忘記準備一個箱子(變數)來裝東西了」，不要講「未配置記憶體」。
+5. 如果是少分號，請直接提醒分號。
+
+【學生程式碼】
+```c
+{req.code}
+【報錯訊息】
+{req.error_message}
+
+【嚴格輸出限制】
+請「必須」且「只能」以純 JSON 格式回傳，不要包含任何開場白、結語或 Markdown 標記。
+你的 JSON 必須完全符合以下結構：
+{{
+"question": "這裡放你引導學生的問題描述，語氣要活潑鼓勵（句尾可加個汪🐶）。可以使用
+
+
+來換行，或 <code>標籤</code> 來標示程式碼。",
+"choices": [
+{{
+"text": "A. 這裡放一個錯誤的常見迷思或選項",
+"is_correct": false,
+"feedback": "這裡放學生選錯時的提示，引導他再想想"
+}},
+{{
+"text": "B. 這裡放正確的解決方案",
+"is_correct": true,
+"feedback": "這裡放學生選對時的稱讚，並具體告訴他去修改程式碼的哪裡"
+}}
+]
+}}
+"""
+
+    try:
+        # 2. 呼叫 LLM (使用 AsyncOpenAI)
+        # 將 temperature 設低一點 (0.3)，讓模型產生的 JSON 格式更穩定
+        response = await client.chat.completions.create(
+            model="gpt-3.5-turbo", 
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0.3 
+        )
+        
+        ai_response_text = response.choices[0].message.content
+
+        # 3. 清洗與解析 JSON (防禦機制：對付本地 LLM 多嘴加上的 markdown)
+        import re
+        match = re.search(r'\{.*\}', ai_response_text, re.DOTALL)
+        if match:
+            clean_json_str = match.group(0)
+            parsed_data = json.loads(clean_json_str)
+            
+            # 確保 AI 有乖乖產生正確的格式
+            if "question" in parsed_data and "choices" in parsed_data:
+                return parsed_data
+                
+        # 如果正則表達式沒抓到，嘗試直接解析
+        return json.loads(ai_response_text)
+
+    except Exception as e:
+        print(f"Scaffold Error: {e}")
+        try:
+            print(f"AI Raw Response: {ai_response_text}")
+        except:
+            pass
+            
+        # 【防呆機制】如果 AI 罷工、產生非 JSON，回傳一個備用的基礎題目
+        return {
+            "question": "哎呀，我的大腦剛才稍微當機了一下 😵‍💫<br>不過看這個紅字，通常是語法漏了什麼，你要不要檢查一下每一行的結尾？汪！🐶",
+            "choices": [
+                {
+                    "text": "A. 我去檢查看看有沒有漏掉分號 (;)",
+                    "is_correct": True,
+                    "feedback": "沒錯！C語言最容易忘記分號了，快去加上吧！"
+                },
+                {
+                    "text": "B. 我覺得程式碼很完美",
+                    "is_correct": False,
+                    "feedback": "再仔細看一下嘛汪！編譯器是不會騙人的喔🐶"
+                }
+            ]
+        }
