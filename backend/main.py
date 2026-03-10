@@ -3,15 +3,18 @@ import os
 import psycopg2
 import json
 import glob
+import asyncpg  # 🌟 新增：用於非同步連線 PostgreSQL
 from psycopg2.extras import RealDictCursor
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from openai import AsyncOpenAI
 from judge import run_c_code_with_testcases
 from typing import List, Optional
 import re
+from openai import AsyncOpenAI  # 🌟 改用非同步客戶端
+from judge import run_c_code
+from judge import run_c_code, run_c_code_with_testcases  # 統一把判題引擎在這裡匯入
 
 # ==========================================
 # 1. 系統與環境設定
@@ -360,3 +363,103 @@ async def generate_scaffold(req: ScaffoldRequest):
                 }
             ]
         }
+
+# ==========================================
+# --- 新增：取得商店商品列表 ---
+# ==========================================
+@app.get("/api/shop")
+async def get_shop_items():
+    # 讀取 Docker 環境中的資料庫連線字串
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        # 建立非同步資料庫連線
+        conn = await asyncpg.connect(db_url)
+        
+        # 從資料庫的 shop 表撈取所有商品
+        query = "SELECT goods_id, good_name, goods_price, goods_info FROM shop ORDER BY goods_id ASC;"
+        rows = await conn.fetch(query)
+        await conn.close()
+
+        # 將資料庫欄位轉換成前端 shop.js 預期的 JSON 格式
+        items_data = []
+        for row in rows:
+            items_data.append({
+                "id": row["goods_id"],
+                "name": row["good_name"],
+                "price": row["goods_price"],
+                "desc": row["goods_info"]
+                # 註：前端 JS 已有 icon: '🍃' 等預設值，這裡只需回傳核心資料即可
+            })
+
+        return {"items": items_data}
+
+    except Exception as e:
+        print(f"Shop API 查詢發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# --- 新增：取得使用者目前持有的花瓣數 ---
+# ==========================================
+@app.get("/api/user/petals")
+async def get_user_petals():
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        # 暫時寫死 user_id = 1 來測試，之後有做登入功能再換成動態變數
+        query = "SELECT own_petals FROM users WHERE user_id = 1;"
+        row = await conn.fetchrow(query)
+        await conn.close()
+
+        # 如果有找到資料且 own_petals 不為空，則回傳真實數字，否則預設為 0
+        if row and row["own_petals"] is not None:
+            return {"own_petals": row["own_petals"]}
+        else:
+            return {"own_petals": 0}
+
+    except Exception as e:
+        print(f"取得使用者花瓣數發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# --- 新增：取得排行榜資料 ---
+# ==========================================
+@app.get("/api/leaderboard")
+async def get_leaderboard(limit: int = 50):
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        
+        # 從資料庫的 users 表撈取玩家，依照總累積花瓣數 (total_petals) 由高到低排序
+        query = """
+            SELECT username, total_petals 
+            FROM users 
+            WHERE total_petals IS NOT NULL
+            ORDER BY total_petals DESC 
+            LIMIT $1;
+        """
+        rows = await conn.fetch(query, limit)
+        await conn.close()
+
+        # 將資料庫欄位轉換成前端 leaderboard.js 預期的 JSON 格式
+        rankings_data = []
+        for index, row in enumerate(rows):
+            rankings_data.append({
+                "rank": index + 1, # 名次根據排序結果自動產生 (1, 2, 3...)
+                "username": row["username"] or "無名英雄", # 如果沒名字就給預設值
+                "score": row["total_petals"]
+            })
+
+        return {"rankings": rankings_data}
+
+    except Exception as e:
+        print(f"Leaderboard API 查詢發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
