@@ -283,3 +283,41 @@ async def get_user_petals():
     except Exception as e:
         print(f"取得使用者花瓣數發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+# ==========================================
+# --- 新增：取得排行榜資料 ---
+# ==========================================
+@app.get("/api/leaderboard")
+async def get_leaderboard(limit: int = 50):
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        
+        # 從資料庫的 users 表撈取玩家，依照總累積花瓣數 (total_petals) 由高到低排序
+        query = """
+            SELECT username, total_petals 
+            FROM users 
+            WHERE total_petals IS NOT NULL
+            ORDER BY total_petals DESC 
+            LIMIT $1;
+        """
+        rows = await conn.fetch(query, limit)
+        await conn.close()
+
+        # 將資料庫欄位轉換成前端 leaderboard.js 預期的 JSON 格式
+        rankings_data = []
+        for index, row in enumerate(rows):
+            rankings_data.append({
+                "rank": index + 1, # 名次根據排序結果自動產生 (1, 2, 3...)
+                "username": row["username"] or "無名英雄", # 如果沒名字就給預設值
+                "score": row["total_petals"]
+            })
+
+        return {"rankings": rankings_data}
+
+    except Exception as e:
+        print(f"Leaderboard API 查詢發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))

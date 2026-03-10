@@ -1,126 +1,185 @@
-/* 基礎設定 */
 body {
     margin: 0;
-    padding: 0;
-    font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
-    background-color: #fdfbf7;
     display: flex;
     justify-content: center;
     align-items: center;
     min-height: 100vh;
+    font-family: "Microsoft JhengHei", sans-serif;
+    /* 粉嫩漸層背景 (與商店相同) */
+    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
 }
 
-/* 主容器 (對應手稿的大黑框) */
 .leaderboard-box {
-    display: flex;
     width: 800px;
-    height: 500px;
-    background-color: #ffffff;
-    border: 3px solid #000000; /* 外層黑框 */
-    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    height: 550px;
+    background: #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
+    display: flex;
+    overflow: hidden;
+    position: relative;
+    z-index: 10;
 }
 
-/* ================= 左側面板 ================= */
+/* 左側面板 */
 .left-panel {
-    width: 30%;
-    border-right: 3px solid #000000; /* 垂直黑線分隔 */
-    position: relative;
+    width: 150px;
+    background-color: #fff0f3; /* 淺粉色區塊 */
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    position: relative;
+    padding-top: 20px;
 }
 
-/* 返回首頁按鈕 (藍色方框) */
-/* 修改後的：返回首頁按鈕 (藍色圓圈) */
-.home-btn {
+/* 櫻花返回鍵 (與商店相同) */
+.back-btn {
     position: absolute;
     top: 20px;
     left: 20px;
-    width: 40px; 
-    height: 40px; 
-    border: 2px solid #0066cc;
-    border-radius: 50%; /* 加上這行，就會變成正圓形 */
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background-color: #ffffff;
     display: flex;
-    align-items: center;
     justify-content: center;
+    align-items: center;
     text-decoration: none;
-    transition: background-color 0.2s;
+    color: #ff6b81;
+    font-size: 20px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(255, 183, 197, 0.4);
 }
 
-.home-btn:hover {
-    background-color: #e6f0fa;
+.back-btn:hover {
+    background-color: #ffb7c5;
+    color: white;
+    border-radius: 15px 0 15px 0; 
+    transform: scale(1.1) rotate(-5deg);
 }
 
-/* 左側直式標題 */
 .panel-title {
-    color: #0066cc;
-    font-size: 2rem;
-    line-height: 1.2;
+    margin-top: 90px;
     text-align: center;
-    margin-top: 60px;
+    color: #ff6b81;
+    font-size: 28px;
+    font-weight: bold;
     letter-spacing: 5px;
+    line-height: 1.5;
 }
 
-/* ================= 右側面板 ================= */
+/* 右側面板 */
 .right-panel {
-    width: 70%;
-    padding: 40px 50px;
-    overflow-y: auto;
+    flex: 1;
+    padding: 30px 40px;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+}
+
+/* 列表標題 */
+.list-header {
+    display: grid;
+    grid-template-columns: 80px 1fr 120px;
+    color: #999;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 15px;
+    padding: 0 15px 10px 15px;
+    border-bottom: 2px solid #fff0f3;
+}
+
+.header-score {
+    text-align: right;
 }
 
 /* 列表容器 */
 .ranking-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
     display: flex;
     flex-direction: column;
-    gap: 30px;
+    gap: 12px; /* 卡片之間的間距 */
 }
 
-/* 單筆資料 */
-.ranking-item {
-    display: flex;
+/* 自訂捲軸 */
+.ranking-list::-webkit-scrollbar { width: 6px; }
+.ranking-list::-webkit-scrollbar-thumb { background: #ffd1dc; border-radius: 10px; }
+
+/* 獨立卡片設計 (類似商店商品卡) */
+.rank-card {
+    display: grid;
+    grid-template-columns: 80px 1fr 120px;
     align-items: center;
-    gap: 20px;
+    background: #ffffff;
+    border: 1px solid #f0f0f0;
+    border-radius: 15px;
+    padding: 12px 15px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
+    transition: 0.2s;
 }
 
-/* 名次黃色圈圈 */
+.rank-card:hover {
+    box-shadow: 0 5px 15px rgba(255, 183, 197, 0.3);
+    border-color: #ffe4e8;
+    transform: translateY(-2px); /* 滑鼠移過去微微浮起 */
+}
+
+/* 名次圈圈 */
 .rank-circle {
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    border: 2px solid #fbbf24; /* 黃色框 */
+    background-color: #fff0f3;
+    color: #ff6b81;
     display: flex;
     justify-content: center;
     align-items: center;
-    color: #0066cc; /* 藍色數字 */
-    font-size: 1.5rem;
+    font-size: 18px;
     font-weight: bold;
     position: relative;
 }
 
-/* 第一名的紅色火花 */
-.fire-icon {
+/* 前三名專屬顏色 */
+.rank-1 { background-color: #ffd700; color: #fff; box-shadow: 0 0 10px rgba(255, 215, 0, 0.4); }
+.rank-2 { background-color: #c0c0c0; color: #fff; }
+.rank-3 { background-color: #cd7f32; color: #fff; }
+
+/* 皇冠圖示 */
+.crown-icon {
     position: absolute;
-    top: -22px;
-    left: 50%;
-    transform: translateX(-50%);
-    color: #ef4444; /* 紅色 */
-    font-size: 1.5rem;
+    top: -16px;
+    font-size: 20px;
 }
 
-/* 玩家名稱 */
 .username {
-    color: #0066cc;
-    font-size: 1.5rem;
+    color: #333;
+    font-size: 18px;
     font-weight: bold;
 }
 
-/* 玩家分數 (靠右對齊) */
 .score {
-    margin-left: auto;
-    color: #0066cc;
-    font-size: 1.2rem;
+    color: #f39c12;
+    font-size: 20px;
+    font-weight: bold;
+    text-align: right;
 }
+
+/* =========================================
+   櫻花飄落特效
+========================================= */
+#sakura-container {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: -1; overflow: hidden;
+}
+
+.petal {
+    position: absolute; background-color: #ffd1dc; 
+    border-radius: 15px 0 15px 0; opacity: 0.8;
+    animation: fall linear infinite, sway ease-in-out infinite alternate;
+}
+
+@keyframes fall { 0% { top: -10%; } 100% { top: 110%; } }
+@keyframes sway { 0% { transform: translateX(0px) rotate(0deg); } 100% { transform: translateX(30px) rotate(45deg); } }

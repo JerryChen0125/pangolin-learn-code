@@ -4,27 +4,32 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>櫻花積分排行榜</title>
-    <link rel="stylesheet" href="./styles/leaderboard.css">
+    <link rel="stylesheet" href="./styles/leaderboard.css?v=2">
+    <script src="./js/leaderboard.js?v=2"></script>
 </head>
 <body>
+    <div id="sakura-container"></div>
+
     <div class="leaderboard-box">
         <div class="left-panel">
-            <a href="index.html" class="home-btn">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0066cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-                    <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                </svg>
-            </a>
-            
-            <h1 class="panel-title">櫻<br>花<br>積<br>分<br>排<br>行<br>榜</h1>
+            <a href="index.html" class="back-btn">❮</a>
+            <div class="panel-title">
+                櫻<br>花<br>積<br>分<br>排<br>行<br>榜
+            </div>
         </div>
 
         <div class="right-panel">
-            <ul id="ranking-list" class="ranking-list">
-                </ul>
+            <div class="list-header">
+                <span class="header-rank">名次</span>
+                <span class="header-name">玩家名稱</span>
+                <span class="header-score">持有花瓣</span>
+            </div>
+            
+            <div id="ranking-list" class="ranking-list">
+                </div>
         </div>
     </div>
 
-    <script src="./js/leaderboard.js"></script>
+    <script src="./js/leaderboard.js?v=3"></script>
 </body>
 </html>
