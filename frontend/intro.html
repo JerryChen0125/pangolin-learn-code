@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穿山甲的家園導覽</title>
+    <link rel="stylesheet" href="./styles/intro.css">
+</head>
+<body>
+
+    <div class="background"></div>
+
+    <div class="character-container">
+        <img src="./assets/pangolin.png" alt="穿山甲" class="pangolin-sprite" id="character-img">
+    </div>
+
+    <div class="dialog-box">
+        <h3 class="dialog-name">穿山甲</h3>
+        <p class="dialog-text" id="dialog-content">正在載入故事...</p>
+        
+        <div class="dialog-actions">
+            <button class="action-btn" id="next-btn">下一步</button>
+            
+            <button class="action-btn hidden" id="btn-start-game">準備好了，帶我去刷題！</button>
+            <button class="action-btn btn-secondary hidden" id="btn-go-home">我再四處逛逛。</button>
+        </div>
+    </div>
+
+    <script src="./intro.js" defer></script>
+</body>
+</html>
