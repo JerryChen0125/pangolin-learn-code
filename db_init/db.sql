@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS level (
     description TEXT, -- 關卡描述
     difficulty VARCHAR(20) CHECK (difficulty IN ('easy', 'medium', 'hard')), -- 關卡難度
     label TEXT, -- 關卡標籤，視未來需求
-    petals BIGINT, -- 過關可獲得花瓣數
+    petals BIGINT, -- 首次過關可獲得花瓣數
+    secondpass_petals BIGINT, -- 第二次過關可獲得花瓣數
+    threepass_petals BIGINT, -- 第三次過關可獲得花瓣數
     active BOOLEAN, -- 開放有無開放，視未來需求
     level_language TEXT, -- 關卡語言，視未來需求
     input_description TEXT, -- 輸入說明
@@ -114,28 +116,32 @@ CREATE TABLE IF NOT EXISTS quizzes (
 ---------------------------------------------------------
 
 -- #users表資料
-
+-- (欄位順序: user_id(自動遞增), username, password, created, total_petals, own_petals, fertilizer, tree_growing, gmail, usertype)
+INSERT INTO users VALUES 
+(DEFAULT, 'student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 10, 'jay940101@gmail.com', 'user'),
+(DEFAULT, 'student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 10, 'jay940101@gmail.com', 'user'),
+(DEFAULT, 'student3', 'student3', '2024-03-11 14:22:00', 110, 110, 15, 10, 'jay940101@gmail.com', 'user');
 
 
 -- #level表資料(label欄位有待研究，學長姊的label設計了65關?)
--- (欄位順序: level_id(自動遞增), title, description, difficulty, label, petals, active, level_language, input_description, output_description)
+-- (欄位順序: level_id(自動遞增), title, description, difficulty, label, petals,secondpass_petals,treepass_petals, active, level_language, input_description, output_description)
 INSERT INTO level VALUES 
-(DEFAULT, '輸入', '學習所有程式語言的第一個練習題：請寫一個程式，可以讀入指定的字串，並且輸出指定的字串。例如：輸入字串 "world"，則請輸出 "hello, world"。', 'easy', 'Basic Concepts', 10, TRUE, 'C', '輸入總共一行，內含一組文字。', '輸出題目指定的文字。'),
-(DEFAULT, '找出和', '請寫一個程式，讀入兩個數字，並求出它們的和。', 'easy', 'input and output', 20, TRUE, 'C', '每組輸入共一行，內含有兩個整數 a, b，以空白隔開，a, b絕對值皆小於10的6次方。', '對於每組輸入，輸出該兩整數的和。'),
-(DEFAULT, '兩個之中最大值', '編寫一個程式，利用指標找出輸入的兩個數字中較大的那個。', 'easy', 'pointer and function', 30, TRUE, 'C', '請依序輸入兩個整數 x 和 y。', '輸出 x 和 y 的值，並判斷和印出哪一個數字較大。'),
-(DEFAULT, '分隔數字', '編寫一個 C 程式，接收一個七位或八位數字，將其分成單獨的數字，並將每個數字以兩個空格隔開印出。', 'easy', 'pointer and function', 40, TRUE, 'C', '請輸入一個七位或八位的整數。', '輸出單獨的數字，每個數字之間有兩個空格。'),
-(DEFAULT, '日期轉換', '編寫一個 C 程式，將指定的日期（天數）轉換為年、週和天 (注意：忽略閏年)。', 'easy', 'pointer', 50, TRUE, 'C', '請輸入一個表示總天數的整數。', '輸出等效的年、週和天數，例如：年: X、週: Y、天: Z。'),
-(DEFAULT, '計算兩整數之和', '編寫一個 C 程式，接收使用者輸入的兩個整數，並計算它們的總和', 'easy', 'pointer', 60, TRUE, 'C', '請輸入兩個整數', '輸出這兩個整數的總和'),
-(DEFAULT, '計數正數並計算平均值', '編寫一個 C 程式，讀取 5 個數字，計算正數的個數，並印出所有正數的平均值', 'easy', 'pointer', 70, TRUE, 'C', '請輸入 5 個整數', '依序輸出： 1. 正數的個數。 2. 所有正數的平均值（保留兩位小數）'),
-(DEFAULT, '找出不可被 7 整除且餘數為 2 或 3 的整數', '編寫一個 C 程式，找出在兩個給定整數(包含)之間，不可被 7 整除且餘數為 2 或 3 的所有整數', 'easy', 'pointer', 80, TRUE, 'C', '請輸入兩個整數（作為範圍的起點和終點）', '輸出在給定範圍內所有符合條件的整數（不可被 7 整除且餘數為 2 或 3）'),
-(DEFAULT, '填充陣列', '編寫一個 C 程式，讀取並印出一個長度為 7 的陣列中的元素。在印出之前，從第二個位置開始，將每個元素設定為前一個元素的三倍', 'easy', 'pointer', 90, TRUE, 'C', '請輸入陣列中第一個元素的值（整數）', '輸出陣列的每個元素及其值，其中第一個元素為輸入值，後續元素為前一個元素的三倍'),
-(DEFAULT, '最大頻率字元', '編寫一個 C 程式，找出一個字串中出現次數最多的字元', 'easy', 'pointer', 100, TRUE, 'C', '請輸入一個字串', '輸出出現頻率最高的字元及其出現次數'),
-(DEFAULT, '計算母音與子音', '編寫一個 C 程式，計算一個字串中母音和子音的總數', 'easy', 'Basic Concepts', 110, TRUE, 'C', '請輸入一個字串', '輸出字串中母音的總數和子音的總數'),
-(DEFAULT, '排序字串陣列', '編寫一個 C 程式，以升序排序一個字串陣列', 'easy', 'Basic Concepts', 120, TRUE, 'C', '請輸入一個包含多個字串的陣列', '輸出排序後的字串陣列（升序）'),
-(DEFAULT, '字元頻率', '編寫一個 C 程式，找出字元的頻率', 'easy', 'Basic Concepts', 130, TRUE, 'C', '請輸入一個字串', '輸出指定字元在字串中出現的頻率（次數）'),
-(DEFAULT, '平方計算 (函式變體)', '編寫一個 C 程式，使用函式計算任意數字的平方', 'easy', 'Basic Concepts', 140, TRUE, 'C', '請輸入一個數字', '輸出該數字的平方值（保留兩位小數）'),
-(DEFAULT, '奇偶數檢查 (函式變體)', '編寫一個 C 程式，使用函式檢查一個給定數字是奇數還是偶數', 'easy', 'Basic Concepts', 150, TRUE, 'C', '請輸入一個整數', '輸出該數字是奇數還是偶數的判斷結果'),
-(DEFAULT, '十進制轉二進制 (函式變體)', '編寫一個 C 程式，使用函式將十進制數字轉換為二進制數字', 'easy', 'Basic Concepts', 160, TRUE, 'C', '請輸入一個十進制整數', '輸出該十進制數對應的二進制值');
+(DEFAULT, '輸入', '學習所有程式語言的第一個練習題：請寫一個程式，可以讀入指定的字串，並且輸出指定的字串。例如：輸入字串 "world"，則請輸出 "hello, world"。', 'easy', 'Basic Concepts', 10, 5, 2, TRUE, 'C', '輸入總共一行，內含一組文字。', '輸出題目指定的文字。'),
+(DEFAULT, '找出和', '請寫一個程式，讀入兩個數字，並求出它們的和。', 'easy', 'input and output', 10, 5, 2, TRUE, 'C', '每組輸入共一行，內含有兩個整數 a, b，以空白隔開，a, b絕對值皆小於10的6次方。', '對於每組輸入，輸出該兩整數的和。'),
+(DEFAULT, '兩個之中最大值', '編寫一個程式，利用指標找出輸入的兩個數字中較大的那個。', 'easy', 'pointer and function', 10, 5, 2, TRUE, 'C', '請依序輸入兩個整數 x 和 y。', '輸出 x 和 y 的值，並判斷和印出哪一個數字較大。'),
+(DEFAULT, '分隔數字', '編寫一個 C 程式，接收一個七位或八位數字，將其分成單獨的數字，並將每個數字以兩個空格隔開印出。', 'easy', 'pointer and function', 10, 5, 2, TRUE, 'C', '請輸入一個七位或八位的整數。', '輸出單獨的數字，每個數字之間有兩個空格。'),
+(DEFAULT, '日期轉換', '編寫一個 C 程式，將指定的日期（天數）轉換為年、週和天 (注意：忽略閏年)。', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入一個表示總天數的整數。', '輸出等效的年、週和天數，例如：年: X、週: Y、天: Z。'),
+(DEFAULT, '計算兩整數之和', '編寫一個 C 程式，接收使用者輸入的兩個整數，並計算它們的總和', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入兩個整數', '輸出這兩個整數的總和'),
+(DEFAULT, '計數正數並計算平均值', '編寫一個 C 程式，讀取 5 個數字，計算正數的個數，並印出所有正數的平均值', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入 5 個整數', '依序輸出： 1. 正數的個數。 2. 所有正數的平均值（保留兩位小數）'),
+(DEFAULT, '找出不可被 7 整除且餘數為 2 或 3 的整數', '編寫一個 C 程式，找出在兩個給定整數(包含)之間，不可被 7 整除且餘數為 2 或 3 的所有整數', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入兩個整數（作為範圍的起點和終點）', '輸出在給定範圍內所有符合條件的整數（不可被 7 整除且餘數為 2 或 3）'),
+(DEFAULT, '填充陣列', '編寫一個 C 程式，讀取並印出一個長度為 7 的陣列中的元素。在印出之前，從第二個位置開始，將每個元素設定為前一個元素的三倍', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入陣列中第一個元素的值（整數）', '輸出陣列的每個元素及其值，其中第一個元素為輸入值，後續元素為前一個元素的三倍'),
+(DEFAULT, '最大頻率字元', '編寫一個 C 程式，找出一個字串中出現次數最多的字元', 'easy', 'pointer', 20, 10, 2, TRUE, 'C', '請輸入一個字串', '輸出出現頻率最高的字元及其出現次數'),
+(DEFAULT, '計算母音與子音', '編寫一個 C 程式，計算一個字串中母音和子音的總數', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個字串', '輸出字串中母音的總數和子音的總數'),
+(DEFAULT, '排序字串陣列', '編寫一個 C 程式，以升序排序一個字串陣列', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個包含多個字串的陣列', '輸出排序後的字串陣列（升序）'),
+(DEFAULT, '字元頻率', '編寫一個 C 程式，找出字元的頻率', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個字串', '輸出指定字元在字串中出現的頻率（次數）'),
+(DEFAULT, '平方計算 (函式變體)', '編寫一個 C 程式，使用函式計算任意數字的平方', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個數字', '輸出該數字的平方值（保留兩位小數）'),
+(DEFAULT, '奇偶數檢查 (函式變體)', '編寫一個 C 程式，使用函式檢查一個給定數字是奇數還是偶數', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個整數', '輸出該數字是奇數還是偶數的判斷結果'),
+(DEFAULT, '十進制轉二進制 (函式變體)', '編寫一個 C 程式，使用函式將十進制數字轉換為二進制數字', 'easy', 'Basic Concepts', 20, 10, 2, TRUE, 'C', '請輸入一個十進制整數', '輸出該十進制數對應的二進制值');
 
 
 -- #測資表資料
@@ -202,4 +208,5 @@ INSERT INTO testcases VALUES
 
 -- #商店表資料
 -- (欄位順序: goods_id(自動遞增), good_name, goods_price, goods_info)
-INSERT INTO shop VALUES (DEFAULT, '普通肥料', 10, '單價為10花瓣，可以增加培育值。');
+INSERT INTO shop VALUES 
+(DEFAULT, '普通肥料', 10, '單價為10花瓣，可以增加培育值。');
