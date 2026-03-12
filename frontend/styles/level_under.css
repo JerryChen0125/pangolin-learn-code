@@ -296,3 +296,45 @@ body {
 .start-btn.retry:active {
     transform: translateY(6px); box-shadow: 0 0px 0 #1b5e20, 0 4px 5px rgba(0,0,0,0.3);
 }
+
+/* =========================================
+    新增：右上角花瓣資訊顯示 (參考 home-btn 樣式)
+========================================= */
+.petals-container {
+    position: fixed; 
+    top: 20px; 
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px; /* 兩個欄位之間的間距 */
+    z-index: 100;
+}
+
+.petal-stat {
+    font-size: 1.1rem; 
+    background: #211411; 
+    color: #ffca28; 
+    font-weight: 900;
+    padding: 10px 20px; 
+    border-radius: 12px; 
+    border: 1px solid #1a0f0c;
+    box-shadow: 
+        inset 0 6px 12px rgba(0, 0, 0, 0.8), 
+        inset 0 -2px 4px rgba(255, 255, 255, 0.05),
+        0 1px 1px rgba(255, 255, 255, 0.1); 
+    text-shadow: 0 0 5px rgba(255, 202, 40, 0.4); 
+    transition: all 0.2s ease;
+    cursor: default; /* 因為是顯示資訊，所以游標保持預設 */
+    display: flex;
+    align-items: center;
+}
+
+/* 滑過時維持與按鈕相同的發光效果 */
+.petal-stat:hover { 
+    color: #fff3e0;
+    text-shadow: 0 0 10px rgba(255, 202, 40, 0.8), 0 0 20px rgba(255, 202, 40, 0.6);
+    box-shadow: 
+        inset 0 6px 12px rgba(0, 0, 0, 0.95), 
+        inset 0 -2px 4px rgba(255, 255, 255, 0.08),
+        0 1px 1px rgba(255, 255, 255, 0.15); 
+}
