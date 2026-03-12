@@ -145,7 +145,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         activeLevelData = level;
         
         document.getElementById('card-title').innerText = level.title;
-        document.getElementById('card-petals').innerText = level.petals;
+        document.getElementById('card-petals').innerText = level.petals || 0;
+        document.getElementById('card-petals-second').innerText = level.secondpass_petals || 0;
+        document.getElementById('card-petals-third').innerText = level.threepass_petals || 0;
         
         // 狀態按鈕樣式切換
         startBtn.classList.remove('retry');

@@ -44,19 +44,41 @@ body {
 .home-btn {
     position: fixed; top: 20px; left: 20px;
     font-size: 1.1rem; text-decoration: none; z-index: 100;
-    /* 木板風格按鈕 */
-    background: linear-gradient(to bottom, #8d6e63, #5d4037);
-    color: #fff; font-weight: 900;
-    padding: 10px 20px; border-radius: 12px; 
-    border: 2px solid #3e2723;
-    box-shadow: 0 4px 0 #3e2723, 0 8px 10px rgba(0,0,0,0.4);
-    transition: all 0.1s;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+    
+    /* 背景使用跟地道底色一樣深邃的顏色，營造洞穴感 */
+    background: #211411; 
+    color: #ffca28; /* 透出像螢火蟲或礦石的暗金色 */
+    font-weight: 900;
+    padding: 10px 20px; 
+    border-radius: 12px; 
+    border: 1px solid #1a0f0c;
+
+    /* 核心：上方深色內陰影模擬挖空，下方微弱淺色內陰影模擬底部反光，外側加一條微弱亮邊讓邊緣清晰 */
+    box-shadow: 
+        inset 0 6px 12px rgba(0, 0, 0, 0.8), 
+        inset 0 -2px 4px rgba(255, 255, 255, 0.05),
+        0 1px 1px rgba(255, 255, 255, 0.1); 
+
+    transition: all 0.2s ease;
+    text-shadow: 0 0 5px rgba(255, 202, 40, 0.4); /* 文字自帶微光 */
 }
+
 .home-btn:hover { 
-    transform: translateY(2px); 
-    box-shadow: 0 2px 0 #3e2723, 0 4px 5px rgba(0,0,0,0.4);
-    filter: brightness(1.1);
+    /* 滑過時，裡面的字體發光變強，就像探照燈照向洞穴深處 */
+    color: #fff3e0;
+    text-shadow: 0 0 10px rgba(255, 202, 40, 0.8), 0 0 20px rgba(255, 202, 40, 0.6);
+    box-shadow: 
+        inset 0 6px 12px rgba(0, 0, 0, 0.95), 
+        inset 0 -2px 4px rgba(255, 255, 255, 0.08),
+        0 1px 1px rgba(255, 255, 255, 0.15); 
+}
+
+.home-btn:active {
+    /* 點擊時，稍微縮小並加深陰影，感覺手伸進洞裡按得更深 */
+    transform: translateY(1px) scale(0.98);
+    box-shadow: 
+        inset 0 8px 15px rgba(0, 0, 0, 0.95), 
+        inset 0 -1px 2px rgba(255, 255, 255, 0.02); 
 }
 
 /* =========================================

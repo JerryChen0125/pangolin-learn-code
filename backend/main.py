@@ -200,7 +200,7 @@ async def get_all_levels():
             conn.commit()
 
         # 抓取所有關卡
-        cur.execute("SELECT level_id AS id, title, petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
+        cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
         # 抓取 1號玩家 的最高通關進度
