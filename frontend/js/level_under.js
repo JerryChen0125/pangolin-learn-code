@@ -153,11 +153,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         startBtn.classList.remove('retry');
         if(level.status === 'completed') {
             document.getElementById('card-time').innerText = level.time || "未知";
-            startBtn.innerText = "🔄 再次挑戰";
+            startBtn.innerText = "再次挑戰";
             startBtn.classList.add('retry');
         } else {
             document.getElementById('card-time').innerText = "--:--"; 
-            startBtn.innerText = "⚔️ 開始挑戰";
+            startBtn.innerText = "開始挑戰";
         }
         
         modal.classList.add('active');
