@@ -14,17 +14,20 @@
             <a href="index.html" class="back-btn">❮</a>
             <h1 class="shop-title">櫻花商店</h1>
             <div class="points-badge">
-                目前積分 <span class="coin-icon">🪙</span> <span id="current-points" class="points-value">1500</span>
+                櫻花積分 <span class="coin-icon">🌸</span> <span id="current-points" class="points-value">1500</span>
             </div>
         </header>
 
         <div class="shop-body">
             <aside class="left-sidebar">
-                <div class="category-item active">
+                <div class="category-item active" data-category="fertilizer">
                     <div class="active-indicator"></div>
                     肥料
                 </div>
-                <div class="category-item">裝飾</div>
+                <div class="category-item" data-category="decoration">
+                    <div class="active-indicator"></div>
+                    裝飾
+                </div>
             </aside>
 
             <main class="right-content">
@@ -43,6 +46,7 @@
             </main>
         </div>
     </div>
-    <script src="./js/shop.js"></script>
+    
+    <script src="./js/shop.js?v=999"></script>
 </body>
 </html>

@@ -1,11 +1,12 @@
 document.addEventListener('DOMContentLoaded', () => {
+    console.log("🌸 最新版 leaderboard.js 讀取成功！準備初始化...");
     createSakuraPetals(); // 啟動櫻花背景特效
     fetchLeaderboardData();
 });
 
 async function fetchLeaderboardData() {
     try {
-        // 呼叫 Flask 後端的 API
+        // 呼叫 Flask 後端的 API (路由絕對不變)
         const response = await fetch('/api/leaderboard?limit=50');
         
         if (!response.ok) {
@@ -13,17 +14,16 @@ async function fetchLeaderboardData() {
         }
         
         const data = await response.json();
+        console.log("✅ 成功從資料庫讀取排行榜:", data.rankings); // 檢查連線狀態用
         renderLeaderboard(data.rankings);
     } catch (error) {
-        console.error('獲取排行榜失敗，啟用測試資料預覽:', error);
+        console.log('⚠️ 無法連接 API，進入備用資料區塊。錯誤原因:', error);
         
-        // 當 API 無法連線時，顯示假資料讓你預覽版面
+        // 👇 將備用資料改成與 db.sql 完全一致的 total_petals 測試資料
         renderLeaderboard([
-            { rank: 1, username: '小櫻', score: 9999 },
-            { rank: 2, username: '李小狼', score: 8500 },
-            { rank: 3, username: '知世', score: 7200 },
-            { rank: 4, username: '雪兔', score: 6000 },
-            { rank: 5, username: '桃矢', score: 5000 },
+            { rank: 1, username: 'student3', score: 110 },
+            { rank: 2, username: 'student2', score: 80 },
+            { rank: 3, username: 'student1', score: 60 }
         ]);
     }
 }
@@ -34,7 +34,7 @@ function renderLeaderboard(rankings) {
 
     rankings.forEach(user => {
         const card = document.createElement('div');
-        card.className = 'rank-card'; // 改用與商店相同的卡片設計
+        card.className = 'rank-card'; 
 
         // 判斷前三名給予專屬樣式與皇冠
         let rankClass = '';
@@ -48,7 +48,7 @@ function renderLeaderboard(rankings) {
             rankClass = 'rank-3';
         }
 
-        // 卡片內部結構
+        // 🌟 這裡順便把原本的金幣 🪙 換成櫻花 🌸，完美符合主題
         card.innerHTML = `
             <div class="rank-circle ${rankClass}">
                 ${crownHtml}
@@ -56,7 +56,7 @@ function renderLeaderboard(rankings) {
             </div>
             <div class="username">${user.username}</div>
             <div class="score">
-                <span style="font-size:14px; color:#999; margin-right:5px;">🪙</span>${user.score}
+                <span style="font-size:14px; color:#999; margin-right:5px;">🌸</span>${user.score}
             </div>
         `;
         
@@ -71,9 +71,7 @@ function createSakuraPetals() {
     const container = document.getElementById('sakura-container');
     if (!container) return;
 
-    const petalCount = 35; 
-
-    for (let i = 0; i < petalCount; i++) {
+    for (let i = 0; i < 35; i++) {
         const petal = document.createElement('div');
         petal.classList.add('petal');
 

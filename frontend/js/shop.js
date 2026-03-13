@@ -1,39 +1,73 @@
-let currentPoints = 0; // 預設先給 0
+let currentPoints = 0; 
 
 createSakuraPetals();
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. 網頁載入時，先去呼叫 API 抓取資料庫的花瓣數，抓完再去載入商品
+    console.log("🌸 最新版 js 讀取成功！準備初始化...");
+
     fetchUserPetals().then(() => {
         fetchShopItems();
     });
     
     const buyBtn = document.getElementById('buy-btn');
     if(buyBtn) buyBtn.addEventListener('click', handlePurchase);
+
+    setupCategorySwitching(); // 啟動選單切換
+    
+    // 🌟 側邊欄切換的邏輯 
+    function setupCategorySwitching() {
+        const categories = document.querySelectorAll('.category-item');
+        const listHeader = document.querySelector('.list-header');
+        const buyContainer = document.querySelector('.buy-action-container');
+        const itemsList = document.getElementById('shop-items-list');
+
+        if (!listHeader || !buyContainer || !itemsList) return;
+
+        categories.forEach(category => {
+            category.addEventListener('click', () => {
+                categories.forEach(c => c.classList.remove('active'));
+                category.classList.add('active');
+
+                const catName = category.dataset.category;
+                
+                if (catName === 'decoration') {
+                    listHeader.style.display = 'none';
+                    buyContainer.style.display = 'none';
+                    
+                    itemsList.innerHTML = `
+                        <div style="display: flex; justify-content: center; align-items: center; height: 100%; min-height: 380px; font-size: 42px; font-weight: bold; color: #ff8fa3; letter-spacing: 10px; text-shadow: 2px 2px 10px rgba(255, 183, 197, 0.5);">
+                            暫無販售
+                        </div>
+                    `;
+                } else if (catName === 'fertilizer') {
+                    listHeader.style.display = 'grid';
+                    buyContainer.style.display = 'flex';
+                    
+                    itemsList.innerHTML = '<div style="text-align:center; padding: 20px; color:#999;">載入中...</div>';
+                    fetchShopItems();
+                }
+            });
+        });
+    }
 });
 
-// ==========================================
-// 2. 新增這段：向後端 API 取得真實的 own_petals
-// ==========================================
 async function fetchUserPetals() {
     try {
         const response = await fetch('/api/user/petals');
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         
-        // 將變數更新為資料庫傳來的真實花瓣數
+        console.log("✅ 成功從資料庫讀取花瓣數:", data.own_petals); // 檢查連線狀態用
         currentPoints = data.own_petals;
-        
-        // 更新畫面上的顯示數字
         document.getElementById('current-points').innerText = currentPoints;
     } catch (error) {
-        console.log('無法連接 API 取得花瓣數，使用預設值 1500');
-        currentPoints = 1500;
+        console.log('⚠️ 無法連接 API 取得花瓣數，進入備用資料區塊。錯誤原因:', error);
+        
+        // 👇 將備用資料改成與 db.sql 中 user_id = 1 (student1) 完全一致的 60 花瓣
+        currentPoints = 60;
         document.getElementById('current-points').innerText = currentPoints;
     }
 }
-
-// ... 下方的 async function fetchShopItems() 及其他程式碼完全不需要動 ...
 
 async function fetchShopItems() {
     try {
@@ -42,12 +76,10 @@ async function fetchShopItems() {
         const data = await response.json();
         renderShopItems(data.items);
     } catch (error) {
-        console.log('無法連接 API，啟用手繪稿測試資料');
-        // 依照設計圖更新假資料，加入 iconClass 和 desc
+        console.log('無法連接 API，啟用測試資料');
+        // 👇 將這裡的備用資料改成跟資料庫 db.sql 設定完全一致的 10 花瓣與說明文字
         renderShopItems([
-            { id: 1, name: '普通肥料', desc: '提供基礎養分', price: 100, icon: '🍃', iconClass: 'icon-green' },
-            { id: 2, name: '高級營養液', desc: '加速生長速度', price: 300, icon: '💧', iconClass: 'icon-blue' },
-            { id: 3, name: '魔法促花肥', desc: '必定開出稀有花朵', price: 1000, icon: '✨', iconClass: 'icon-yellow' }
+            { id: 1, name: '普通肥料', desc: '單價為10花瓣，可以增加培育值。', price: 10, icon: '🍃', iconClass: 'icon-green' }
         ]);
     }
 }
@@ -85,11 +117,9 @@ function renderShopItems(items) {
         list.appendChild(row);
     });
 
-    // 綁定 +/- 按鈕事件
     setupQuantityButtons();
 }
 
-// 處理 +/- 按鈕點擊邏輯
 function setupQuantityButtons() {
     const cards = document.querySelectorAll('.item-card');
     cards.forEach(card => {
@@ -133,14 +163,12 @@ function handlePurchase() {
     if (currentPoints >= totalCost) {
         currentPoints -= totalCost;
         document.getElementById('current-points').innerText = currentPoints;
-        alert(`購買成功！總共花費 ${totalCost} 積分`);
+        // 👇 改成櫻花積分
+        alert(`購買成功！總共花費 ${totalCost} 櫻花積分`);
         
-        // 購買後數量歸零
         rows.forEach(row => row.querySelector('.qty-input').value = 0);
-        
-        console.log("準備送出給後端的資料:", purchaseData);
     } else {
-        alert(`積分不足！你需要 ${totalCost} 積分，目前只有 ${currentPoints} 積分。`);
+        alert(`櫻花積分不足！你需要 ${totalCost} 積分，目前只有 ${currentPoints} 積分。`);
     }
 }
 
@@ -148,25 +176,20 @@ function createSakuraPetals() {
     const container = document.getElementById('sakura-container');
     if (!container) return;
 
-    const petalCount = 35; 
-
-    for (let i = 0; i < petalCount; i++) {
+    for (let i = 0; i < 35; i++) {
         const petal = document.createElement('div');
         petal.classList.add('petal');
-
         const size = Math.random() * 8 + 8; 
         const startLeft = Math.random() * 100; 
         const fallDuration = Math.random() * 5 + 6; 
         const swayDuration = Math.random() * 2 + 2; 
         const fallDelay = -(Math.random() * fallDuration); 
         const swayDelay = -(Math.random() * swayDuration); 
-
         petal.style.width = `${size}px`;
         petal.style.height = `${size}px`;
         petal.style.left = `${startLeft}vw`;
         petal.style.animationDuration = `${fallDuration}s, ${swayDuration}s`;
         petal.style.animationDelay = `${fallDelay}s, ${swayDelay}s`;
-
         container.appendChild(petal);
     }
 }

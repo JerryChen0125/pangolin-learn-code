@@ -5,7 +5,6 @@ body {
     align-items: center;
     min-height: 100vh;
     font-family: "Microsoft JhengHei", sans-serif;
-    /* 粉嫩漸層背景 */
     background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
 }
 
@@ -22,7 +21,6 @@ body {
     z-index: 10;
 }
 
-/* 頂部標題 */
 .shop-header {
     display: flex;
     justify-content: space-between;
@@ -31,7 +29,6 @@ body {
     border-bottom: 2px solid #fff0f3;
 }
 
-/* 返回鍵與特效保留 */
 .back-btn {
     width: 40px;
     height: 40px;
@@ -62,7 +59,6 @@ body {
     font-weight: bold;
 }
 
-/* 積分徽章 */
 .points-badge {
     background: #f8f9fa;
     padding: 8px 20px;
@@ -76,12 +72,15 @@ body {
     border: 1px solid #eee;
 }
 
-.points-value { color: #f39c12; font-size: 20px; }
-.coin-icon { font-size: 18px; }
+/* 將原本的橘黃色改成櫻花粉色 (#ff6b81) */
+.points-value { 
+    color: #ff6b81; 
+    font-size: 20px; 
+    font-weight: bold; 
+}
 
 .shop-body { display: flex; flex: 1; overflow: hidden; }
 
-/* 左側邊欄 */
 .left-sidebar {
     width: 180px;
     border-right: 2px solid #fff0f3;
@@ -122,7 +121,6 @@ body {
 
 .category-item.active .active-indicator { display: block; }
 
-/* 右側主要內容 */
 .right-content {
     flex: 1;
     padding: 20px 40px;
@@ -130,7 +128,6 @@ body {
     flex-direction: column;
 }
 
-/* 列表標題 */
 .list-header {
     display: grid;
     grid-template-columns: 1fr 100px 120px;
@@ -150,11 +147,9 @@ body {
     padding-right: 10px;
 }
 
-/* 自訂捲軸 */
 .items-list::-webkit-scrollbar { width: 6px; }
 .items-list::-webkit-scrollbar-thumb { background: #ffd1dc; border-radius: 10px; }
 
-/* 商品卡片設計 */
 .item-card {
     display: grid;
     grid-template-columns: 1fr 100px 120px;
@@ -179,7 +174,6 @@ body {
     gap: 15px;
 }
 
-/* 圖示背景框 */
 .icon-box {
     width: 50px;
     height: 50px;
@@ -204,7 +198,6 @@ body {
     text-align: center;
 }
 
-/* 數量控制器 (+/-) */
 .qty-control {
     display: flex;
     align-items: center;
@@ -247,7 +240,6 @@ body {
 .qty-input::-webkit-outer-spin-button,
 .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* 購買按鈕 */
 .buy-action-container {
     display: flex;
     justify-content: center;
@@ -273,9 +265,6 @@ body {
     transform: translateY(-2px);
 }
 
-/* =========================================
-   櫻花飄落特效 (保留不變)
-========================================= */
 #sakura-container {
     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
     pointer-events: none; z-index: -1; overflow: hidden;
@@ -289,3 +278,36 @@ body {
 
 @keyframes fall { 0% { top: -10%; } 100% { top: 110%; } }
 @keyframes sway { 0% { transform: translateX(0px) rotate(0deg); } 100% { transform: translateX(30px) rotate(45deg); } }
+
+/* =========================================
+   分類切換與空狀態特效
+========================================= */
+.hidden {
+    display: none !important;
+}
+
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 250px;
+    color: #ccc;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    gap: 15px;
+    animation: fadeIn 0.5s ease;
+}
+
+.empty-icon {
+    font-size: 50px;
+    filter: grayscale(80%);
+    opacity: 0.6;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
