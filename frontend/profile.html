@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>個人資訊 - 櫻花養成計畫</title>
+    <link rel="stylesheet" href="./styles/profile.css">
+</head>
+<body>
+    <div class="sky-background" id="sky">
+        <div class="bird">
+            <svg viewBox="0 0 100 100" width="40" height="40" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20,50 Q40,30 70,50 Q90,60 100,50 Q70,70 20,50" fill="#4A90E2"/>
+                <path class="bird-wing" d="M50,45 Q60,10 80,5 Q65,25 55,45" fill="#5CACE2"/>
+            </svg>
+        </div>
+        <div class="cloud cloud-1">☁️</div>
+        <div class="cloud cloud-2">☁️</div>
+        <div class="cloud cloud-3">☁️</div>
+    </div>
+
+    <div class="profile-container">
+        <div class="profile-card">
+            <a href="levels.html" class="back-btn">❮</a>
+
+            <div class="profile-header">
+                <div class="avatar-placeholder">🌸</div>
+                <h1 class="username" id="profile-username">載入中...</h1>
+                <p class="creation-time" id="profile-created">帳號創建時間：載入中...</p>
+            </div>
+            
+            <div class="profile-stats">
+                <div class="stat-item">
+                    <span class="stat-label">總累積花瓣數</span>
+                    <span class="stat-value" id="profile-petals">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">擁有肥料數量</span>
+                    <span class="stat-value" id="profile-fertilizer">--</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="scene">
+        <div class="ground-3d">
+            <div class="ground-texture"></div>
+            <div class="buried-rock rock-1"></div>
+            <div class="buried-rock rock-2"></div>
+        </div>
+
+        <div class="objects-container" id="objects">
+            <div class="butterfly-wrapper">
+                <div class="butterfly">
+                    <div class="wing left"></div>
+                    <div class="wing right"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/profile.js"></script>
+</body>
+</html>

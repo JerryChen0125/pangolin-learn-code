@@ -558,3 +558,35 @@ async def reset_password_with_code(request: VerifyCodeRequest):
     del verification_codes[email]
 
     return {"message": "密碼已成功重設，請重新登入"}
+
+# ==========================================
+# --- 新增：取得個人資訊 (Profile) ---
+# ==========================================
+@app.get("/api/user/profile")
+async def get_user_profile():
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        # 暫時寫死 user_id = 1 來測試，之後有做登入功能再換成動態抓取
+        query = "SELECT username, created, total_petals, fertilizer FROM users WHERE user_id = 1;"
+        row = await conn.fetchrow(query)
+        await conn.close()
+
+        if row:
+            # 將 TIMESTAMPTZ 格式化為 YYYY-MM-DD
+            created_time = row["created"].strftime("%Y-%m-%d") if row["created"] else "未知"
+            return {
+                "username": row["username"],
+                "created": created_time,
+                "total_petals": row["total_petals"],
+                "fertilizer": row["fertilizer"]
+            }
+        else:
+            raise HTTPException(status_code=404, detail="找不到使用者資料")
+
+    except Exception as e:
+        print(f"取得個人資訊發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
