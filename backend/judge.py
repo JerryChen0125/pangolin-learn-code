@@ -3,6 +3,7 @@ import subprocess
 import tempfile
 import os
 import time
+import re
 
 def run_custom_code(code: str, custom_input: str = ""):
     """單純編譯並執行程式碼，給 Terminal 測試用"""
@@ -173,3 +174,39 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
             "output": f"【All Passed! (AC)】\n太棒了！你完美通過了全部 {total_cases} 筆測試資料！\n恭喜獲得 10 片櫻花花瓣 🌸",
             "time": f"{total_time:.3f}s"
         }
+    def parse_gcc_errors(raw_error):
+        """解析 GCC 報錯字串，提取行號與錯誤訊息"""
+        errors = []
+        # 正則表達式匹配 main.c:5:10: error: ...
+        pattern = r"main\.c:(\d+):(\d+): (error|warning): (.*)"
+        matches = re.finditer(pattern, raw_error)
+    
+        for match in matches:
+            errors.append({
+                "row": int(match.group(1)) - 1, # Ace Editor 行號從 0 開始
+                "column": int(match.group(2)),
+                "type": match.group(3),        # 'error' 或 'warning'
+                "text": match.group(4).strip() # 錯誤文字
+            })
+        return errors
+    
+def lint_c_code(code: str):
+    """
+    即時語法檢查專用：使用 -fsyntax-only
+    """
+    with tempfile.TemporaryDirectory() as temp_dir:
+        source_file = os.path.join(temp_dir, 'main.c')
+
+        with open(source_file, 'w', encoding='utf-8') as f:
+            f.write(code)
+
+        # 執行 gcc 但加上 -fsyntax-only
+        compile_process = subprocess.run(
+            ['gcc', '-fsyntax-only', source_file],
+            capture_output=True, text=True
+        )
+
+        if compile_process.returncode != 0:
+            return {"status": "error", "error_message": compile_process.stderr}
+        
+        return {"status": "success", "error_message": ""}

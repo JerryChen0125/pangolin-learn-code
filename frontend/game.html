@@ -18,13 +18,20 @@
         <h1 class="level-title">第一關 讀取中...</h1>
         
         <div class="control-panel">
+            <div class="ai-toggle-container">
+                <span class="ai-toggle-label">🤖 AI 即時偵測</span>
+                <label class="switch">
+                    <input type="checkbox" id="ai-detect-switch">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+
             <select id="theme-selector" style="padding: 5px; border-radius: 5px; border: 1px solid #ccc; cursor: pointer;">
                 <option value="light">預設</option>
                 <option value="dark">黑色</option>
                 <option value="image">櫻花</option>
             </select>
-
-            <button id="btn-play" style="background: #22c55e; color: white; border: none; padding: 8px 15px; border-radius: 20px; cursor: pointer; font-weight: bold; font-size: 14px;">🚀 執行判題</button>
+            <button class="play-btn" id="btn-play">🚀 執行判題</button>
         </div>
     </header>
 

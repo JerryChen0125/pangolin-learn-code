@@ -1,3 +1,5 @@
+// frontend/js/level_under.js
+
 // 生成背景漂浮粒子
 const particleContainer = document.getElementById('particles-container');
 for(let i=0; i<30; i++) {
@@ -26,7 +28,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         const response = await fetch('http://localhost:5000/api/levels');
         if (!response.ok) throw new Error("無法連接後端伺服器");
         const data = await response.json();
-        levelsData = data.levels;
+        
+        // 🌟 核心修正：防呆機制，相容兩種 JSON 格式！
+        // 如果後端有包一層 levels 就解開，如果沒有就直接使用陣列
+        levelsData = data.levels || data; 
+        
     } catch (error) {
         console.warn("⚠️ 獲取關卡資料失敗，啟用備用展示資料供前端預覽設計。", error);
         levelsData = [
@@ -36,6 +42,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             { id: 4, title: "陣列礦脈", petals: 0, status: "locked" },
             { id: 5, title: "函式的神秘祭壇", petals: 0, status: "locked" }
         ];
+    }
+
+    // 第二道防護：確保 levelsData 絕對是陣列，防止後續 forEach 崩潰
+    if (!Array.isArray(levelsData)) {
+        levelsData = [];
     }
 
     // --- 2. 獲取 DOM 元素 ---
@@ -53,6 +64,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // --- 3. 動態生成關卡石頭與計算路徑 ---
     levelsData.forEach((level, index) => {
+        // 從資料庫抓來的 id 可能是字串或數字，統一取用
+        const levelId = level.id || level.level_id;
+
         const isLeft = index % 2 === 0;
         const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
         const yPos = START_Y + (index * VERTICAL_SPACING);
@@ -68,13 +82,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         const stone = document.createElement('div');
         stone.className = `stone ${level.status}`;
-        stone.id = `stone-${level.id}`;
+        stone.id = `stone-${levelId}`;
         stone.style.left = `${xPos}px`;
         stone.style.top = `${yPos}px`;
-        stone.innerText = level.id;
+        stone.innerText = levelId;
         
         if (level.status === 'unlocked') {
-            currentUnlockedId = level.id;
+            currentUnlockedId = levelId;
         }
 
         stone.addEventListener('click', () => {
@@ -130,7 +144,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
     
-    const targetId = currentUnlockedId || (levelsData.length > 0 ? levelsData[levelsData.length-1].id : null);
+    // 定位到最新解鎖的關卡
+    const targetId = currentUnlockedId || (levelsData.length > 0 ? (levelsData[levelsData.length-1].id || levelsData[levelsData.length-1].level_id) : null);
     if (targetId) setTimeout(() => moveMascotTo(targetId), 300);
 
     // --- 5. 彈出卡片邏輯 ---
@@ -150,9 +165,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         startBtn.classList.remove('retry');
         
         if(level.status === 'completed') {
-            // 🌟 這裡呼叫剛剛寫好的 formatTime，把後端的 time_spent(秒) 轉成 分:秒
             const formattedTime = formatTime(level.time_spent);
-            // 如果後端有時間就顯示，沒有的話就顯示備用的 level.time，再沒有就顯示未知
             document.getElementById('card-time').innerText = formattedTime || level.time || "未知";
             
             startBtn.innerText = "再次挑戰";
@@ -173,7 +186,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // --- 6. 正式串接跳轉邏輯 ---
     startBtn.addEventListener('click', () => {
         if (activeLevelData) {
-            window.location.href = `game.html?level=${activeLevelData.id}`;
+            const passId = activeLevelData.id || activeLevelData.level_id;
+            window.location.href = `game.html?level=${passId}`;
         }
     });
     

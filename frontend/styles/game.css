@@ -409,3 +409,82 @@ body {
 body.theme-image .ace_editor { background-color: rgba(255, 255, 255, 0.7) !important; }
 body.theme-image .ace_gutter { background-color: rgba(240, 240, 240, 0.7) !important; }
 body.theme-image .ace_marker-layer .ace_active-line { background-color: rgba(0, 0, 0, 0.05) !important; }
+
+.ace_error-line {
+    position: absolute;
+    background: rgba(239, 68, 68, 0.15); /* 淡淡的紅色背景 */
+    border-bottom: 2px dashed #ef4444; /* 紅色虛線 */
+    z-index: 20;
+}
+
+/* VS Code 風格的警告底線 */
+.ace_warning-line {
+    position: absolute;
+    background: rgba(234, 179, 8, 0.15); 
+    border-bottom: 2px dashed #eab308;
+    z-index: 20;
+}
+
+/* =========================================
+   AI 即時偵測切換開關 (Toggle Switch)
+========================================= */
+.ai-toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: 15px;
+}
+
+.ai-toggle-label {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--text-main);
+}
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 46px;
+    height: 24px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+}
+
+input:checked + .slider {
+    background-color: #3b82f6; /* 啟動時變成藍色 */
+}
+
+input:checked + .slider:before {
+    transform: translateX(22px);
+}
+
+.slider.round {
+    border-radius: 24px;
+}
+
+.slider.round:before {
+    border-radius: 50%;
+}

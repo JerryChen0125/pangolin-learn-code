@@ -119,10 +119,10 @@ CREATE TABLE IF NOT EXISTS quizzes (
 ---------------------------------------------------------
 
 -- # users 表資料
-INSERT INTO users (username, password, created_at, total_petals, own_petals, fertilizer, tree_growing, email, usertype) VALUES 
-('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 10, 'jay940101@gmail.com', 'user'),
-('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 10, 'jay940101@gmail.com', 'user'), -- 信箱微調以符合UNIQUE
-('student3', 'student3', '2024-03-11 14:22:00', 110, 110, 15, 10, 'jay940101@gmail.com', 'user');
+INSERT INTO users (username, password, created_at, total_petals, own_petals, fertilizer, tree_growing, email, usertype) VALUES
+    ('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 10, 'student1@gmail.com', 'user'),
+    ('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 10, 'student2@gmail.com', 'user'), 
+    ('student3', 'student3', '2024-03-11 14:22:00', 110, 110, 15, 10, 'student3@gmail.com', 'user');
 
 -- # level 表資料
 INSERT INTO level (title, description, difficulty, label, petals, secondpass_petals, threepass_petals, active, level_language, input_description, output_description) VALUES 

@@ -20,6 +20,8 @@ import random
 import string
 from datetime import datetime, timedelta
 import asyncio
+from pydantic import BaseModel
+from judge import run_custom_code, run_c_code_with_testcases, lint_c_code  # 🌟 確保這裡有加 lint_c_code
 
 # ==========================================
 # 1. 系統與環境設定
@@ -74,6 +76,13 @@ class ScaffoldRequest(BaseModel):
     code: str
     error_message: str
 
+class LintRequest(BaseModel):
+    code: str
+
+class AIDetectRequest(BaseModel):
+    code: str
+    lang: str = "c"
+
 # ==========================================
 # 3. RAG 知識庫檢索函數
 # ==========================================
@@ -113,6 +122,49 @@ def retrieve_knowledge(user_message: str, top_k: int = 3) -> str:
         return "\n\n---\n\n".join(best_chunks)
     else:
         return "知識庫中沒有找到與此問題直接相關的段落。"
+
+class LintRequest(BaseModel):
+    code: str
+
+@app.post("/api/lint")
+async def lint_code_endpoint(req: LintRequest):
+    return lint_c_code(req.code)
+
+@app.post("/api/ai-detect")
+async def ai_detect_endpoint(req: AIDetectRequest):
+    code = req.code[:8000]
+    
+    if not code.strip():
+        return {"ok": False, "error": "沒有提供程式碼"}
+
+    # 這裡依照你的需求，使用純文字引導格式，拿掉了不必要的 JSON Schema
+    prompt = (
+        "你是極度精簡且專業的 C 語言程式審核助手。\n"
+        "會給你一串 C 語言程式碼，幫我分析此程式碼是否有問題。\n"
+        "用繁體中文回答。\n"
+        "格式請嚴格遵守以下排列：\n"
+        "1.問題種類：[種類]\n"
+        "2.問題行數範圍：[第?行到第?行]\n"
+        "3.問題原因：[原因]\n"
+        "4.建議修改方式：[用引導的，不要直接給要改什麼]\n"
+    )
+
+    try:
+        # 使用你原本設定好的 AsyncOpenAI client
+        response = await client.chat.completions.create(
+            model="gpt-3.5-turbo", # 建議即時偵測用 3.5 比較快且便宜，要用 gpt-4o 也可以修改這裡
+            messages=[
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": code}
+            ],
+            max_tokens=300,
+            temperature=0
+        )
+        ai_text = response.choices[0].message.content
+        return {"ok": True, "ai": ai_text}
+    except Exception as e:
+        print("❌ ai-detect 錯誤：", str(e))
+        return {"ok": False, "error": "伺服器內部錯誤，請稍後重試"}
 
 # ==========================================
 # 4. API 路由 (Routes)
@@ -187,23 +239,29 @@ async def get_all_levels():
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        cur.execute("SELECT user_id FROM users WHERE user_id = 1")
-        if not cur.fetchone():
-            cur.execute("INSERT INTO users (user_id, username, usertype) VALUES (1, '測試玩家', 'user')")
-            conn.commit()
+        # 1. 確保測試玩家存在 (加上 password 防止崩潰)
+        cur.execute("""
+            INSERT INTO users (user_id, username, password, usertype) 
+            VALUES (1, '測試玩家', 'testpass', 'user') 
+            ON CONFLICT (user_id) DO NOTHING
+        """)
+        conn.commit()
 
+        # 2. 抓取所有關卡
         cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
-        # 🌟 修改：取得過關狀態與花費時間 (使用小寫 completed)
+        # 3. 取得使用者的過關紀錄
         cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = 1 AND status = 'completed'")
         user_records = {row['level_id']: row['time_spent'] for row in cur.fetchall()}
 
+        # 4. 判斷最高通關進度
         max_completed = max(user_records.keys()) if user_records else 0
 
+        # 🌟 5. 賦予狀態 (這就是解決透明與全解鎖的關鍵！)
         for level in levels:
             lid = level['id']
-            level['time_spent'] = user_records.get(lid) # 附上秒數給前端
+            level['time_spent'] = user_records.get(lid) 
             
             if lid <= max_completed:
                 level['status'] = 'completed'
@@ -213,25 +271,32 @@ async def get_all_levels():
                 level['status'] = 'locked'
 
         return {"levels": levels}
+    except Exception as e:
+        print(f"取得關卡列表錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
 
 @app.get("/api/levels/{level_id}")
-async def get_level_detail(level_id: int):
+async def get_level(level_id: int):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
+        # 取得關卡資訊
         cur.execute("SELECT * FROM level WHERE level_id = %s", (level_id,))
-        level = cur.fetchone()
+        level_data = cur.fetchone()
         
-        if not level:
-            raise HTTPException(status_code=404, detail="找不到該關卡資料")
+        if not level_data:
+            raise HTTPException(status_code=404, detail="找不到此關卡")
             
+        # 取得該關卡的測資 (可作為範例)
         cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s AND is_hidden = FALSE", (level_id,))
         examples = cur.fetchall()
         
-        return {"level": level, "examples": examples}
+        return {"level": level_data, "examples": examples}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
@@ -267,6 +332,11 @@ async def judge_specific_level(level_id: int, req: JudgeRequest):
     finally:
         cur.close()
         conn.close()
+
+@app.post("/api/lint")
+async def lint_code_endpoint(req: LintRequest):
+    from judge import lint_c_code
+    return lint_c_code(req.code)
 
 @app.post("/api/run")
 async def run_code_endpoint(req: RunRequest):
