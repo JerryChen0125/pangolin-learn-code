@@ -17,7 +17,7 @@ body {
   padding: 4rem 2rem;
   max-width: 960px;
   width: 100%;
-  margin: 0 auto;           /* 確保容器置中 */
+  margin: 0 auto;
 }
 
 .header {
@@ -32,7 +32,6 @@ h1 {
   margin-bottom: 0.8rem;
   animation: breathe 6s ease-in-out infinite;
 }
-  
 
 @keyframes breathe {
   0%,100% { opacity: 1; }
@@ -47,28 +46,29 @@ h1 {
 
 .hero {
   position: relative;
-  margin: 0 auto 5rem auto;   /* 加強左右 auto 置中 */
+  margin: 0 auto 5rem auto;
   max-width: 640px;
   width: 100%;
 }
 
 .main-tree {
   width: 100%;
-  max-width: 640px;           /* 限制最大寬度，避免過大偏離 */
+  max-width: 640px;
   height: auto;
   border-radius: 24px;
   box-shadow: 0 16px 48px rgba(0,0,0,0.1);
   display: block;
-  margin: 0 auto;             /* 圖片本身也置中 */
+  margin: 0 auto;
 }
 
-/* .pangolin { ... } */       /* 保持註解或自行調整 */
-
+/* 將排版改為 flex，讓三個按鈕可以彈性置中排列 */
 .cta-group {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.8rem 2.5rem;
-  max-width: 720px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1.8rem;
+  max-width: 800px;
   margin: 0 auto;
 }
 
@@ -86,13 +86,11 @@ h1 {
   box-shadow: 0 6px 20px rgba(0,0,0,0.08);
 }
 
-/* hover 改成原地 scale 放大，不位移 */
 .btn:hover {
-  transform: scale(1.2);           /* 只放大 1.2 倍，原地不動 */
+  transform: scale(1.1); /* 稍微縮小放大倍率，視覺上更柔和 */
   box-shadow: 0 12px 32px rgba(0,0,0,0.15);
 }
 
-/* 各色 btn 背景保持原樣 */
 .btn-primary {
   background: #f9c8d8;
   color: #5c4b51;
@@ -100,7 +98,6 @@ h1 {
 
 .btn-primary:hover {
   background: #f5b0c8;
-  /* transform 已統一在 .btn:hover，不重複寫 */
 }
 
 .btn-secondary {
@@ -124,13 +121,12 @@ h1 {
   color: #e07a9a;
 }
 
-/* 如果你要用 orbit 按鈕（樹周圍飄浮），以下保持，但建議先用簡單 cta-group */
 .hero-wrapper {
   position: relative;
   width: 100%;
   max-width: 900px;
   height: 70vh;
-  margin: 2rem auto 4rem;     /* 左右 auto 置中 */
+  margin: 2rem auto 4rem;
 }
 
 .tree-bg {
@@ -149,7 +145,6 @@ h1 {
   z-index: 2;
 }
 
-/* orbit 按鈕 hover 也改成 scale */
 .btn-orbit {
   position: absolute;
   padding: 1rem 1.8rem;
@@ -161,7 +156,7 @@ h1 {
 }
 
 .btn-orbit:hover {
-  transform: scale(1.2);          /* 統一放大，不位移 */
+  transform: scale(1.2);
   box-shadow: 0 8px 24px rgba(224,122,154,0.3);
 }
 
@@ -181,8 +176,7 @@ h1 {
   position: absolute;
   width: 12px;
   height: 20px;
-  /* background: linear-gradient(to bottom right, #ffb6c1, #ff69b4); */
-background: linear-gradient(
+  background: linear-gradient(
     to bottom right,
     #ffebee 0%,
     #ffccd5 40%,
@@ -201,7 +195,6 @@ background: linear-gradient(
   100% { transform: translateY(100vh) rotate(720deg); }
 }
 
-/* 左右搖擺（模擬風吹） */
 @keyframes sway {
   0%   { transform: translateX(0) rotate(0deg); }
   25%  { transform: translateX(15px) rotate(8deg); }
@@ -250,7 +243,7 @@ background: linear-gradient(
 }
 
 .nav-links a:hover {
-  color: #ffd8b1;                    /* 淺咖啡金 */
+  color: #ffd8b1;
 }
 
 /* 位置調整（以樹中心為基準） */
