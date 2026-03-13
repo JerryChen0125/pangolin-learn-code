@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     let isLevelPassed = false; // 通關旗標
+    const levelStartTime = Date.now(); // 🌟 進關卡的瞬間，紀錄開始時間
     let idleTimeout; // 🌟 閒置計時器
 
     // ==========================================
@@ -383,10 +384,15 @@ document.addEventListener("DOMContentLoaded", () => {
         if (judgeTab) judgeTab.click();
         if (judgeBox) judgeBox.innerHTML = "<p style='color: #888; padding: 10px;'>> 努力批改中...</p>";
 
+        const timeSpentSec = Math.floor((Date.now() - levelStartTime) / 1000);
+
         fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code: editor.getValue() })
+            body: JSON.stringify({ 
+                code: editor.getValue(),
+                time_spent: timeSpentSec // 🌟 將秒數包裝進去送給後端
+            })
         })
         .then(res => res.json())
         .then(data => {
@@ -552,7 +558,7 @@ document.addEventListener("DOMContentLoaded", () => {
             "🎉 太神啦！恭喜你成功通過這關！🎉<br>你的程式碼邏輯非常完美，汪！🐶<br>準備好前往下一關了嗎？",
             [
                 { 
-                    text: "🔙 回到關卡選擇", 
+                    text: "回到關卡選擇", 
                     type: "yes", 
                     onClick: () => {
                         // 🚨 防洗分機制 2：重置 Ace Editor 的內容，並清除快取

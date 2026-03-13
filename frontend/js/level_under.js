@@ -10,19 +10,25 @@ for(let i=0; i<30; i++) {
     particleContainer.appendChild(p);
 }
 
+// 🌟 新增：轉換秒數為 MM:SS 的輔助函數
+function formatTime(totalSeconds) {
+    if (totalSeconds === null || totalSeconds === undefined) return null;
+    const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+    const s = String(totalSeconds % 60).padStart(2, '0');
+    return `${m}:${s}`;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     
     // --- 1. 向後端 API 請求關卡資料 ---
     let levelsData = [];
     try {
-        // 保留您原本與後端溝通的 URL
         const response = await fetch('http://localhost:5000/api/levels');
         if (!response.ok) throw new Error("無法連接後端伺服器");
         const data = await response.json();
         levelsData = data.levels;
     } catch (error) {
         console.warn("⚠️ 獲取關卡資料失敗，啟用備用展示資料供前端預覽設計。", error);
-        // 防呆機制：若後端沒開，提供模擬資料讓畫面能正常渲染展示
         levelsData = [
             { id: 1, title: "初入地底：變數誕生", petals: 3, status: "completed", time: "01:25" },
             { id: 2, title: "岔路抉擇：If-Else", petals: 2, status: "completed", time: "03:10" },
@@ -38,7 +44,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const pathLine = document.getElementById('path-line');
     const world = document.getElementById('underground-world');
     
-    // 設定排版參數 (增加間距讓畫面更舒展)
     const VERTICAL_SPACING = window.innerHeight * 0.35; 
     const START_Y = 180; 
     world.style.height = `${START_Y + (levelsData.length * VERTICAL_SPACING)}px`;
@@ -49,7 +54,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     // --- 3. 動態生成關卡石頭與計算路徑 ---
     levelsData.forEach((level, index) => {
         const isLeft = index % 2 === 0;
-        // 讓左右搖擺幅度自然一點
         const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
         const yPos = START_Y + (index * VERTICAL_SPACING);
 
@@ -59,7 +63,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             const prevIsLeft = (index - 1) % 2 === 0;
             const prevX = prevIsLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
             const prevY = START_Y + ((index - 1) * VERTICAL_SPACING);
-            // 繪製平滑的 S 型曲線
             pathD += `C ${prevX} ${prevY + 100}, ${xPos} ${yPos - 100}, ${xPos} ${yPos} `;
         }
 
@@ -75,7 +78,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         stone.addEventListener('click', () => {
-            // 加入點擊小動畫回饋
             stone.style.transform = `translate(-50%, -50%) scale(0.9)`;
             setTimeout(() => stone.style.transform = `translate(-50%, -50%) scale(1.15)`, 150);
 
@@ -89,11 +91,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         mapContainer.appendChild(stone);
     });
 
-    // 寫入兩條 SVG 路徑
     pathBg.setAttribute('d', pathD);
     pathLine.setAttribute('d', pathD);
 
-    // --- 4. 建立並定位吉祥物 (升級版 HTML 結構) ---
+    // --- 4. 建立並定位吉祥物 ---
     const pangolin = document.createElement('div');
     pangolin.className = 'pangolin';
     pangolin.id = 'pangolin-mascot';
@@ -114,14 +115,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             pangolin.style.top = targetStone.style.top;
             
             const xPos = parseFloat(targetStone.style.left);
-            // 根據位置翻轉吉祥物方向
             if (xPos > window.innerWidth / 2) {
                 pangolin.style.transform = 'translate(-60px, -20px) scaleX(-1)'; 
             } else {
                 pangolin.style.transform = 'translate(40px, -20px) scaleX(1)'; 
             }
             
-            // 讓視窗自動滾動到最新關卡
             setTimeout(() => {
                 window.scrollTo({
                     top: parseFloat(targetStone.style.top) - window.innerHeight / 2,
@@ -131,7 +130,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
     
-    // 如果全通關，停在最後一關；若有未解鎖的，停在當前挑戰關
     const targetId = currentUnlockedId || (levelsData.length > 0 ? levelsData[levelsData.length-1].id : null);
     if (targetId) setTimeout(() => moveMascotTo(targetId), 300);
 
@@ -149,10 +147,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById('card-petals-second').innerText = level.secondpass_petals || 0;
         document.getElementById('card-petals-third').innerText = level.threepass_petals || 0;
         
-        // 狀態按鈕樣式切換
         startBtn.classList.remove('retry');
+        
         if(level.status === 'completed') {
-            document.getElementById('card-time').innerText = level.time || "未知";
+            // 🌟 這裡呼叫剛剛寫好的 formatTime，把後端的 time_spent(秒) 轉成 分:秒
+            const formattedTime = formatTime(level.time_spent);
+            // 如果後端有時間就顯示，沒有的話就顯示備用的 level.time，再沒有就顯示未知
+            document.getElementById('card-time').innerText = formattedTime || level.time || "未知";
+            
             startBtn.innerText = "再次挑戰";
             startBtn.classList.add('retry');
         } else {
@@ -164,20 +166,17 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     closeBtn.addEventListener('click', () => modal.classList.remove('active'));
-    // 點擊黑屏也能關閉
     modal.addEventListener('click', (e) => {
         if(e.target === modal) modal.classList.remove('active');
     });
 
-    // --- 6. 正式串接跳轉邏輯 (🌟 更新這裡) ---
+    // --- 6. 正式串接跳轉邏輯 ---
     startBtn.addEventListener('click', () => {
         if (activeLevelData) {
-            // 將原本的 alert 拿掉，直接進行畫面跳轉，並在網址後方帶上 ?level=X 參數
             window.location.href = `game.html?level=${activeLevelData.id}`;
         }
     });
     
-    // 視窗縮放時重新計算 SVG 路徑（避免破圖）
     window.addEventListener('resize', () => {
         location.reload(); 
     });

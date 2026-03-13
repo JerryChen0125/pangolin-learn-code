@@ -52,6 +52,7 @@ def get_db_connection():
 
 class JudgeRequest(BaseModel):
     code: str
+    time_spent: int = 0  # 🌟 新增：接收前端傳來的通關秒數
 
 class ChatMessage(BaseModel):
     role: str
@@ -194,14 +195,19 @@ async def get_all_levels():
         cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
-        cur.execute("SELECT MAX(level_id) as max_level FROM user_level WHERE user_id = 1 AND status = 'Completed'")
-        result = cur.fetchone()
-        max_completed = result['max_level'] if result['max_level'] else 0
+        # 🌟 修改：取得過關狀態與花費時間 (使用小寫 completed)
+        cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = 1 AND status = 'completed'")
+        user_records = {row['level_id']: row['time_spent'] for row in cur.fetchall()}
+
+        max_completed = max(user_records.keys()) if user_records else 0
 
         for level in levels:
-            if level['id'] <= max_completed:
+            lid = level['id']
+            level['time_spent'] = user_records.get(lid) # 附上秒數給前端
+            
+            if lid <= max_completed:
                 level['status'] = 'completed'
-            elif level['id'] == max_completed + 1:
+            elif lid == max_completed + 1:
                 level['status'] = 'unlocked'
             else:
                 level['status'] = 'locked'
@@ -244,10 +250,16 @@ async def judge_specific_level(level_id: int, req: JudgeRequest):
             cur.execute("SELECT * FROM user_level WHERE user_id = 1 AND level_id = %s", (level_id,))
             record = cur.fetchone()
 
+            # 🌟 修改：加入時間存檔，並將大寫 Completed 改為小寫 completed
             if not record:
-                cur.execute("INSERT INTO user_level (user_id, level_id, status) VALUES (1, %s, 'Completed')", (level_id,))
+                cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (1, %s, 'completed', %s)", (level_id, req.time_spent))
             else:
-                cur.execute("UPDATE user_level SET status = 'Completed' WHERE user_id = 1 AND level_id = %s", (level_id,))
+                old_time = record.get('time_spent')
+                # 如果是新紀錄 (比舊的快)，或是本來沒紀錄時間，就更新時間
+                if old_time is None or req.time_spent < old_time:
+                    cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = 1 AND level_id = %s", (req.time_spent, level_id))
+                else:
+                    cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = 1 AND level_id = %s", (level_id,))
             
             conn.commit()
 
@@ -262,11 +274,10 @@ async def run_code_endpoint(req: RunRequest):
     return run_custom_code(req.code, req.custom_input)
 
 # ==========================================
-# AI 動態出題引擎 (Scaffolding) 模型與路由
+# 🌟 AI 動態出題引擎 (Scaffolding) 模型與路由
 # ==========================================
 @app.post("/api/scaffold")
 async def generate_scaffold(req: ScaffoldRequest):
-    # 1. 新增：連線資料庫，把「這題到底在問什麼」抓出來給 AI 看！
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -282,16 +293,13 @@ async def generate_scaffold(req: ScaffoldRequest):
     level_title = level_info['title'] if level_info else '未知題目'
     level_desc = level_info['description'] if level_info else '未知題目描述'
 
-    # 防爆防線 1：限制長度
     safe_code = req.code[:1500] + "\n...(程式碼過長已截斷)" if len(req.code) > 1500 else req.code
     safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
 
     search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
     retrieved_docs = retrieve_knowledge(search_query)
-    # 防爆防線 2：限制知識庫長度
     safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
 
-    # 2. 將「題目資訊」與「偏題檢查指令」注入 Prompt
     prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
 學生正在挑戰關卡：【{level_title}】
 本關題目要求：{level_desc}
@@ -302,7 +310,7 @@ async def generate_scaffold(req: ScaffoldRequest):
 {safe_docs}
 
 【教學方針與超級重點】
-1. 偏題檢查 (非常重要)：請務必先比對「學生程式碼」與「題目要求」。如果學生的邏輯（例如迴圈次數寫了 7 次，但題目明明只要 5 個數字）跟題目目標不符，請優先在 question 中提醒他題目的真正目標，而不是只盲目幫他修語法！
+1. 🚨偏題檢查 (非常重要)：請務必先比對「學生程式碼」與「題目要求」。如果學生的邏輯（例如迴圈次數寫了 7 次，但題目明明只要 5 個數字）跟題目目標不符，請優先在 question 中提醒他題目的真正目標，而不是只盲目幫他修語法！
 2. 採用「蘇格拉底教學法」，絕對不要直接寫出完整的正確程式碼。
 3. 說明要極度白話，適合零基礎初學者。
 
