@@ -2,23 +2,30 @@
    🌟 主題色彩變數設定 (增添可愛、粉嫩感)
    ========================================= */
 :root {
-    --bg-body: #fff5f8;
-    --bg-header: #ffffff;
-    --bg-panel: #ffffff;
-    --bg-bottom: #ffffff; /* 🌟 修正：將底色改為純白，避免與背景混淆 */
-    --text-main: #555555;
-    --text-title: #ff69b4;
-    --border-dark: #ffb7c5;
-    --border-light: #ffd1dc;
-    --pre-bg: #fff;
-    --pre-text: #d81b60;
-    --input-bg: #fff;
-    --tab-btn-bg: #ffffff;
-    --tab-btn-active: #ff69b4;
-    --btn-border: #ffb7c5;
-    --btn-shadow: #ff9a9e;
-    --header-shadow: rgba(255, 183, 197, 0.3);
-    --scroll-thumb: #ffb7c5;
+    --bg-body: #B79D7A;          /* 背景底色：穿山甲奶茶棕 */
+    --bg-header: #fdfaf7;        /* 頂部導覽列：米白色 */
+    --bg-panel: #ffffff;         /* 工作區面板：純白 */
+    --bg-bottom: #ffffff;        /* 底部面板：純白 */
+    --text-main: #5c4b51;        /* 一般文字：深棕灰 */
+    --text-title: #8b6d51;       /* 標題：較深的咖啡色 */
+    --border-dark: #a88d6c;      /* 深邊框：稍深的奶茶色 */
+    --border-light: #e6d5c3;     /* 淺邊框：米色 */
+    --pre-bg: #fdfaf7;           /* 程式碼區塊背景 */
+    --pre-text: #8b6d51;         /* 程式碼文字 */
+    --input-bg: #ffffff;         /* 輸入框背景 */
+    --tab-btn-bg: #fdfaf7;       /* 頁籤按鈕背景 */
+    --tab-btn-active: #B79D7A;   /* 頁籤啟用色：奶茶棕 */
+    --btn-border: #d4c0a8;       /* 按鈕邊框 */
+    --btn-shadow: #a88d6c;       /* 按鈕陰影 */
+    --header-shadow: rgba(92, 75, 81, 0.15); /* 頂部陰影 */
+    --scroll-thumb: #d4c0a8;     /* 捲軸顏色 */
+    
+    /* 聊天室與互動視窗專用變數 */
+    --chat-ai-bg: #fdfaf7;
+    --chat-user-bg: #e6d5c3;
+    --accent-main: #B79D7A;
+    --accent-light: #e6d5c3;
+    --accent-hover: #a88d6c;
 }
 
 /* 🌙 極簡黑主題 (保有圓潤感，但顏色轉深) */
