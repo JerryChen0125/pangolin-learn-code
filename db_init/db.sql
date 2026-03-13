@@ -118,7 +118,7 @@ CREATE TABLE IF NOT EXISTS quizzes (
 -- #users表資料
 -- (欄位順序: user_id(自動遞增), username, password, created, total_petals, own_petals, fertilizer, tree_growing, gmail, usertype)
 INSERT INTO users VALUES 
-(DEFAULT, 'student1', 'student1', '2026-03-11 14:20:00', 60, 60, 20, 10, 'jay940101@gmail.com', 'user'),
+(DEFAULT, 'student1', 'student1', '2026-03-11 14:20:00', 60, 60, 120, 0, 'jay940101@gmail.com', 'user'),
 (DEFAULT, 'student2', 'student2', '2026-03-11 14:21:00', 80, 80, 30, 10, 'jay940101@gmail.com', 'user'),
 (DEFAULT, 'student3', 'student3', '2026-03-11 14:22:00', 110, 110, 15, 10, 'jay940101@gmail.com', 'user');
 

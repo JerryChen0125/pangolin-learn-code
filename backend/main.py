@@ -590,3 +590,46 @@ async def get_user_profile():
     except Exception as e:
         print(f"取得個人資訊發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+    
+
+# --- 新增：使用肥料 (更新樹的進度與肥料庫存) ---
+# ==========================================
+@app.post("/api/user/fertilize")
+async def use_fertilizer():
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+        # 暫時寫死 user_id = 1 來測試
+        row = await conn.fetchrow("SELECT fertilizer, tree_growing FROM users WHERE user_id = 1;")
+        
+        if not row:
+            await conn.close()
+            raise HTTPException(status_code=404, detail="找不到使用者資料")
+            
+        if row["fertilizer"] <= 0:
+            await conn.close()
+            raise HTTPException(status_code=400, detail="肥料不足")
+
+        if row["tree_growing"] >= 60:
+            await conn.close()
+            raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
+
+        # 計算新的值：肥料-1，經驗值+1
+        new_fertilizer = row["fertilizer"] - 1
+        new_tree_growing = row["tree_growing"] + 1
+
+        # 更新進資料庫
+        await conn.execute(
+            "UPDATE users SET fertilizer = $1, tree_growing = $2 WHERE user_id = 1;",
+            new_fertilizer, new_tree_growing
+        )
+        await conn.close()
+        
+        return {"success": True, "fertilizer": new_fertilizer, "tree_growing": new_tree_growing}
+
+    except Exception as e:
+        print(f"施肥發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
