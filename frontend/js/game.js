@@ -401,6 +401,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 localStorage.removeItem(codeKey);
                 localStorage.removeItem(chatKey);
 
+                // 🚨 防洗分機制 3：立刻鎖死「執行判題」按鈕
+                const btnPlay = document.getElementById('btn-play');
+                if (btnPlay) {
+                    btnPlay.disabled = true;
+                    btnPlay.innerText = "✅ 已通關";
+                    btnPlay.style.background = "#94a3b8"; // 變灰色
+                    btnPlay.style.cursor = "not-allowed";
+                }
+
+                // 🌟 新增：延遲 0.5 秒後，彈出慶祝畫面與煙火特效
+                setTimeout(() => {
+                    triggerSuccessCelebration();
+                }, 500);
+
             } else {
                 if (judgeBox) judgeBox.innerHTML = `<p style="color: #ef4444; font-weight: bold; font-size: 1.1em; padding: 15px;">❌ ${escapeHTML(data.user_output)}</p><p style="color: #888; padding-left: 15px;">請查看「偵測問題」頁籤</p>`;
                 if (detectBox) detectBox.innerHTML = `<pre style="color: #ef4444; white-space: pre-wrap; font-family: monospace; padding: 15px;">${escapeHTML(currentRawError)}</pre>`;
@@ -494,4 +508,62 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
     document.addEventListener('mouseup', () => { isResizingX = false; isResizingY = false; });
+
+    // ==========================================
+    // 🌟 新增：通關慶祝與煙火特效
+    // ==========================================
+    function triggerSuccessCelebration() {
+        // 1. 施放全螢幕煙火彩帶特效
+        if (typeof confetti === 'function') {
+            const duration = 3 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 9999 };
+
+            function randomInRange(min, max) {
+                return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+                const timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) {
+                    return clearInterval(interval);
+                }
+                const particleCount = 50 * (timeLeft / duration);
+                
+                confetti(Object.assign({}, defaults, { 
+                    particleCount,
+                    origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 }
+                }));
+                confetti(Object.assign({}, defaults, { 
+                    particleCount,
+                    origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 }
+                }));
+            }, 250);
+        }
+
+        // 2. 彈出快樂小狗的慶祝對話框
+        openDialog();
+        
+        // 🚨 防洗分機制 1：隱藏右上角的 X 關閉按鈕，強迫只能離開
+        const closeBtn = document.getElementById('close-dialog-btn');
+        if (closeBtn) closeBtn.style.display = 'none';
+
+        updateDialog(
+            "🎉 太神啦！恭喜你成功通過這關！🎉<br>你的程式碼邏輯非常完美，汪！🐶<br>準備好前往下一關了嗎？",
+            [
+                { 
+                    text: "🔙 回到關卡選擇", 
+                    type: "yes", 
+                    onClick: () => {
+                        // 🚨 防洗分機制 2：重置 Ace Editor 的內容，並清除快取
+                        editor.setValue("#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}", 1);
+                        localStorage.removeItem(codeKey);
+                        
+                        // 跳轉回選關頁面
+                        window.location.href = 'level_under.html'; 
+                    } 
+                }
+            ]
+        );
+    }
 });
