@@ -12,9 +12,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e) {} };
     const escapeHTML = (str) => str ? str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") : "";
 
-    // ==========================================
-    // 🌟 換題時的「清道夫」機制
-    // ==========================================
     Object.keys(localStorage).forEach(key => {
         if (key.startsWith('pangolin_code_level_') && key !== codeKey) {
             localStorage.removeItem(key);
@@ -25,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     let isLevelPassed = false; // 通關旗標
+    let idleTimeout; // 🌟 閒置計時器
 
     // ==========================================
     // 1. 初始化 Ace Editor
@@ -36,28 +34,25 @@ document.addEventListener("DOMContentLoaded", () => {
     
     editor.session.on('change', () => {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
+        resetIdleTimer(); // 每次打字就重置閒置計時
     });
 
     // ==========================================
-    // 🌟 新增：主題切換邏輯
+    // 🌟 主題切換邏輯
     // ==========================================
     const themeSelector = document.getElementById('theme-selector');
     if (themeSelector) {
         themeSelector.addEventListener('change', (e) => {
             const theme = e.target.value;
-            // 清除現有主題 class
             document.body.classList.remove('theme-dark', 'theme-image');
             
             if (theme === 'dark') {
                 document.body.classList.add('theme-dark');
-                // 黑色模式切換編輯器為暗色主題 
                 editor.setTheme("ace/theme/tomorrow_night_eighties"); 
             } else if (theme === 'image') {
                 document.body.classList.add('theme-image');
-                // 圖片模式保留淺色編輯器，確保文字清晰
                 editor.setTheme("ace/theme/chrome");
             } else {
-                // 預設白
                 editor.setTheme("ace/theme/chrome");
             }
         });
@@ -116,25 +111,41 @@ document.addEventListener("DOMContentLoaded", () => {
     if (galmascot) galAnim = lottie.loadAnimation({ container: galmascot, renderer: 'svg', loop: true, autoplay: true, path: lp });
 
     // ==========================================
-    // 5. 倒數計時器
+    // 🌟 5. 新增：閒置偵測機制 (取代倒數計時器)
     // ==========================================
-    let totalSec = 15 * 60, isPaused = false;
-    const timerDisplay = document.getElementById('timer-display');
-    const btnPause = document.getElementById('btn-pause');
+    function triggerIdleGuidance() {
+        const galOverlay = document.getElementById('galgame-overlay');
+        // 如果已經通關，或是對話框已經打開了，就不去打擾他
+        if (isLevelPassed || (galOverlay && galOverlay.classList.contains('active'))) return;
 
-    const timer = setInterval(() => {
-        if (!isPaused) {
-            totalSec--;
-            const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
-            const s = String(totalSec % 60).padStart(2, '0');
-            if (timerDisplay) timerDisplay.innerText = `${m}:${s}`;
+        openDialog();
+        updateDialog(
+            "我看你盯著螢幕好一段時間了，是不是遇到困難了呢？<br>需要我幫你看一下目前的程式碼嗎？汪！🐶",
+            [
+                { 
+                    text: "好，我需要幫助！", 
+                    type: "yes", 
+                    onClick: () => startAIAnalysisWithProgress() // 🌟 點擊後直接啟動進度條與 AI 程式碼分析
+                },
+                { 
+                    text: "沒事，我還在思考中", 
+                    type: "no", 
+                    onClick: () => closeDialog() 
+                }
+            ]
+        );
+    }
+
+    function resetIdleTimer() {
+        clearTimeout(idleTimeout);
+        if (!isLevelPassed) {
+            // 設定 30000 毫秒 (30 秒) 的閒置時間
+            idleTimeout = setTimeout(triggerIdleGuidance, 60000); 
         }
-    }, 1000);
-
-    btnPause?.addEventListener('click', () => {
-        isPaused = !isPaused;
-        btnPause.innerText = isPaused ? '▶' : '⏸';
-    });
+    }
+    
+    // 網頁一載入，就開始默默倒數
+    resetIdleTimer();
 
     // ==========================================
     // 🌟 6. 動態對話引擎 (Galgame Manager)
@@ -143,12 +154,11 @@ document.addEventListener("DOMContentLoaded", () => {
     const dialogText = document.getElementById('dialog-text');
     const dialogChoices = document.querySelector('.dialog-choices');
 
-    // 更新對話與按鈕的核心函數
     function updateDialog(text, choices) {
         if (!dialogText || !dialogChoices) return;
         
-        dialogText.innerHTML = text; // 支援 HTML 標籤
-        dialogChoices.innerHTML = ''; // 清空舊按鈕
+        dialogText.innerHTML = text; 
+        dialogChoices.innerHTML = ''; 
         
         choices.forEach(choice => {
             const btn = document.createElement('button');
@@ -159,38 +169,71 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 關閉對話框
     function closeDialog() {
         if (galOverlay) galOverlay.classList.remove('active');
-        if (isPaused) btnPause?.click(); // 恢復計時
+        resetIdleTimer(); // 關閉對話框後，重新開始計算 30 秒閒置
     }
 
     document.getElementById('close-dialog-btn')?.addEventListener('click', closeDialog);
 
-    // 啟動對話框並暫停遊戲
     function openDialog() {
         if (galOverlay) galOverlay.classList.add('active');
         if (galAnim) { setTimeout(() => { galAnim.resize(); galAnim.goToAndPlay(0); }, 50); }
-        if (!isPaused) btnPause?.click(); // 暫停計時
+        clearTimeout(idleTimeout); // 打開對話框時，暫停閒置計時
     }
 
     // ==========================================
-    // 🌟 7. 智慧引導劇本 (Scaffolding Flow)
+    // 🌟 7. 新版流程：先詢問 -> 答應後跑進度條 -> 給選項
     // ==========================================
     function triggerGuidance() {
         openDialog();
         
-        // 判斷目前是否有錯誤資訊 (如果有，代表他剛剛執行失敗)
         if (currentRawError && currentRawError.trim() !== "") {
             updateDialog(
                 "我看你的程式碼好像噴錯了喔！<br>別灰心，需要我一步步引導你找出問題嗎？汪！🐶",
                 [
-                    { text: "好啊，拜託你了！", type: "yes", onClick: () => startAIScaffolding() },
+                    { text: "好啊，拜託你了！", type: "yes", onClick: () => startAIAnalysisWithProgress() },
                     { text: "先不用，我想自己抓蟲", type: "no", onClick: () => closeDialog() }
                 ]
             );
         } else {
-            // 沒有錯誤，單純點擊吉祥物求救時的互動
+            // 🌟 即使程式碼還沒執行噴錯，也允許使用者「一鍵求救」讓 AI 幫忙看邏輯
+            updateDialog(
+                "怎麼啦？是不是覺得毫無頭緒呢？<br>需要我幫你看一下目前的程式碼，給你一些思考方向嗎？汪！🐶",
+                [
+                    { 
+                        text: "好，我需要幫助！", 
+                        type: "yes", 
+                        onClick: () => startAIAnalysisWithProgress() // 🌟 點擊後直接送出程式碼給 AI
+                    },
+                    { 
+                        text: "我想去聊天室問問題", 
+                        type: "no", 
+                        onClick: () => {
+                            closeDialog();
+                            document.querySelector('[data-target="tab-ai"]')?.click();
+                        } 
+                    }
+                ]
+            );
+        }
+    }
+
+    // ==========================================
+    // 🌟 7. 新版流程：先詢問 -> 答應後跑進度條 -> 給選項
+    // ==========================================
+    function triggerGuidance() {
+        openDialog();
+        
+        if (currentRawError && currentRawError.trim() !== "") {
+            updateDialog(
+                "我看你的程式碼好像噴錯了喔！<br>別灰心，需要我一步步引導你找出問題嗎？汪！🐶",
+                [
+                    { text: "好啊，拜託你了！", type: "yes", onClick: () => startAIAnalysisWithProgress() },
+                    { text: "先不用，我想自己抓蟲", type: "no", onClick: () => closeDialog() }
+                ]
+            );
+        } else {
             updateDialog(
                 "怎麼啦？是不是覺得毫無頭緒呢？<br>你可以先試著寫寫看，然後按下右上角的「🚀 執行判題」。<br>如果有紅字報錯，我就可以幫你分析原因喔！汪！🐶",
                 [
@@ -200,7 +243,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         type: "no", 
                         onClick: () => {
                             closeDialog();
-                            // 貼心 UX：自動幫玩家切換到 AI 聊天室頁籤
                             document.querySelector('[data-target="tab-ai"]')?.click();
                         } 
                     }
@@ -209,9 +251,30 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // 向後端請求 AI 動態教學內容
-    function startAIScaffolding() {
-        updateDialog("穿山甲助教正在大腦中分析你的程式碼與錯誤，請稍候... 🧠", []);
+    function startAIAnalysisWithProgress() {
+        dialogText.innerHTML = `
+            穿山甲大腦正在努力為你分析原因... 🧠<br>
+            <div style="margin-top: 15px; background: #ffd1dc; border-radius: 10px; height: 14px; overflow: hidden; border: 1px solid #ffb7c5; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
+                <div id="ai-progress-fill" style="background: linear-gradient(90deg, #ff9a9e 0%, #ff69b4 100%); width: 0%; height: 100%; transition: width 0.5s ease; border-radius: 10px;"></div>
+            </div>
+            <p id="ai-progress-text" style="font-size: 0.9em; color: #ff69b4; margin-top: 8px; text-align: center; font-weight: bold;">連線中... 0%</p>
+        `;
+        dialogChoices.innerHTML = ''; 
+
+        let progress = 0;
+        const progressFill = document.getElementById('ai-progress-fill');
+        const progressText = document.getElementById('ai-progress-text');
+
+        const progressInterval = setInterval(() => {
+            if (progress < 95) {
+                progress += Math.floor(Math.random() * 4) + 1; 
+                if (progress > 95) progress = 95; 
+                if (progressFill) progressFill.style.width = `${progress}%`;
+                if (progressText) progressText.innerText = `努力思考中... ${progress}%`;
+            } else if (progress === 95) {
+                if (progressText) progressText.innerText = `快好了，請再等我一下下... 95%`;
+            }
+        }, 500);
 
         fetch('http://localhost:5000/api/scaffold', {
             method: 'POST',
@@ -224,58 +287,91 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .then(res => res.json())
         .then(data => {
-            if (!data.choices || data.choices.length === 0) {
-                updateDialog("系統好像有點累了，你還是直接看報錯訊息，或是去聊天室問問吧！", [
-                    { text: "好的", type: "no", onClick: () => closeDialog() }
-                ]);
-                return;
+            clearInterval(progressInterval);
+            if (galOverlay.classList.contains('active')) {
+                if (progressFill) progressFill.style.width = '100%';
+                if (progressText) progressText.innerText = '分析完成！ 100%';
+
+                setTimeout(() => {
+                    renderScaffoldChoices(data);
+                }, 600); 
             }
-
-            const formattedChoices = data.choices.map(choice => ({
-                text: choice.text,
-                type: choice.is_correct ? "yes" : "no",
-                onClick: () => {
-                    // 同步寫入聊天室
-                    const cleanQuestion = data.question.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
-                    appendMsg("【突發測驗】\n" + cleanQuestion, 'ai');
-                    appendMsg("我選擇了：" + choice.text, 'user');
-                    const cleanFeedback = choice.feedback.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
-                    appendMsg(cleanFeedback, 'ai');
-
-                    updateDialog(choice.feedback, [
-                        { 
-                            text: choice.is_correct ? "我這就去改！" : "重新思考", 
-                            type: "yes", 
-                            onClick: () => {
-                                if (choice.is_correct) {
-                                    closeDialog();
-                                    document.querySelector('[data-target="tab-ai"]')?.click();
-                                } else {
-                                    updateDialog(data.question, formattedChoices); 
-                                }
-                            }
-                        }
-                    ]);
-                }
-            }));
-
-            updateDialog(data.question, formattedChoices);
         })
         .catch(() => {
-            updateDialog("糟糕！連線到 AI 大腦失敗了... 📡", [
-                { text: "關閉", type: "no", onClick: () => closeDialog() }
-            ]);
+            clearInterval(progressInterval);
+            if (galOverlay.classList.contains('active')) {
+                updateDialog("糟糕！連線到 AI 大腦失敗了... 📡", [
+                    { text: "關閉", type: "no", onClick: () => closeDialog() }
+                ]);
+            }
         });
     }
 
-    // 右下角吉祥物點擊觸發 (🌟 改為呼叫新函數)
+    function renderScaffoldChoices(data) {
+        if (!data.choices || data.choices.length === 0) {
+            updateDialog("系統好像有點累了，你還是直接看報錯訊息，或是去聊天室問問吧！", [
+                { text: "好的", type: "no", onClick: () => closeDialog() }
+            ]);
+            return;
+        }
+
+        const formattedChoices = data.choices.map(choice => ({
+            text: choice.text,
+            type: choice.is_correct ? "yes" : "no",
+            onClick: () => {
+                const cleanQuestion = data.question.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
+                appendMsg("【突發測驗】\n" + cleanQuestion, 'ai');
+                appendMsg("我選擇了：" + choice.text, 'user');
+                const cleanFeedback = choice.feedback.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
+                appendMsg(cleanFeedback, 'ai');
+
+                updateDialog(choice.feedback, [
+                    { 
+                        text: choice.is_correct ? "我這就去改！" : "重新思考", 
+                        type: "yes", 
+                        onClick: () => {
+                            if (choice.is_correct) {
+                                closeDialog();
+                                document.querySelector('[data-target="tab-ai"]')?.click();
+                            } else {
+                                updateDialog(data.question, formattedChoices); 
+                            }
+                        }
+                    }
+                ]);
+            }
+        }));
+
+        if (data.js_simulator_code && data.js_simulator_code.trim() !== "") {
+            formattedChoices.unshift({
+                text: "▶️ 我想用「動態教學」看程式怎麼跑",
+                type: "yes",
+                onClick: () => {
+                    closeDialog();
+                    document.querySelector('[data-target="tab-ai"]')?.click();
+                    appendMsg("我選擇了：我想看動態教學", 'user');
+                    appendMsg("為你啟動迴圈運轉機！請看畫面中央：", 'ai');
+                    
+                    if (typeof window.renderLoopVisualizer === "function") {
+                        window.renderLoopVisualizer(data);
+                    } else {
+                        console.error("找不到 window.renderLoopVisualizer 函數！");
+                        alert("⚠️ 找不到動畫模組！\n請按 Ctrl + F5 強制重新整理網頁清除快取。");
+                    }
+                }
+            });
+        }
+
+        updateDialog(data.question, formattedChoices);
+    }
+
     const mascotBtn = document.getElementById('mascot-btn');
     if (mascotBtn) {
         mascotBtn.addEventListener('click', () => triggerGuidance());
     }
 
     // ==========================================
-    // 8. 核心功能：執行判題 (🌟 結合主動跳出)
+    // 8. 核心功能：執行判題
     // ==========================================
     let currentRawError = "";
     document.getElementById('btn-play')?.addEventListener('click', () => {
@@ -299,9 +395,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (judgeBox) judgeBox.innerHTML = `<p style="color: #22c55e; font-weight: bold; font-size: 1.1em; padding: 15px;">✅ ${escapeHTML(data.user_output)}</p>`;
                 if (detectBox) detectBox.innerHTML = "<p style='color: #22c55e; padding: 15px;'>程式碼無語法錯誤！</p>";
                 
-                // 通關處理
                 currentRawError = "";
                 isLevelPassed = true;
+                clearTimeout(idleTimeout); // 🌟 通關後停止閒置計時，不打擾
                 localStorage.removeItem(codeKey);
                 localStorage.removeItem(chatKey);
 
@@ -310,10 +406,9 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (detectBox) detectBox.innerHTML = `<pre style="color: #ef4444; white-space: pre-wrap; font-family: monospace; padding: 15px;">${escapeHTML(currentRawError)}</pre>`;
                 if (detectTab) detectTab.click();
 
-                // 🌟 新增：延遲 1.5 秒後，小狗主動跳出來引導
                 setTimeout(() => {
                     triggerGuidance();
-                }, 1500);
+                }, 1500); 
             }
         })
         .catch(() => { if (judgeBox) judgeBox.innerHTML = "<p style='color: #ef4444; padding: 15px;'>❌ 連線失敗</p>"; });
@@ -359,7 +454,17 @@ document.addEventListener("DOMContentLoaded", () => {
             body: JSON.stringify({ level_id: currentLevelId, message: text, code: editor.getValue(), error_message: currentRawError, history: currentChatLog.slice(0, -1) })
         }).then(res => res.json()).then(data => {
             const l = document.getElementById(loadId); if (l) l.remove();
+            
             if (data.reply) appendMsg(data.reply, 'ai');
+            
+            if (data.js_simulator_code && data.js_simulator_code.trim() !== "") {
+                if (typeof window.renderLoopVisualizer === "function") {
+                    window.renderLoopVisualizer(data);
+                } else {
+                    alert("⚠️ 找不到動畫模組！\n請按 Ctrl + F5 強制重新整理網頁清除快取。");
+                }
+            }
+            
         }).catch(() => {
             const l = document.getElementById(loadId); if (l) l.remove();
             appendMsg("⚠️ 無法連線到大腦", 'ai', null, false);

@@ -1,0 +1,101 @@
+/* frontend/styles/visualizer.css */
+
+/* =========================================
+   🌟 迴圈運轉機 - 中央彈出視窗 (Modal)
+========================================= */
+.vis-modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    backdrop-filter: blur(3px); /* 背景毛玻璃特效 */
+}
+
+.vis-modal-overlay.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.vis-modal-content {
+    background: #fdfbf7;
+    border: 4px solid #60a5fa;
+    border-radius: 20px;
+    width: 90%;
+    max-width: 600px;
+    padding: 25px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+    position: relative;
+    transform: translateY(-30px) scale(0.95);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    font-family: 'Courier New', Courier, monospace;
+}
+
+.vis-modal-overlay.active .vis-modal-content {
+    transform: translateY(0) scale(1);
+}
+
+.close-vis-btn {
+    position: absolute;
+    top: 15px; right: 20px;
+    background: none; border: none;
+    font-size: 28px; color: #9ca3af;
+    cursor: pointer; transition: 0.2s;
+    font-weight: bold;
+}
+.close-vis-btn:hover { color: #ef4444; transform: scale(1.2) rotate(90deg); }
+
+/* --- 動畫機內部元件 --- */
+.machine-header {
+    font-weight: bold; color: #2563eb; font-size: 1.4rem;
+    margin-bottom: 20px; border-bottom: 2px dashed #bfdbfe;
+    padding-bottom: 10px; text-align: center; font-family: "Microsoft JhengHei", sans-serif;
+}
+
+.flowchart {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 15px; margin-bottom: 25px;
+}
+
+.flow-node {
+    background: white; border: 2px solid #cbd5e1;
+    border-radius: 10px; padding: 12px 25px;
+    font-weight: bold; color: #475569; font-size: 1.2rem;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    min-width: 250px; text-align: center;
+}
+
+.flow-node.active-cond { background: #fef08a; border-color: #eab308; transform: scale(1.08); box-shadow: 0 0 20px rgba(234, 179, 8, 0.5); }
+.flow-node.active-body { background: #bbf7d0; border-color: #22c55e; transform: scale(1.08); box-shadow: 0 0 20px rgba(34, 197, 94, 0.5); }
+
+.flow-arrow { color: #94a3b8; font-size: 24px; font-weight: bold; }
+
+.vars-container {
+    display: flex; justify-content: center; gap: 20px; margin-bottom: 25px; flex-wrap: wrap;
+}
+
+.var-bucket {
+    background: #e0f2fe; border: 2px solid #7dd3fc;
+    border-radius: 12px; padding: 15px 20px;
+    text-align: center; min-width: 80px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.var-bucket .var-name { display: block; font-size: 1rem; color: #0284c7; font-weight: bold; margin-bottom: 8px; }
+.var-bucket .var-value { display: block; font-size: 1.8rem; color: #0f172a; font-weight: bold; transition: color 0.3s; }
+
+@keyframes valuePop { 0% { transform: scale(1); } 50% { transform: scale(1.5); color: #ef4444; } 100% { transform: scale(1); } }
+.val-changed { animation: valuePop 0.5s ease; }
+
+.btn-play-auto {
+    width: 100%; background: #3b82f6; color: white; border: none;
+    padding: 15px; border-radius: 10px; font-size: 1.2rem; font-weight: bold;
+    cursor: pointer; transition: 0.2s; font-family: "Microsoft JhengHei", sans-serif;
+}
+.btn-play-auto:hover:not(:disabled) { background: #2563eb; transform: translateY(-3px); box-shadow: 0 6px 15px rgba(37, 99, 235, 0.3); }
+.btn-play-auto:disabled { background: #94a3b8; cursor: not-allowed; }
