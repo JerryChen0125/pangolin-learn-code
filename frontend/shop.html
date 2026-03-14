@@ -7,24 +7,37 @@
     <link rel="stylesheet" href="./styles/shop.css">
 </head>
 <body>
-    <div id="sakura-container"></div>
+    <div class="sky-background" id="sky">
+        <div class="bird">
+            <svg viewBox="0 0 100 100" width="40" height="40" xmlns="http://www.w3.org/2000/svg">
+                <path d="M20,50 Q40,30 70,50 Q90,60 100,50 Q70,70 20,50" fill="#4A90E2"/>
+                <path class="bird-wing" d="M50,45 Q60,10 80,5 Q65,25 55,45" fill="#5CACE2"/>
+            </svg>
+        </div>
+        <div class="cloud cloud-1">☁️</div>
+        <div class="cloud cloud-2">☁️</div>
+        <div class="cloud cloud-3">☁️</div>
+    </div>
 
     <div class="shop-box">
         <header class="shop-header">
             <a href="index.html" class="back-btn">❮</a>
             <h1 class="shop-title">櫻花商店</h1>
             <div class="points-badge">
-                目前積分 <span class="coin-icon">🪙</span> <span id="current-points" class="points-value">1500</span>
+                持有花瓣 <span class="coin-icon">🌸</span> <span id="current-points" class="points-value">1500</span>
             </div>
         </header>
 
         <div class="shop-body">
             <aside class="left-sidebar">
-                <div class="category-item active">
+                <div class="category-item active" data-category="fertilizer">
                     <div class="active-indicator"></div>
                     肥料
                 </div>
-                <div class="category-item">裝飾</div>
+                <div class="category-item" data-category="decoration">
+                    <div class="active-indicator"></div>
+                    裝飾
+                </div>
             </aside>
 
             <main class="right-content">
@@ -43,6 +56,36 @@
             </main>
         </div>
     </div>
-    <script src="./js/shop.js"></script>
+
+    <div class="scene">
+        <div class="ground-3d">
+            <div class="ground-texture"></div>
+            <div class="buried-rock rock-1"></div>
+            <div class="buried-rock rock-2"></div>
+        </div>
+
+        <div class="objects-container" id="objects">
+            <div class="butterfly-wrapper">
+                <div class="butterfly">
+                    <div class="wing left"></div>
+                    <div class="wing right"></div>
+                </div>
+            </div>
+
+            <div class="sapling-container">
+                <div class="sapling-glow"></div>
+                <div class="sapling">
+                    <svg viewBox="0 0 100 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M50,115 Q45,70 50,30" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
+                        <path d="M49,75 C20,85 5,45 25,40 C40,35 50,60 49,75" fill="#81C784"/>
+                        <path d="M50,55 C80,50 90,15 65,15 C50,15 45,45 50,55" fill="#AED581"/>
+                        <path d="M49,35 C35,10 65,0 65,20 C65,35 55,40 49,35" fill="#66BB6A"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="./js/shop.js?v=999"></script>
 </body>
 </html>

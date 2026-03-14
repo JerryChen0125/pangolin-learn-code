@@ -5,8 +5,8 @@ body {
     align-items: center;
     min-height: 100vh;
     font-family: "Microsoft JhengHei", sans-serif;
-    /* 粉嫩漸層背景 */
-    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
+    overflow: hidden; /* 防止視窗出現滾動條 */
+    background: linear-gradient(135deg, #87CEEB 0%, #a1c4fd 40%, #e0c3fc 100%);
 }
 
 .shop-box {
@@ -22,7 +22,6 @@ body {
     z-index: 10;
 }
 
-/* 頂部標題 */
 .shop-header {
     display: flex;
     justify-content: space-between;
@@ -31,7 +30,6 @@ body {
     border-bottom: 2px solid #fff0f3;
 }
 
-/* 返回鍵與特效保留 */
 .back-btn {
     width: 40px;
     height: 40px;
@@ -62,7 +60,6 @@ body {
     font-weight: bold;
 }
 
-/* 積分徽章 */
 .points-badge {
     background: #f8f9fa;
     padding: 8px 20px;
@@ -76,12 +73,14 @@ body {
     border: 1px solid #eee;
 }
 
-.points-value { color: #f39c12; font-size: 20px; }
-.coin-icon { font-size: 18px; }
+.points-value { 
+    color: #ff6b81; 
+    font-size: 20px; 
+    font-weight: bold; 
+}
 
 .shop-body { display: flex; flex: 1; overflow: hidden; }
 
-/* 左側邊欄 */
 .left-sidebar {
     width: 180px;
     border-right: 2px solid #fff0f3;
@@ -122,7 +121,6 @@ body {
 
 .category-item.active .active-indicator { display: block; }
 
-/* 右側主要內容 */
 .right-content {
     flex: 1;
     padding: 20px 40px;
@@ -130,7 +128,6 @@ body {
     flex-direction: column;
 }
 
-/* 列表標題 */
 .list-header {
     display: grid;
     grid-template-columns: 1fr 100px 120px;
@@ -150,11 +147,9 @@ body {
     padding-right: 10px;
 }
 
-/* 自訂捲軸 */
 .items-list::-webkit-scrollbar { width: 6px; }
 .items-list::-webkit-scrollbar-thumb { background: #ffd1dc; border-radius: 10px; }
 
-/* 商品卡片設計 */
 .item-card {
     display: grid;
     grid-template-columns: 1fr 100px 120px;
@@ -179,7 +174,6 @@ body {
     gap: 15px;
 }
 
-/* 圖示背景框 */
 .icon-box {
     width: 50px;
     height: 50px;
@@ -204,7 +198,6 @@ body {
     text-align: center;
 }
 
-/* 數量控制器 (+/-) */
 .qty-control {
     display: flex;
     align-items: center;
@@ -247,7 +240,6 @@ body {
 .qty-input::-webkit-outer-spin-button,
 .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* 購買按鈕 */
 .buy-action-container {
     display: flex;
     justify-content: center;
@@ -274,18 +266,157 @@ body {
 }
 
 /* =========================================
-   櫻花飄落特效 (保留不變)
+   分類切換與空狀態特效
 ========================================= */
-#sakura-container {
-    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    pointer-events: none; z-index: -1; overflow: hidden;
+.hidden {
+    display: none !important;
 }
 
-.petal {
-    position: absolute; background-color: #ffd1dc; 
-    border-radius: 15px 0 15px 0; opacity: 0.8;
-    animation: fall linear infinite, sway ease-in-out infinite alternate;
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    min-height: 250px;
+    color: #ccc;
+    font-size: 20px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    gap: 15px;
+    animation: fadeIn 0.5s ease;
 }
 
-@keyframes fall { 0% { top: -10%; } 100% { top: 110%; } }
-@keyframes sway { 0% { transform: translateX(0px) rotate(0deg); } 100% { transform: translateX(30px) rotate(45deg); } }
+.empty-icon {
+    font-size: 50px;
+    filter: grayscale(80%);
+    opacity: 0.6;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- 天空與雲朵 --- */
+.sky-background {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: -2;
+    pointer-events: none;
+}
+.sky-background::before {
+    content: '';
+    position: absolute;
+    top: -10%; left: 10%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
+    border-radius: 50%;
+    filter: blur(20px);
+}
+.bird {
+    position: absolute;
+    top: 15%; left: -10vw;
+    animation: flyBird 25s linear infinite;
+}
+@keyframes flyBird {
+    0% { transform: translateX(0) translateY(0) scale(0.5); }
+    30% { transform: translateX(40vw) translateY(-30px) scale(0.6); }
+    70% { transform: translateX(80vw) translateY(10px) scale(0.5); }
+    100% { transform: translateX(120vw) translateY(-20px) scale(0.5); }
+}
+.bird-wing {
+    transform-origin: center;
+    animation: flapBird 0.4s infinite alternate ease-in-out;
+}
+@keyframes flapBird {
+    from { transform: rotateZ(-20deg) scaleY(1); }
+    to { transform: rotateZ(20deg) scaleY(0.4); }
+}
+.cloud {
+    position: absolute; opacity: 0.85;
+    animation: floatCloud linear infinite;
+    filter: drop-shadow(0 10px 10px rgba(255, 255, 255, 0.5));
+    user-select: none;
+}
+.cloud-1 { top: 10%; left: -10%; animation-duration: 45s; font-size: 80px; filter: blur(1px); }
+.cloud-2 { top: 25%; left: -20%; animation-duration: 60s; font-size: 55px; opacity: 0.6; filter: blur(2px); }
+.cloud-3 { top: 15%; left: -15%; animation-duration: 80s; font-size: 110px; opacity: 0.95; }
+@keyframes floatCloud {
+    from { transform: translateX(-15vw) translateY(0); }
+    50%  { transform: translateX(50vw) translateY(-10px); }
+    to   { transform: translateX(115vw) translateY(0); }
+}
+
+/* =========================================
+   同步 levels 的場景 (地面與物件)
+   ========================================= */
+.scene {
+    position: fixed;
+    bottom: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; 
+    z-index: -1;
+}
+.ground-3d {
+    position: absolute;
+    bottom: 0; width: 100vw; height: 22vh;
+    background: linear-gradient(to bottom, #5D4037 0%, #4E342E 30%, #3E2723 70%, #2D1A16 100%);
+    border-top: 32px solid #81C784; 
+    box-shadow: inset 0 25px 30px -15px rgba(0,0,0,0.6), 0 -8px 20px rgba(129, 199, 132, 0.5);
+    z-index: 1;
+}
+.ground-3d::before {
+    content: ''; position: absolute;
+    top: -32px; left: 0; width: 100%; height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50% 50% 0 0;
+}
+.ground-texture {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay; opacity: 0.6; z-index: 1;
+}
+.buried-rock {
+    position: absolute; background: linear-gradient(135deg, #6D4C41, #4E342E);
+    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
+    box-shadow: inset -3px -3px 8px rgba(0,0,0,0.6), inset 2px 2px 5px rgba(255,255,255,0.1);
+}
+.rock-1 { width: 45px; height: 30px; top: 25%; left: 22%; transform: rotate(15deg); }
+.rock-2 { width: 65px; height: 40px; top: 55%; left: 75%; transform: rotate(-10deg); }
+.objects-container { position: absolute; bottom: 22vh; width: 100vw; height: 150px; z-index: 2; }
+.sapling-container {
+    position: absolute; left: 50%; bottom: -15px; transform: translateX(-50%);
+    display: flex; justify-content: center; align-items: flex-end;
+}
+.sapling-glow {
+    position: absolute; bottom: 0; width: 140px; height: 35px;
+    background: radial-gradient(ellipse, rgba(255, 235, 59, 0.8) 0%, rgba(139, 195, 74, 0.4) 40%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%; animation: pulseGlow 2.5s infinite alternate;
+}
+@keyframes pulseGlow { from { transform: scale(0.9); opacity: 0.7; } to { transform: scale(1.2); opacity: 1; } }
+.sapling {
+    width: 120px; height: 140px; z-index: 2;
+    filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
+    animation: breathe 4s ease-in-out infinite; transform-origin: bottom center; margin-bottom: -5px;
+}
+@keyframes breathe { 0%, 100% { transform: scaleY(1) rotate(0deg); } 50% { transform: scaleY(1.03) rotate(2deg); } }
+.butterfly-wrapper { position: absolute; bottom: 20%; left: 35%; z-index: 4; animation: flutterMove 15s ease-in-out infinite; }
+.butterfly { width: 16px; height: 16px; position: relative; transform-style: preserve-3d; animation: flutterBob 3s ease-in-out infinite; }
+.wing {
+    position: absolute; top: 0; width: 10px; height: 15px;
+    background: #FFB74D; border-radius: 50% 50% 0 50%; transform-origin: right center; opacity: 0.9;
+}
+.wing.right { left: 10px; border-radius: 50% 50% 50% 0; transform-origin: left center; background: #FF9800; animation: flapRight 0.12s infinite alternate; }
+.wing.left { left: 0; animation: flapLeft 0.12s infinite alternate; }
+@keyframes flapLeft { from { transform: rotateY(0deg); } to { transform: rotateY(70deg); } }
+@keyframes flapRight { from { transform: rotateY(0deg); } to { transform: rotateY(-70deg); } }
+@keyframes flutterMove {
+    0% { transform: translate(0, 0) rotate(10deg); } 25% { transform: translate(60px, -60px) rotate(-10deg); }
+    50% { transform: translate(120px, -20px) rotate(20deg); } 75% { transform: translate(40px, -80px) rotate(-15deg); }
+    100% { transform: translate(0, 0) rotate(10deg); }
+}
+@keyframes flutterBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+.magic-particle {
+    position: absolute; background: white; border-radius: 50%; pointer-events: none; opacity: 0; animation: floatUp 2s ease-in forwards;
+}
+@keyframes floatUp { 0% { transform: translateY(0) scale(0); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-100px) scale(1.5); opacity: 0; } }
