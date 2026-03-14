@@ -22,6 +22,14 @@ import asyncio
 from judge import run_custom_code, run_c_code_with_testcases, lint_c_code
 from rag import init_knowledge_base, retrieve_knowledge_vector
 
+# 🌟 新增：專門用來脫掉 AI 外套 (Markdown) 的清洗機
+def clean_json_string(raw_str: str) -> str:
+    cleaned = raw_str.strip()
+    if cleaned.startswith("```"):
+        cleaned = re.sub(r"^```(?:json)?\n", "", cleaned)
+        cleaned = re.sub(r"\n```$", "", cleaned)
+    return cleaned.strip()
+
 # ==========================================
 # 1. 系統與環境設定
 # ==========================================
@@ -147,12 +155,12 @@ async def chat_with_ai(req: ChatRequest):
         cur.execute("SELECT title, description, input_description, output_description FROM level WHERE level_id = %s", (req.level_id,))
         level_info = cur.fetchone()
         
-        # 🌟 呼叫全新的向量檢索模組 (記得加上 await)
+        # 🌟 呼叫全新的向量檢索模組
         retrieved_docs = await retrieve_knowledge_vector(safe_message)
         safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
         
         system_prompt = f"""
-        你是一位名叫「小狗助教」的 C 語言程式導師。個性溫和、會用可愛語氣說話（句尾可以加個「汪！」）。
+        你是一位名叫「穿山甲助教」的 C 語言程式導師。個性溫和、會用可愛語氣說話）。
         你的目標是「引導」學生思考，絕對不要直接給出完整正確程式碼。
 
         【官方教材與知識庫參考】
@@ -172,9 +180,12 @@ async def chat_with_ai(req: ChatRequest):
         你必須且「只能」以純 JSON 格式回傳，格式如下：
         {{
             "reply": "你的回覆內容（字串，可使用 <br> 換行，請用可愛的語氣解答）",
-            "js_simulator_code": "let trace = []; let sum = 0; let stepCount = 0; for(let i = 0; i < 3 && stepCount < 50; i++) {{ trace.push({{'i': i, 'sum': sum}}); sum = sum + i; stepCount++; }} return trace;",
-            "loop_info": {{ "condition": "i < 3", "body": "sum = sum + i" }}
+            "js_simulator_code": "",
+            "loop_info": {{}}
         }}
+
+        ⚠️ 極度重要警告：
+        除非學生明確在問「迴圈的運作步驟」，否則 `js_simulator_code` 必須保持為空字串 `""`！絕對不可以自動填寫任何範例程式碼，不然網頁會一直跳出動畫干擾學生！
         """
 
         messages = [{"role": "system", "content": system_prompt}]
@@ -191,11 +202,14 @@ async def chat_with_ai(req: ChatRequest):
             response_format={ "type": "json_object" }
         )
         
-        return json.loads(response.choices[0].message.content)
+        # 🌟 修改：先讓字串經過清洗機，再進行解析
+        raw_content = response.choices[0].message.content
+        cleaned_content = clean_json_string(raw_content)
+        return json.loads(cleaned_content)
         
     except Exception as e:
         print(f"AI Error Trace: {e}")
-        return {"reply": "連線大腦時發生了一點小錯誤汪！🐶", "js_simulator_code": ""}
+        return {"reply": "連線大腦時發生了一點小錯誤", "js_simulator_code": ""}
     finally:
         cur.close()
         conn.close()
@@ -222,11 +236,11 @@ async def generate_scaffold(req: ScaffoldRequest):
 
     search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
     
-    # 🌟 呼叫全新的向量檢索模組 (記得加上 await)
+    # 🌟 呼叫全新的向量檢索模組
     retrieved_docs = await retrieve_knowledge_vector(search_query)
     safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
 
-    prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
+    prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂專山甲的吉祥物）。
 學生正在挑戰關卡：【{level_title}】
 本關題目要求：{level_desc}
 
@@ -250,10 +264,10 @@ async def generate_scaffold(req: ScaffoldRequest):
 {safe_error}
 
 【嚴格輸出限制】
-請「必須」且「只能」以純 JSON 格式回傳，不要有任何 Markdown 標記。格式必須如下：
+請「必須」且「只能」以純 JSON 格式回傳，絕對不要加上任何 Markdown 的 ```json 標記。格式必須如下：
 {{
     "question": "（結合教材觀念，點出程式碼哪裡怪怪的，若偏題請溫柔提醒，語氣活潑加個汪🐶）",
-    "js_simulator_code": "let trace = []; let sum = 0; let stepCount = 0; for(let i = 0; i < 3 && stepCount < 50; i++) {{ trace.push({{'i': i, 'sum': sum}}); sum = sum + i; stepCount++; }} return trace;",
+    "js_simulator_code": "",
     "loop_info": {{ "condition": "i < 3", "body": "sum = sum + i" }},
     "choices": [
         {{
@@ -268,6 +282,8 @@ async def generate_scaffold(req: ScaffoldRequest):
         }}
     ]
 }}
+
+⚠️ 注意：除非這題真的是迴圈題或是學生需要看動畫，否則 `js_simulator_code` 必須保持空字串 `""`。
 """
 
     try:
@@ -278,7 +294,10 @@ async def generate_scaffold(req: ScaffoldRequest):
             response_format={ "type": "json_object" } 
         )
     
-        ai_response_dict = json.loads(response.choices[0].message.content)
+        # 🌟 修改：Scaffold 同樣經過清洗機
+        raw_content = response.choices[0].message.content
+        cleaned_content = clean_json_string(raw_content)
+        ai_response_dict = json.loads(cleaned_content)
         
         if "js_simulator_code" not in ai_response_dict:
             ai_response_dict["js_simulator_code"] = ""
@@ -434,7 +453,6 @@ async def get_user_petals():
 
     try:
         conn = await asyncpg.connect(db_url)
-        # 🌟 這裡修改：同時查詢 total_petals 和 own_petals
         query = "SELECT total_petals, own_petals FROM users WHERE user_id = 1;"
         row = await conn.fetchrow(query)
         await conn.close()

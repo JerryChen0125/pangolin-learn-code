@@ -1,6 +1,6 @@
 # docker-compose.yml
 services:
-  # 1. 資料庫服務 (PostgreSQL)
+  # 1. 資料庫服務 (PostgreSQL - 負責存遊戲過關與帳號)
   db:
     image: postgres:15-alpine
     container_name: pangolin_db
@@ -15,7 +15,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db_init:/docker-entrypoint-initdb.d
 
-  # 2. Python 後端服務
+  # 2. Python 後端服務 (包含小狗 AI 助教)
   backend:
     build:
       context: ./backend
@@ -31,8 +31,7 @@ services:
     volumes:
       # 掛載本地端目錄，這樣改 Python 程式碼時不用一直重 build
       - ./backend:/app
-      # 讓後端可以讀取到外部的 questions 資料夾
-      - ./questions:/app/questions
+      # 🌟 讓後端可以讀取到外部的 50 篇教材資料夾
       - ./knowledge:/app/knowledge
 
   # 3. 前端網頁服務 (Nginx)
