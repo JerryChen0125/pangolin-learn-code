@@ -12,7 +12,7 @@ for(let i=0; i<30; i++) {
     particleContainer.appendChild(p);
 }
 
-// 🌟 新增：轉換秒數為 MM:SS 的輔助函數
+// 🌟 轉換秒數為 MM:SS 的輔助函數
 function formatTime(totalSeconds) {
     if (totalSeconds === null || totalSeconds === undefined) return null;
     const m = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
@@ -22,6 +22,26 @@ function formatTime(totalSeconds) {
 
 document.addEventListener("DOMContentLoaded", async () => {
     
+    // =========================================
+    // 🌟 新增：取得並顯示花瓣數量的功能
+    // =========================================
+    async function fetchPetalsInfo() {
+        try {
+            const response = await fetch('http://localhost:5000/api/user/petals');
+            if (response.ok) {
+                const data = await response.json();
+                // 將抓到的數字寫入右上角的 span 中，並加上千位數逗號更美觀
+                document.getElementById('history-petals').innerText = (data.total_petals || 0).toLocaleString();
+                document.getElementById('trade-petals').innerText = (data.own_petals || 0).toLocaleString();
+            }
+        } catch (error) {
+            console.error("無法取得花瓣資料:", error);
+        }
+    }
+
+    // 網頁載入時立刻呼叫
+    fetchPetalsInfo();
+
     // --- 1. 向後端 API 請求關卡資料 ---
     let levelsData = [];
     try {
@@ -29,8 +49,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!response.ok) throw new Error("無法連接後端伺服器");
         const data = await response.json();
         
-        // 🌟 核心修正：防呆機制，相容兩種 JSON 格式！
-        // 如果後端有包一層 levels 就解開，如果沒有就直接使用陣列
+        // 核心修正：防呆機制，相容兩種 JSON 格式！
         levelsData = data.levels || data; 
         
     } catch (error) {

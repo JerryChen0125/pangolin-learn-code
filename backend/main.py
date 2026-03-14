@@ -434,14 +434,18 @@ async def get_user_petals():
 
     try:
         conn = await asyncpg.connect(db_url)
-        query = "SELECT own_petals FROM users WHERE user_id = 1;"
+        # 🌟 這裡修改：同時查詢 total_petals 和 own_petals
+        query = "SELECT total_petals, own_petals FROM users WHERE user_id = 1;"
         row = await conn.fetchrow(query)
         await conn.close()
 
-        if row and row["own_petals"] is not None:
-            return {"own_petals": row["own_petals"]}
+        if row:
+            return {
+                "total_petals": row["total_petals"] if row["total_petals"] is not None else 0,
+                "own_petals": row["own_petals"] if row["own_petals"] is not None else 0
+            }
         else:
-            return {"own_petals": 0}
+            return {"total_petals": 0, "own_petals": 0}
 
     except Exception as e:
         print(f"取得使用者花瓣數發生錯誤: {e}")
