@@ -52,3 +52,5 @@ Thumbs.db
 # ==========================================
 # 如果 Qdrant 向量資料庫的儲存空間掛載在本地，請忽略它
 qdrant_storage/
+# 知識庫向量快取
+knowledge_cache.pkl

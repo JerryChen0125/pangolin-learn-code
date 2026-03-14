@@ -1,0 +1,1 @@
+重新向量化 docker exec -it pangolin_backend python build_vector_db.py

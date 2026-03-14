@@ -7,12 +7,9 @@ import asyncpg
 from psycopg2.extras import RealDictCursor
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
-from judge import run_c_code_with_testcases
 from typing import List, Optional, Dict
 import re
 from openai import AsyncOpenAI
-from judge import run_c_code, run_c_code_with_testcases
-
 from fastapi import FastAPI, BackgroundTasks, HTTPException, Depends
 from pydantic import BaseModel, EmailStr
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
@@ -20,8 +17,10 @@ import random
 import string
 from datetime import datetime, timedelta
 import asyncio
-from pydantic import BaseModel
-from judge import run_custom_code, run_c_code_with_testcases, lint_c_code  # 🌟 確保這裡有加 lint_c_code
+
+# 引入自訂模組
+from judge import run_custom_code, run_c_code_with_testcases, lint_c_code
+from rag import init_knowledge_base, retrieve_knowledge_vector
 
 # ==========================================
 # 1. 系統與環境設定
@@ -29,6 +28,11 @@ from judge import run_custom_code, run_c_code_with_testcases, lint_c_code  # �
 load_dotenv()
 
 app = FastAPI(title="Pangolin Learn Code API")
+
+# 伺服器啟動時，自動初始化向量知識庫
+@app.on_event("startup")
+async def startup_event():
+    await init_knowledge_base()
 
 app.add_middleware(
     CORSMiddleware,
@@ -54,7 +58,7 @@ def get_db_connection():
 
 class JudgeRequest(BaseModel):
     code: str
-    time_spent: int = 0  # 🌟 新增：接收前端傳來的通關秒數
+    time_spent: int = 0
 
 class ChatMessage(BaseModel):
     role: str
@@ -84,51 +88,15 @@ class AIDetectRequest(BaseModel):
     lang: str = "c"
 
 # ==========================================
-# 3. RAG 知識庫檢索函數
+# 3. 獨立工具 API 路由
 # ==========================================
-def retrieve_knowledge(user_message: str, top_k: int = 3) -> str:
-    knowledge_dir = "/app/knowledge"
-    all_chunks = []
-
-    if os.path.exists(knowledge_dir):
-        for root, dirs, files in os.walk(knowledge_dir):
-            for file in files:
-                if file.endswith(".md"):
-                    file_path = os.path.join(root, file)
-                    with open(file_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
-                        paragraphs = content.split('\n\n')
-                        for p in paragraphs:
-                            if len(p.strip()) > 20: 
-                                all_chunks.append(p.strip())
-
-    if not all_chunks:
-        return "目前沒有找到相關的本地知識庫。"
-
-    query_words = user_message.replace("?", "").replace("！", "").replace("請問", "").split()
-    if not query_words:
-        query_words = [user_message]
-
-    scored_chunks = []
-    for chunk in all_chunks:
-        score = sum(1 for word in query_words if word.lower() in chunk.lower())
-        if score > 0:
-            scored_chunks.append((score, chunk))
-
-    scored_chunks.sort(key=lambda x: x[0], reverse=True)
-    best_chunks = [chunk for score, chunk in scored_chunks[:top_k]]
-
-    if best_chunks:
-        return "\n\n---\n\n".join(best_chunks)
-    else:
-        return "知識庫中沒有找到與此問題直接相關的段落。"
-
-class LintRequest(BaseModel):
-    code: str
-
 @app.post("/api/lint")
 async def lint_code_endpoint(req: LintRequest):
     return lint_c_code(req.code)
+
+@app.post("/api/run")
+async def run_code_endpoint(req: RunRequest):
+    return run_custom_code(req.code, req.custom_input)
 
 @app.post("/api/ai-detect")
 async def ai_detect_endpoint(req: AIDetectRequest):
@@ -137,7 +105,6 @@ async def ai_detect_endpoint(req: AIDetectRequest):
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    # 這裡依照你的需求，使用純文字引導格式，拿掉了不必要的 JSON Schema
     prompt = (
         "你是極度精簡且專業的 C 語言程式審核助手。\n"
         "會給你一串 C 語言程式碼，幫我分析此程式碼是否有問題。\n"
@@ -150,9 +117,8 @@ async def ai_detect_endpoint(req: AIDetectRequest):
     )
 
     try:
-        # 使用你原本設定好的 AsyncOpenAI client
         response = await client.chat.completions.create(
-            model="gpt-3.5-turbo", # 建議即時偵測用 3.5 比較快且便宜，要用 gpt-4o 也可以修改這裡
+            model="gpt-3.5-turbo",
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": code}
@@ -167,9 +133,8 @@ async def ai_detect_endpoint(req: AIDetectRequest):
         return {"ok": False, "error": "伺服器內部錯誤，請稍後重試"}
 
 # ==========================================
-# 4. API 路由 (Routes)
+# 4. 核心教學與 AI 路由 (整合 RAG 向量檢索)
 # ==========================================
-
 @app.post("/api/chat")
 async def chat_with_ai(req: ChatRequest):
     conn = get_db_connection()
@@ -182,7 +147,8 @@ async def chat_with_ai(req: ChatRequest):
         cur.execute("SELECT title, description, input_description, output_description FROM level WHERE level_id = %s", (req.level_id,))
         level_info = cur.fetchone()
         
-        retrieved_docs = retrieve_knowledge(safe_message)
+        # 🌟 呼叫全新的向量檢索模組 (記得加上 await)
+        retrieved_docs = await retrieve_knowledge_vector(safe_message)
         safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
         
         system_prompt = f"""
@@ -234,118 +200,6 @@ async def chat_with_ai(req: ChatRequest):
         cur.close()
         conn.close()
 
-@app.get("/api/levels")
-async def get_all_levels():
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    try:
-        # 1. 確保測試玩家存在 (加上 password 防止崩潰)
-        cur.execute("""
-            INSERT INTO users (user_id, username, password, usertype) 
-            VALUES (1, '測試玩家', 'testpass', 'user') 
-            ON CONFLICT (user_id) DO NOTHING
-        """)
-        conn.commit()
-
-        # 2. 抓取所有關卡
-        cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
-        levels = cur.fetchall()
-
-        # 3. 取得使用者的過關紀錄
-        cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = 1 AND status = 'completed'")
-        user_records = {row['level_id']: row['time_spent'] for row in cur.fetchall()}
-
-        # 4. 判斷最高通關進度
-        max_completed = max(user_records.keys()) if user_records else 0
-
-        # 🌟 5. 賦予狀態 (這就是解決透明與全解鎖的關鍵！)
-        for level in levels:
-            lid = level['id']
-            level['time_spent'] = user_records.get(lid) 
-            
-            if lid <= max_completed:
-                level['status'] = 'completed'
-            elif lid == max_completed + 1:
-                level['status'] = 'unlocked'
-            else:
-                level['status'] = 'locked'
-
-        return {"levels": levels}
-    except Exception as e:
-        print(f"取得關卡列表錯誤: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        cur.close()
-        conn.close()
-
-@app.get("/api/levels/{level_id}")
-async def get_level(level_id: int):
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    try:
-        # 取得關卡資訊
-        cur.execute("SELECT * FROM level WHERE level_id = %s", (level_id,))
-        level_data = cur.fetchone()
-        
-        if not level_data:
-            raise HTTPException(status_code=404, detail="找不到此關卡")
-            
-        # 取得該關卡的測資 (可作為範例)
-        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s AND is_hidden = FALSE", (level_id,))
-        examples = cur.fetchall()
-        
-        return {"level": level_data, "examples": examples}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    finally:
-        cur.close()
-        conn.close()
-
-@app.post("/api/judge/{level_id}")
-async def judge_specific_level(level_id: int, req: JudgeRequest):
-    conn = get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
-    try:
-        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s", (level_id,))
-        testcases = cur.fetchall()
-        
-        results = run_c_code_with_testcases(req.code, testcases)
-
-        if results["status"] == "success":
-            cur.execute("SELECT * FROM user_level WHERE user_id = 1 AND level_id = %s", (level_id,))
-            record = cur.fetchone()
-
-            # 🌟 修改：加入時間存檔，並將大寫 Completed 改為小寫 completed
-            if not record:
-                cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (1, %s, 'completed', %s)", (level_id, req.time_spent))
-            else:
-                old_time = record.get('time_spent')
-                # 如果是新紀錄 (比舊的快)，或是本來沒紀錄時間，就更新時間
-                if old_time is None or req.time_spent < old_time:
-                    cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = 1 AND level_id = %s", (req.time_spent, level_id))
-                else:
-                    cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = 1 AND level_id = %s", (level_id,))
-            
-            conn.commit()
-
-        return results
-    finally:
-        cur.close()
-        conn.close()
-
-@app.post("/api/lint")
-async def lint_code_endpoint(req: LintRequest):
-    from judge import lint_c_code
-    return lint_c_code(req.code)
-
-@app.post("/api/run")
-async def run_code_endpoint(req: RunRequest):
-    from judge import run_custom_code
-    return run_custom_code(req.code, req.custom_input)
-
-# ==========================================
-# 🌟 AI 動態出題引擎 (Scaffolding) 模型與路由
-# ==========================================
 @app.post("/api/scaffold")
 async def generate_scaffold(req: ScaffoldRequest):
     conn = get_db_connection()
@@ -367,7 +221,9 @@ async def generate_scaffold(req: ScaffoldRequest):
     safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
 
     search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
-    retrieved_docs = retrieve_knowledge(search_query)
+    
+    # 🌟 呼叫全新的向量檢索模組 (記得加上 await)
+    retrieved_docs = await retrieve_knowledge_vector(search_query)
     safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
 
     prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂小狗的吉祥物）。
@@ -380,12 +236,12 @@ async def generate_scaffold(req: ScaffoldRequest):
 {safe_docs}
 
 【教學方針與超級重點】
-1. 🚨偏題檢查 (非常重要)：請務必先比對「學生程式碼」與「題目要求」。如果學生的邏輯（例如迴圈次數寫了 7 次，但題目明明只要 5 個數字）跟題目目標不符，請優先在 question 中提醒他題目的真正目標，而不是只盲目幫他修語法！
+1. 🚨偏題檢查 (非常重要)：請務必先比對「學生程式碼」與「題目要求」。如果學生的邏輯跟題目目標不符，請優先在 question 中提醒他題目的真正目標！
 2. 採用「蘇格拉底教學法」，絕對不要直接寫出完整的正確程式碼。
 3. 說明要極度白話，適合零基礎初學者。
 
 【全新任務：動態迴圈追蹤】
-如果你發現學生的程式碼中有「迴圈 (for/while)」或是「變數邏輯計算錯誤」，請將學生的 C 語言迴圈翻譯成一段 JavaScript 程式碼字串，讓前端畫出變數變化給學生看！
+如果你發現學生的程式碼中有「迴圈」或是「變數邏輯計算錯誤」，請將學生的 C 語言迴圈翻譯成一段 JavaScript 程式碼字串，讓前端畫出變數變化給學生看！
 
 【學生程式碼】
 {safe_code}
@@ -449,7 +305,100 @@ async def generate_scaffold(req: ScaffoldRequest):
         }
 
 # ==========================================
-# --- 取得商店商品列表 ---
+# 5. 遊戲進度與資料庫路由
+# ==========================================
+@app.get("/api/levels")
+async def get_all_levels():
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cur.execute("""
+            INSERT INTO users (user_id, username, password, usertype) 
+            VALUES (1, '測試玩家', 'testpass', 'user') 
+            ON CONFLICT (user_id) DO NOTHING
+        """)
+        conn.commit()
+
+        cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
+        levels = cur.fetchall()
+
+        cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = 1 AND status = 'completed'")
+        user_records = {row['level_id']: row['time_spent'] for row in cur.fetchall()}
+
+        max_completed = max(user_records.keys()) if user_records else 0
+
+        for level in levels:
+            lid = level['id']
+            level['time_spent'] = user_records.get(lid) 
+            
+            if lid <= max_completed:
+                level['status'] = 'completed'
+            elif lid == max_completed + 1:
+                level['status'] = 'unlocked'
+            else:
+                level['status'] = 'locked'
+
+        return {"levels": levels}
+    except Exception as e:
+        print(f"取得關卡列表錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.get("/api/levels/{level_id}")
+async def get_level(level_id: int):
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cur.execute("SELECT * FROM level WHERE level_id = %s", (level_id,))
+        level_data = cur.fetchone()
+        
+        if not level_data:
+            raise HTTPException(status_code=404, detail="找不到此關卡")
+            
+        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s AND is_hidden = FALSE", (level_id,))
+        examples = cur.fetchall()
+        
+        return {"level": level_data, "examples": examples}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.post("/api/judge/{level_id}")
+async def judge_specific_level(level_id: int, req: JudgeRequest):
+    conn = get_db_connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+    try:
+        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s", (level_id,))
+        testcases = cur.fetchall()
+        
+        results = run_c_code_with_testcases(req.code, testcases)
+
+        if results["status"] == "success":
+            cur.execute("SELECT * FROM user_level WHERE user_id = 1 AND level_id = %s", (level_id,))
+            record = cur.fetchone()
+
+            if not record:
+                cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (1, %s, 'completed', %s)", (level_id, req.time_spent))
+            else:
+                old_time = record.get('time_spent')
+                if old_time is None or req.time_spent < old_time:
+                    cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = 1 AND level_id = %s", (req.time_spent, level_id))
+                else:
+                    cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = 1 AND level_id = %s", (level_id,))
+            
+            conn.commit()
+
+        return results
+    finally:
+        cur.close()
+        conn.close()
+
+# ==========================================
+# 6. 商店與社群系統
 # ==========================================
 @app.get("/api/shop")
 async def get_shop_items():
@@ -529,6 +478,9 @@ async def get_leaderboard(limit: int = 50):
         print(f"Leaderboard API 查詢發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+# ==========================================
+# 7. 驗證碼與密碼系統
+# ==========================================
 verification_codes: Dict[str, dict] = {}
 
 conf = ConnectionConfig(

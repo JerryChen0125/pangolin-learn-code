@@ -10,3 +10,4 @@ pydantic[email]
 fastapi-mail        
 jinja2                
 aiosmtplib
+numpy
