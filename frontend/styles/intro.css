@@ -2,7 +2,7 @@
 body {
     margin: 0;
     padding: 0;
-    font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;
+    /*font-family: 'Comic Sans MS', 'Microsoft JhengHei', sans-serif;*/
     background-color: #fdfbf7;
     height: 100vh;
     display: flex;

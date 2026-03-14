@@ -60,7 +60,7 @@ body.theme-image {
 /* 基礎重置 */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-    font-family: 'Microsoft JhengHei', sans-serif;
+    /*font-family: 'Microsoft JhengHei', sans-serif; */
     background-color: var(--bg-body);
     color: var(--text-main);
     height: 100vh;

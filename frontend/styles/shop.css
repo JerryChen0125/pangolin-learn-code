@@ -4,7 +4,7 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    font-family: "Microsoft JhengHei", sans-serif;
+    /*font-family: "Microsoft JhengHei", sans-serif;*/
     /* 粉嫩漸層背景 */
     background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
 }
