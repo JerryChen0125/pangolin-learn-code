@@ -1,7 +1,37 @@
 document.addEventListener('DOMContentLoaded', () => {
     console.log("🌸 最新版 leaderboard.js 讀取成功！準備初始化...");
-    createSakuraPetals(); // 啟動櫻花背景特效
     fetchLeaderboardData();
+
+    // =========================================
+    // 背景魔法光點特效
+    // =========================================
+    const objectsContainer = document.getElementById('objects');
+    if (objectsContainer) {
+        setInterval(() => {
+            if(Math.random() > 0.6) {
+                const particle = document.createElement('div');
+                particle.classList.add('magic-particle');
+                
+                // 隨機在地面附近產生 (參考 CSS 中地面高度約 25vh)
+                particle.style.left = Math.random() * window.innerWidth + 'px';
+                particle.style.bottom = (Math.random() * 20 + 5) + 'vh'; 
+                
+                // 隨機大小與光源效果
+                const size = (3 + Math.random() * 4);
+                particle.style.width = size + 'px';
+                particle.style.height = size + 'px';
+                particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
+                
+                // 隨機微調光點顏色 (黃色系)
+                particle.style.background = `rgba(255, ${200 + Math.random()*55}, ${50 + Math.random()*100}, 0.9)`;
+                
+                objectsContainer.appendChild(particle);
+                
+                // 2秒後移除
+                setTimeout(() => particle.remove(), 2000);
+            }
+        }, 400); 
+    }
 });
 
 async function fetchLeaderboardData() {
@@ -48,7 +78,7 @@ function renderLeaderboard(rankings) {
             rankClass = 'rank-3';
         }
 
-        // 🌟 這裡順便把原本的金幣 🪙 換成櫻花 🌸，完美符合主題
+        // 保持卡片內容不變
         card.innerHTML = `
             <div class="rank-circle ${rankClass}">
                 ${crownHtml}
@@ -62,32 +92,4 @@ function renderLeaderboard(rankings) {
         
         list.appendChild(card);
     });
-}
-
-// =========================================
-// 櫻花飄落特效產生器
-// =========================================
-function createSakuraPetals() {
-    const container = document.getElementById('sakura-container');
-    if (!container) return;
-
-    for (let i = 0; i < 35; i++) {
-        const petal = document.createElement('div');
-        petal.classList.add('petal');
-
-        const size = Math.random() * 8 + 8; 
-        const startLeft = Math.random() * 100; 
-        const fallDuration = Math.random() * 5 + 6; 
-        const swayDuration = Math.random() * 2 + 2; 
-        const fallDelay = -(Math.random() * fallDuration); 
-        const swayDelay = -(Math.random() * swayDuration); 
-
-        petal.style.width = `${size}px`;
-        petal.style.height = `${size}px`;
-        petal.style.left = `${startLeft}vw`;
-        petal.style.animationDuration = `${fallDuration}s, ${swayDuration}s`;
-        petal.style.animationDelay = `${fallDelay}s, ${swayDelay}s`;
-
-        container.appendChild(petal);
-    }
 }
