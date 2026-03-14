@@ -4,9 +4,11 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    font-family: "Microsoft JhengHei", sans-serif;
     overflow: hidden; /* 防止視窗出現滾動條 */
-    background: linear-gradient(135deg, #87CEEB 0%, #a1c4fd 40%, #e0c3fc 100%);
+    
+    /*font-family: "Microsoft JhengHei", sans-serif;*/
+    /* 粉嫩漸層背景 (與商店相同) */
+    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
 }
 
 .leaderboard-box {

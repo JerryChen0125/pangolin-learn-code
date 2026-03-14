@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>選擇關卡 - 櫻花養成計畫</title>
     <link rel="stylesheet" href="./styles/levels.css">
+    <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
     <div class="sky-background" id="sky">
@@ -21,19 +22,19 @@
 
     <!-- 左側櫻花選單 -->
     <nav class="side-menu">
-        <button class="menu-item">
+        <button class="menu-item" onclick="window.location.href='shop.html'">
             <div class="petal-icon"></div>
             <span>商店</span>
         </button>
-        <button class="menu-item">
+        <button class="menu-item" onclick="window.location.href='leaderboard.html'">
             <div class="petal-icon"></div>
             <span>排行榜</span>
         </button>
-        <button class="menu-item">
+        <button class="menu-item" onclick="window.location.href='intro.html'">
             <div class="petal-icon"></div>
             <span>功能介紹</span>
         </button>
-        <button class="menu-item">
+        <button class="menu-item" onclick="window.location.href='profile.html'">
             <div class="petal-icon"></div>
             <span>個人資料</span>
         </button>
@@ -48,16 +49,29 @@
         <div class="modal-box">
             <button class="close-btn" id="close-modal-btn">✖</button>
             <h2 class="modal-title">櫻花樹苗成長進度</h2>
-            <div class="progress-bg">
-                <div class="progress-fill" id="progress-fill"></div>
+            
+            <div class="progress-wrapper">
+                <div class="progress-bg">
+                    <div class="progress-fill" id="progress-fill"></div>
+                    <div class="milestone-marker" style="left: 16.66%;"></div>
+                    <div class="milestone-marker" style="left: 50%;"></div>
+                </div>
+                
+                <div class="progress-labels">
+                    <span class="label" style="left: 0%;">0</span>
+                    <span class="label" style="left: 16.66%;">10</span>
+                    <span class="label" style="left: 50%;">30</span>
+                    <span class="label" style="left: 100%;">60</span>
+                </div>
             </div>
-            <div class="progress-text" id="progress-text">30 / 100</div>
+
+            <div class="progress-text" id="progress-text">30 / 60</div>
             <button class="fertilize-btn" id="fertilize-btn">💧 灌肥料 (庫存: 5)</button>
         </div>
     </div>
 
     <!-- 安全提高位置且字體縮小的標題 -->
-    <h1 class="title">Welcome to the world of C language</h1>
+    <h1 class="title">標題要想</h1>
 
     <div class="scene">
         
@@ -92,7 +106,7 @@
 
             <div class="level-zone">
                 <div class="signpost">
-                    <div class="board">關卡</div>
+                    <div class="board">關卡ᕕ( ᐛ )ᕗ</div>
                     <div class="pole"></div>
                 </div>
                 

@@ -1,0 +1,33 @@
+/* 1. 引入  Huninn */
+@import url('https://fonts.googleapis.com/css2?family=Huninn:wght@400;700&display=swap');
+
+/* 2. 定義字體家族 */
+:root {
+  --font-body: "Huninn", system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+  --font-code: Monaco, Consolas, "Courier New", monospace;
+}
+
+/* 3. 全域套用 */
+body {
+  font-family: var(--font-body);
+  font-weight: 400;           /* 一般文字用 400 */
+}
+
+/* 標題可以加粗一點，視覺更有層次 */
+h1, h2, h3, .title, .h1, .h2, .h3 {
+  font-weight: 700;
+}
+
+/* 程式碼、輸入框、pre、code 強制用等寬 */
+code, pre, .ace_editor, textarea, input[type="text"], input[type="password"],
+kbd, samp, var, tt {
+  font-family: var(--font-code);
+  font-size: 1rem;              /* 程式碼區塊不要太小 */
+  line-height: 1.5;
+  letter-spacing: 0;            /* 等寬字不要加 letter-spacing */
+}
+
+/*  game.css 看起來有 */
+.ace_editor, .ace_gutter {
+  font-family: var(--font-code) !important;
+}

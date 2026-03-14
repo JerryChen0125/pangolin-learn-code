@@ -8,7 +8,7 @@
   background: #fdfaf7;          /* 極淺米粉 */
   min-height: 100vh;
   margin: 0;
-  font-family: system-ui, -apple-system, sans-serif;
+  /*font-family: system-ui, -apple-system, sans-serif; */
   display: flex;
   align-items: center;
   justify-content: center;
