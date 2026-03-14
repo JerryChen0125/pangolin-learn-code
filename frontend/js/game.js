@@ -164,7 +164,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         openDialog();
         updateDialog(
-            "我看你盯著螢幕好一段時間了，是不是遇到困難了呢？<br>需要我幫你看一下目前的程式碼嗎？汪！🐶",
+            "我看你盯著螢幕好一段時間了，是不是遇到困難了呢？<br>需要我幫你看一下目前的程式碼嗎？",
             [
                 { text: "好，我需要幫助！", type: "yes", onClick: () => startAIAnalysisWithProgress() },
                 { text: "沒事，我還在思考中", type: "no", onClick: () => closeDialog() }
@@ -174,7 +174,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function resetIdleTimer() {
         clearTimeout(idleTimeout);
-        if (!isLevelPassed) idleTimeout = setTimeout(triggerIdleGuidance, 60000); 
+        if (!isLevelPassed) idleTimeout = setTimeout(triggerIdleGuidance, 600000); 
     }
     resetIdleTimer();
 
@@ -213,12 +213,12 @@ document.addEventListener("DOMContentLoaded", () => {
     function triggerGuidance() {
         openDialog();
         if (currentRawError && currentRawError.trim() !== "") {
-            updateDialog("我看你的程式碼好像噴錯了喔！<br>別灰心，需要我一步步引導你找出問題嗎？汪！🐶", [
+            updateDialog("我看你的程式碼好像噴錯了喔！<br>別灰心，需要我一步步引導你找出問題嗎？", [
                 { text: "好啊，拜託你了！", type: "yes", onClick: () => startAIAnalysisWithProgress() },
                 { text: "先不用，我想自己抓蟲", type: "no", onClick: () => closeDialog() }
             ]);
         } else {
-            updateDialog("怎麼啦？是不是覺得毫無頭緒呢？<br>你可以先試著寫寫看，如果有紅字報錯，我就可以幫你分析原因喔！汪！🐶", [
+            updateDialog("怎麼啦？是不是覺得毫無頭緒呢？<br>你可以先試著寫寫看，如果有紅字報錯，我就可以幫你分析原因喔！", [
                 { text: "好，我先寫寫看！", type: "yes", onClick: () => closeDialog() },
                 { text: "我想問你一些觀念", type: "no", onClick: () => { closeDialog(); document.querySelector('[data-target="tab-ai"]')?.click(); } }
             ]);
@@ -482,7 +482,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const closeBtn = document.getElementById('close-dialog-btn');
         if (closeBtn) closeBtn.style.display = 'none';
 
-        updateDialog("🎉 太神啦！恭喜你成功通過這關！🎉<br>你的程式碼邏輯非常完美，汪！🐶<br>準備好前往下一關了嗎？", [
+        updateDialog("🎉 太神啦！恭喜你成功通過這關！🎉<br>你的程式碼邏輯非常完美，<br>準備好前往下一關了嗎？", [
             { text: "回到關卡選擇", type: "yes", onClick: () => {
                 editor.setValue("#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}", 1);
                 localStorage.removeItem(codeKey);
