@@ -488,3 +488,75 @@ input:checked + .slider:before {
 .slider.round:before {
     border-radius: 50%;
 }
+
+/* =========================================
+   🌟 主題切換選單樣式 (立體圓潤感)
+   ========================================= */
+#theme-selector {
+    appearance: none; /* 移除瀏覽器預設的醜醜下拉箭頭 */
+    background-color: var(--tab-btn-bg);
+    border: 2px solid var(--btn-border);
+    color: var(--text-main);
+    border-radius: 15px;
+    padding: 10px 35px 10px 15px;
+    font-size: 15px;
+    font-weight: bold;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: 0 4px 0 var(--btn-shadow);
+    transition: all 0.1s;
+    outline: none;
+    /* 自訂一個可愛的下拉箭頭圖示 */
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b6d51' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 14px;
+}
+
+#theme-selector:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 transparent;
+}
+
+/* 針對深色主題的箭頭顏色適配 */
+body.theme-dark #theme-selector {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e5e7eb' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+/* =========================================
+   🚀 執行判題按鈕樣式 (立體遊戲感)
+   ========================================= */
+.play-btn {
+    background: #a8ff78;
+    color: #1b5e20;
+    border: 2px solid #4CAF50;
+    box-shadow: 0 4px 0 #388E3C;
+    padding: 10px 22px;
+    font-size: 16px;
+    font-weight: 900;
+    font-family: inherit;
+    border-radius: 25px;
+    cursor: pointer;
+    transition: all 0.1s;
+    outline: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.play-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 transparent;
+}
+
+.play-btn:hover {
+    background: #b9ff91; /* 滑鼠移過去稍微提亮 */
+}
+
+/* 在極簡黑主題下，讓執行按鈕也融入整體風格 */
+body.theme-dark .play-btn {
+    background: #4ade80;
+    color: #064e3b;
+    border-color: #16a34a;
+    box-shadow: 0 4px 0 #15803d;
+}
