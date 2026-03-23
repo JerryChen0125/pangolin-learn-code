@@ -515,6 +515,10 @@ conf = ConnectionConfig(
     MAIL_SSL_TLS=False,
     TEMPLATE_FOLDER=None,
 )
+class RegisterRequest(BaseModel):
+    username: str
+    email: EmailStr
+    password: str
 
 class EmailRequest(BaseModel):
     email: EmailStr
@@ -572,6 +576,46 @@ async def reset_password_with_code(request: VerifyCodeRequest):
     print(f"密碼重設成功！email: {email}, 新密碼: {request.new_password}")
     del verification_codes[email]
     return {"message": "密碼已成功重設，請重新登入"}
+
+@app.post("/api/register")
+async def register_user(request: RegisterRequest):
+    db_url = os.getenv("DATABASE_URL")
+    if not db_url:
+        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    try:
+        conn = await asyncpg.connect(db_url)
+
+        # 1. 檢查帳號或信箱是否已經存在
+        existing_user = await conn.fetchrow(
+            "SELECT username, email FROM users WHERE username = $1 OR email = $2;",
+            request.username, request.email
+        )
+
+        if existing_user:
+            await conn.close()
+            if existing_user["username"] == request.username:
+                raise HTTPException(status_code=400, detail="此帳號已被使用")
+            else:
+                raise HTTPException(status_code=400, detail="此信箱已註冊過")
+
+        # 2. 將新帳號寫入資料庫
+        await conn.execute(
+            """
+            INSERT INTO users (username, email, password, usertype)
+            VALUES ($1, $2, $3, 'user');
+            """,
+            request.username, request.email, request.password
+        )
+        
+        await conn.close()
+        return {"success": True, "message": "註冊成功！"}
+
+    except HTTPException:
+        raise  # 拋出已自定義的 HTTP 錯誤
+    except Exception as e:
+        print(f"註冊發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
 
 # ==========================================
 # --- 新增：取得個人資訊 (Profile) ---
