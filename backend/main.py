@@ -10,7 +10,8 @@ from dotenv import load_dotenv
 from typing import List, Optional, Dict
 import re
 from openai import AsyncOpenAI
-from fastapi import FastAPI, BackgroundTasks, HTTPException, Depends
+from fastapi import FastAPI, BackgroundTasks, HTTPException, Depends, Request, Cookie
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, EmailStr
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 import random
@@ -21,6 +22,9 @@ import asyncio
 # 引入自訂模組
 from judge import run_custom_code, run_c_code_with_testcases, lint_c_code
 from rag import init_knowledge_base, retrieve_knowledge_vector
+
+# 🌟 新增：全域變數紀錄當前登入者 (解決前端跨域無法傳遞 Cookie 且不能改寫其他 JS 的限制)
+CURRENT_LOGGED_IN_USER = 1
 
 # 🌟 新增：專門用來脫掉 AI 外套 (Markdown) 的清洗機
 def clean_json_string(raw_str: str) -> str:
@@ -327,10 +331,11 @@ async def generate_scaffold(req: ScaffoldRequest):
 # 5. 遊戲進度與資料庫路由
 # ==========================================
 @app.get("/api/levels")
-async def get_all_levels():
+async def get_all_levels(user_id: Optional[str] = Cookie(None)):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
+        uid = int(user_id) if user_id else CURRENT_LOGGED_IN_USER
         cur.execute("""
             INSERT INTO users (user_id, username, password, usertype) 
             VALUES (1, '測試玩家', 'testpass', 'user') 
@@ -341,7 +346,7 @@ async def get_all_levels():
         cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
-        cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = 1 AND status = 'completed'")
+        cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = %s AND status = 'completed'", (uid,))
         user_records = {row['level_id']: row['time_spent'] for row in cur.fetchall()}
 
         max_completed = max(user_records.keys()) if user_records else 0
@@ -387,27 +392,28 @@ async def get_level(level_id: int):
         conn.close()
 
 @app.post("/api/judge/{level_id}")
-async def judge_specific_level(level_id: int, req: JudgeRequest):
+async def judge_specific_level(level_id: int, req: JudgeRequest, user_id: Optional[str] = Cookie(None)):
     conn = get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
+        uid = int(user_id) if user_id else CURRENT_LOGGED_IN_USER
         cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s", (level_id,))
         testcases = cur.fetchall()
         
         results = run_c_code_with_testcases(req.code, testcases)
 
         if results["status"] == "success":
-            cur.execute("SELECT * FROM user_level WHERE user_id = 1 AND level_id = %s", (level_id,))
+            cur.execute("SELECT * FROM user_level WHERE user_id = %s AND level_id = %s", (uid, level_id))
             record = cur.fetchone()
 
             if not record:
-                cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (1, %s, 'completed', %s)", (level_id, req.time_spent))
+                cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (%s, %s, 'completed', %s)", (uid, level_id, req.time_spent))
             else:
                 old_time = record.get('time_spent')
                 if old_time is None or req.time_spent < old_time:
-                    cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = 1 AND level_id = %s", (req.time_spent, level_id))
+                    cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = %s AND level_id = %s", (req.time_spent, uid, level_id))
                 else:
-                    cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = 1 AND level_id = %s", (level_id,))
+                    cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = %s AND level_id = %s", (uid, level_id))
             
             conn.commit()
 
@@ -446,15 +452,16 @@ async def get_shop_items():
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/api/user/petals")
-async def get_user_petals():
+async def get_user_petals(user_id: Optional[str] = Cookie(None)):
     db_url = os.getenv("DATABASE_URL")
     if not db_url:
         raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
 
     try:
+        uid = int(user_id) if user_id else CURRENT_LOGGED_IN_USER
         conn = await asyncpg.connect(db_url)
-        query = "SELECT total_petals, own_petals FROM users WHERE user_id = 1;"
-        row = await conn.fetchrow(query)
+        query = "SELECT total_petals, own_petals FROM users WHERE user_id = $1;"
+        row = await conn.fetchrow(query, uid)
         await conn.close()
 
         if row:
@@ -516,8 +523,15 @@ conf = ConnectionConfig(
     TEMPLATE_FOLDER=None,
 )
 class RegisterRequest(BaseModel):
-    username: str
-    email: EmailStr
+    username: Optional[str] = None
+    account: Optional[str] = None
+    email: Optional[str] = None
+    password: str
+
+class LoginRequest(BaseModel):
+    username: Optional[str] = None
+    email: Optional[str] = None
+    account: Optional[str] = None
     password: str
 
 class EmailRequest(BaseModel):
@@ -578,23 +592,46 @@ async def reset_password_with_code(request: VerifyCodeRequest):
     return {"message": "密碼已成功重設，請重新登入"}
 
 @app.post("/api/register")
-async def register_user(request: RegisterRequest):
+async def register_user(request: Request):
     db_url = os.getenv("DATABASE_URL")
     if not db_url:
         raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
+
+    # 萬用解析：支援 JSON 與 Form Data，確保無論前端怎麼傳，後端都能成功接住並寫入資料庫
+    try:
+        data = await request.json()
+    except:
+        try:
+            form_data = await request.form()
+            data = dict(form_data)
+        except:
+            data = {}
+            
+    print(f"🌟 [後端收到註冊請求] 內容為：{data}")
+
+    actual_username = data.get("username") or data.get("account") or data.get("name")
+    actual_password = data.get("password") or data.get("pwd")
+    raw_email = data.get("email") or data.get("mail")
+    actual_email = raw_email if raw_email and str(raw_email).strip() != "" else None
+
+    if not actual_username or not actual_password:
+        print("❌ [註冊失敗] 前端沒有提供帳號或密碼")
+        raise HTTPException(status_code=400, detail="請提供帳號名稱與密碼")
 
     try:
         conn = await asyncpg.connect(db_url)
 
         # 1. 檢查帳號或信箱是否已經存在
-        existing_user = await conn.fetchrow(
-            "SELECT username, email FROM users WHERE username = $1 OR email = $2;",
-            request.username, request.email
-        )
+        if actual_email:
+            query = "SELECT username, email FROM users WHERE username = $1 OR email = $2;"
+            existing_user = await conn.fetchrow(query, actual_username, actual_email)
+        else:
+            query = "SELECT username FROM users WHERE username = $1;"
+            existing_user = await conn.fetchrow(query, actual_username)
 
         if existing_user:
             await conn.close()
-            if existing_user["username"] == request.username:
+            if existing_user["username"] == actual_username:
                 raise HTTPException(status_code=400, detail="此帳號已被使用")
             else:
                 raise HTTPException(status_code=400, detail="此信箱已註冊過")
@@ -605,11 +642,11 @@ async def register_user(request: RegisterRequest):
             INSERT INTO users (username, email, password, usertype)
             VALUES ($1, $2, $3, 'user');
             """,
-            request.username, request.email, request.password
+            actual_username, actual_email, actual_password
         )
         
         await conn.close()
-        return {"success": True, "message": "註冊成功！"}
+        return {"success": True, "message": "註冊成功！", "redirect": "/login.html"}
 
     except HTTPException:
         raise  # 拋出已自定義的 HTTP 錯誤
@@ -618,20 +655,80 @@ async def register_user(request: RegisterRequest):
         raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
 
 # ==========================================
-# --- 新增：取得個人資訊 (Profile) ---
+# --- 新增：登入功能 ---
 # ==========================================
-@app.get("/api/user/profile")
-async def get_user_profile():
+@app.post("/api/login")
+async def login_user(request: Request):
+    global CURRENT_LOGGED_IN_USER
+
     db_url = os.getenv("DATABASE_URL")
     if not db_url:
         raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
 
+    # 萬用解析：支援 JSON 與 Form Data
+    try:
+        data = await request.json()
+    except:
+        try:
+            form_data = await request.form()
+            data = dict(form_data)
+        except:
+            data = {}
+            
+    print(f"🌟 [後端收到登入請求] 內容為：{data}")
+
+    identifier = data.get("account") or data.get("email") or data.get("username")
+    password = data.get("password") or data.get("pwd")
+
+    if not identifier or not password:
+        print("❌ [登入失敗] 前端沒有提供帳號或密碼")
+        raise HTTPException(status_code=400, detail="請提供帳號或信箱，以及密碼")
+
     try:
         conn = await asyncpg.connect(db_url)
-        # 暫時寫死 user_id = 1 來測試，之後有做登入功能再換成動態抓取
-        query = "SELECT username, created_at, total_petals, fertilizer FROM users WHERE user_id = 1;"
-        row = await conn.fetchrow(query)
+
+        # 根據 username 或 email 到資料庫尋找使用者，並核對密碼
+        query = """
+            SELECT user_id, username, email, usertype 
+            FROM users 
+            WHERE (username = $1 OR email = $1) AND password = $2;
+        """
+        user = await conn.fetchrow(query, identifier, password)
         await conn.close()
+
+        if user:
+            # 🌟 將登入成功的帳號 ID 記錄到全域變數中
+            CURRENT_LOGGED_IN_USER = user["user_id"]
+
+            response = JSONResponse(content={
+                "success": True, 
+                "message": "登入成功！",
+                "redirect": "/levels.html",
+                "user": dict(user)
+            })
+            # 設定 Cookie 記錄這台電腦登入的是誰 (維持 7 天)
+            response.set_cookie(key="user_id", value=str(user["user_id"]), path="/", max_age=7*24*3600)
+            return response
+        else:
+            raise HTTPException(status_code=401, detail="帳號、信箱或密碼錯誤")
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"登入發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
+
+# ==========================================
+# --- 新增：取得個人資訊 (Profile) ---
+# ==========================================
+@app.get("/api/user/profile")
+async def get_user_profile(user_id: Optional[str] = Cookie(None)):
+    conn = get_db_connection()
+    cur = conn.cursor()
+    try:
+        uid = int(user_id) if user_id else CURRENT_LOGGED_IN_USER
+        cur.execute("SELECT username, created_at, total_petals, fertilizer FROM users WHERE user_id = %s;", (uid,))
+        row = cur.fetchone()
 
         if row:
             # 將 TIMESTAMPTZ 格式化為 YYYY-MM-DD
@@ -645,34 +742,34 @@ async def get_user_profile():
         else:
             raise HTTPException(status_code=404, detail="找不到使用者資料")
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"取得個人資訊發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
     
 
 # --- 新增：使用肥料 (更新樹的進度與肥料庫存) ---
 # ==========================================
 @app.post("/api/user/fertilize")
-async def use_fertilizer():
-    db_url = os.getenv("DATABASE_URL")
-    if not db_url:
-        raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
-
+async def use_fertilizer(user_id: Optional[str] = Cookie(None)):
+    conn = get_db_connection()
+    cur = conn.cursor()
     try:
-        conn = await asyncpg.connect(db_url)
-        # 暫時寫死 user_id = 1 來測試
-        row = await conn.fetchrow("SELECT fertilizer, tree_growing FROM users WHERE user_id = 1;")
+        uid = int(user_id) if user_id else CURRENT_LOGGED_IN_USER
+        cur.execute("SELECT fertilizer, tree_growing FROM users WHERE user_id = %s;", (uid,))
+        row = cur.fetchone()
         
         if not row:
-            await conn.close()
             raise HTTPException(status_code=404, detail="找不到使用者資料")
             
         if row["fertilizer"] <= 0:
-            await conn.close()
             raise HTTPException(status_code=400, detail="肥料不足")
 
         if row["tree_growing"] >= 60:
-            await conn.close()
             raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
 
         # 計算新的值：肥料-1，經驗值+1
@@ -680,14 +777,19 @@ async def use_fertilizer():
         new_tree_growing = row["tree_growing"] + 1
 
         # 更新進資料庫
-        await conn.execute(
-            "UPDATE users SET fertilizer = $1, tree_growing = $2 WHERE user_id = 1;",
-            new_fertilizer, new_tree_growing
+        cur.execute(
+            "UPDATE users SET fertilizer = %s, tree_growing = %s WHERE user_id = %s;",
+            (new_fertilizer, new_tree_growing, uid)
         )
-        await conn.close()
+        conn.commit() # 🌟 強制儲存
         
         return {"success": True, "fertilizer": new_fertilizer, "tree_growing": new_tree_growing}
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"施肥發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()

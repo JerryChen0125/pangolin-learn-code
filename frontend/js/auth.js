@@ -4,25 +4,104 @@ document.addEventListener('DOMContentLoaded', () => {
   const registerForm = document.getElementById('registerForm');
 
   if (loginForm) {
-    loginForm.addEventListener('submit', e => {
+    loginForm.addEventListener('submit', async e => {
       e.preventDefault();
-      // 之後換成 fetch 打後端
-      alert('登入成功！（假的）');
-      location.href = 'main/main.html';
+      
+      // 自動抓取信箱與密碼輸入框
+      const emailInput = document.getElementById('email') || document.querySelector('input[type="email"]') || document.querySelector('input[type="text"]');
+      const passwordInput = document.getElementById('password') || document.querySelector('input[type="password"]');
+
+      if (!emailInput || !passwordInput) {
+          alert("找不到輸入框，請確認 HTML 結構");
+          return;
+      }
+
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+
+      if (!email || !password) {
+          alert("請輸入信箱與密碼！");
+          return;
+      }
+
+      try {
+          // 呼叫你的 backend/main.py 登入 API
+          const response = await fetch('http://localhost:5000/api/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email, password })
+          });
+          
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+              alert('登入成功！');
+              if(data.user) {
+                  sessionStorage.setItem('userData', JSON.stringify(data.user));
+              }
+              // 登入成功後跳轉至關卡選擇頁面
+              location.href = data.redirect || 'levels.html';
+          } else {
+              alert(data.detail || data.message || '信箱或密碼錯誤！');
+          }
+      } catch (err) {
+          console.error('Login error:', err);
+          alert('伺服器連線發生錯誤！\n請確定後端伺服器 (main.py) 有在 5000 port 啟動。');
+      }
     });
   }
 
   if (registerForm) {
-    registerForm.addEventListener('submit', e => {
+    registerForm.addEventListener('submit', async e => {
       e.preventDefault();
-      const pw = document.getElementById('password').value;
-      const pw2 = document.getElementById('passwordConfirm').value;
-      if (pw !== pw2) {
-        alert('兩次密碼不一樣喔～');
-        return;
+      
+      // 自動抓取註冊資料輸入框
+      const usernameInput = document.getElementById('username') || document.querySelector('input[name="username"]') || document.querySelectorAll('input[type="text"]')[0];
+      const emailInput = document.getElementById('email') || document.querySelector('input[type="email"]') || document.querySelectorAll('input[type="text"]')[1] || document.querySelector('input[name="email"]');
+      const passwordInput = document.getElementById('password') || document.querySelectorAll('input[type="password"]')[0];
+      const confirmPasswordInput = document.getElementById('passwordConfirm') || document.getElementById('confirm-password') || document.querySelectorAll('input[type="password"]')[1];
+
+      if (!usernameInput || !emailInput || !passwordInput) {
+          alert("找不到輸入框，請確認 HTML 結構");
+          return;
       }
-      alert('註冊成功！（假的）');
-      location.href = 'login.html';
+
+      const username = usernameInput.value.trim();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value.trim();
+      const confirmPassword = confirmPasswordInput ? confirmPasswordInput.value.trim() : '';
+
+      if (!username || !email || !password) {
+          alert("請完整填寫名稱、信箱與密碼！");
+          return;
+      }
+
+      if (confirmPassword && password !== confirmPassword) {
+          alert('兩次輸入的密碼不一樣喔～');
+          return;
+      }
+
+      try {
+          // 呼叫你的 backend/main.py 註冊 API
+          const response = await fetch('http://localhost:5000/api/register', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ username, email, password })
+          });
+          
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+              alert('註冊成功！請登入。');
+              // 註冊成功後導向登入頁面
+              location.href = data.redirect || 'login.html';
+          } else {
+              alert(data.detail || data.message || '註冊失敗！');
+          }
+      } catch (err) {
+          console.error('Register error:', err);
+          alert('伺服器連線發生錯誤！\n請確定後端伺服器 (main.py) 有在 5000 port 啟動。');
+      }
     });
   }
 });
@@ -88,7 +167,7 @@ if (requestCodeForm) {
     }
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/forgot-password/request', {
+      const response = await fetch('http://localhost:5000/api/forgot-password/request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -142,7 +221,7 @@ if (resetPasswordForm) {
     }
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/forgot-password/reset', {
+      const response = await fetch('http://localhost:5000/api/forgot-password/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
