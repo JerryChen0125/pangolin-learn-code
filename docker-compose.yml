@@ -31,8 +31,6 @@ services:
     volumes:
       # 掛載本地端目錄，這樣改 Python 程式碼時不用一直重 build
       - ./backend:/app
-      # 🌟 讓後端可以讀取到外部的 50 篇教材資料夾
-      - ./knowledge:/app/knowledge
 
   # 3. 前端網頁服務 (Nginx)
   frontend:
