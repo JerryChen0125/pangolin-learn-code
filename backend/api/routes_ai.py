@@ -49,13 +49,8 @@ async def chat_with_ai(req: ChatRequest):
         【嚴格輸出格式限制】
         你必須且「只能」以純 JSON 格式回傳，格式如下：
         {{
-            "reply": "你的回覆內容（字串，可使用 <br> 換行，請用可愛的語氣解答）",
-            "js_simulator_code": "",
-            "loop_info": {{}}
+            "reply": "你的回覆內容（字串，可使用 <br> 換行，請用可愛的語氣解答）"
         }}
-
-        ⚠️ 極度重要警告：
-        除非學生明確在問「迴圈的運作步驟」，否則 `js_simulator_code` 必須保持為空字串 `""`！絕對不可以自動填寫任何範例程式碼，不然網頁會一直跳出動畫干擾學生！
         """
 
         messages = [{"role": "system", "content": system_prompt}]
@@ -77,7 +72,7 @@ async def chat_with_ai(req: ChatRequest):
         
     except Exception as e:
         print(f"AI Error Trace: {e}")
-        return {"reply": "連線大腦時發生了一點小錯誤", "js_simulator_code": ""}
+        return {"reply": "連線大腦時發生了一點小錯誤"}
     finally:
         cur.close()
         conn.close()
@@ -131,8 +126,6 @@ async def generate_scaffold(req: ScaffoldRequest):
 請「必須」且「只能」以純 JSON 格式回傳，絕對不要加上任何 Markdown 標記。格式必須如下：
 {{
     "question": "（結合教材觀念，點出程式碼哪裡怪怪的，若偏題請溫柔提醒，語氣活潑）",
-    "js_simulator_code": "",
-    "loop_info": {{ "condition": "i < 3", "body": "sum = sum + i" }},
     "choices": [
         {{ "text": "A. ...", "is_correct": false, "feedback": "..." }},
         {{ "text": "B. ...", "is_correct": true, "feedback": "..." }}
@@ -152,9 +145,6 @@ async def generate_scaffold(req: ScaffoldRequest):
         raw_content = response.choices[0].message.content
         cleaned_content = clean_json_string(raw_content)
         ai_response_dict = json.loads(cleaned_content)
-        
-        if "js_simulator_code" not in ai_response_dict:
-            ai_response_dict["js_simulator_code"] = ""
             
         return ai_response_dict
     
@@ -162,7 +152,6 @@ async def generate_scaffold(req: ScaffoldRequest):
         print(f"Scaffold Error: {e}")
         return {
             "question": "哎呀，我的大腦剛才稍微當機了一下 😵‍💫<br>你要不要檢查一下每一行的結尾？",
-            "js_simulator_code": "",
             "choices": [
                 { "text": "A. 我去檢查看看有沒有漏掉分號 (;)", "is_correct": True, "feedback": "沒錯！" },
                 { "text": "B. 我覺得程式碼很完美", "is_correct": False, "feedback": "再仔細看一下嘛！" }

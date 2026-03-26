@@ -404,9 +404,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }).then(res => res.json()).then(data => {
             const l = document.getElementById(loadId); if (l) l.remove();
             if (data.reply) appendMsg(data.reply, 'ai');
-            if (data.js_simulator_code && data.js_simulator_code.trim() !== "") {
-                if (typeof window.renderLoopVisualizer === "function") window.renderLoopVisualizer(data);
-            }
         }).catch(() => {
             const l = document.getElementById(loadId); if (l) l.remove();
             appendMsg("⚠️ 無法連線到大腦", 'ai', null, false);
