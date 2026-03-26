@@ -121,9 +121,6 @@ async def generate_scaffold(req: ScaffoldRequest):
 2. 採用「蘇格拉底教學法」，絕對不要直接寫出完整的正確程式碼。
 3. 說明要極度白話，適合零基礎初學者。
 
-【全新任務：動態迴圈追蹤】
-如果你發現學生的程式碼中有「迴圈」或是「變數邏輯計算錯誤」，請將學生的 C 語言迴圈翻譯成一段 JavaScript 程式碼字串，讓前端畫出變數變化給學生看！
-
 【學生程式碼】
 {safe_code}
 
@@ -141,7 +138,7 @@ async def generate_scaffold(req: ScaffoldRequest):
         {{ "text": "B. ...", "is_correct": true, "feedback": "..." }}
     ]
 }}
-⚠️ 注意：除非這題真的是迴圈題或是學生需要看動畫，否則 `js_simulator_code` 必須保持空字串 `""`。
+
 """
 
     try:

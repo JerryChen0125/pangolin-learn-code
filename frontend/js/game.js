@@ -139,21 +139,6 @@ document.addEventListener("DOMContentLoaded", () => {
                         <pre style="background: var(--pre-bg); color: var(--pre-text); padding: 10px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; border: 1px solid var(--border-light);">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n-------------------\n\n')}</pre>
                     `;
                 }
-
-                // 🌟 新增：判斷是否為迴圈關卡，並動態顯示/隱藏「動態教學」按鈕
-                const textToCheck = (data.level.title + data.level.description).toLowerCase();
-                const isLoopLevel = textToCheck.includes("迴圈") || textToCheck.includes("for") || textToCheck.includes("while");
-                
-                // 假設你的動態教學頁籤是透過 data-target="tab-visualizer" 來切換的
-                // (如果你的 HTML 不是寫這樣，請把這行改成 document.getElementById('你的按鈕ID'))
-                const visualizerTabBtn = document.querySelector('[data-target="tab-visualizer"]');
-                if (visualizerTabBtn) {
-                    if (isLoopLevel) {
-                        visualizerTabBtn.style.display = "inline-block"; // 顯示
-                    } else {
-                        visualizerTabBtn.style.display = "none"; // 隱藏
-                    }
-                }
             }
         })
         .catch(err => {
@@ -317,19 +302,6 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }));
 
-        if (data.js_simulator_code && data.js_simulator_code.trim() !== "") {
-            formattedChoices.unshift({
-                text: "▶️ 我想用「動態教學」看程式怎麼跑",
-                type: "yes",
-                onClick: () => {
-                    closeDialog();
-                    document.querySelector('[data-target="tab-ai"]')?.click();
-                    appendMsg("我選擇了：我想看動態教學", 'user');
-                    appendMsg("為你啟動迴圈運轉機！請看畫面中央：", 'ai');
-                    if (typeof window.renderLoopVisualizer === "function") window.renderLoopVisualizer(data);
-                }
-            });
-        }
         updateDialog(data.question, formattedChoices);
     }
 
