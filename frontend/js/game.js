@@ -1,4 +1,57 @@
 document.addEventListener("DOMContentLoaded", () => {
+    let userId = "1";
+    try {
+        const userData = JSON.parse(sessionStorage.getItem('userData'));
+        if (userData && userData.user_id) userId = userData.user_id.toString();
+    } catch(e) {}
+
+    const ws = new WebSocket(`ws://localhost:5000/ws/${userId}`);
+    ws.onopen = () => console.log("🔗 WebSocket 已連線，隨時接收穿山甲大腦推播！");
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "scaffold_result") {
+            console.log("📥 收到 AI 深度思考結果！");
+            finishAIAnalysis(data.payload);
+        } else if (data.type === "proactive_help") {
+            // 🌟 啟動 Jarvis 協議！強制介入教學！
+            console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.payload);
+            triggerProactiveHelp(data.payload);
+        }
+    };
+    // ==========================================
+    // 🌟 Jarvis 主動介入機制：強制彈出對話框
+    // ==========================================
+    function triggerProactiveHelp(aiData) {
+        const galOverlay = document.getElementById('galgame-overlay');
+        
+        // 1. 強制打開對話框 (打斷學生目前的動作)
+        if (galOverlay && !galOverlay.classList.contains('active')) {
+            galOverlay.classList.add('active');
+        }
+
+        // 2. 組合主動關懷的前言文字
+        const proactivePrefix = "<strong style='color:#e07a9a;'>【穿山甲的緊急關心 🚨】</strong><br>我看你連續好幾次都卡在類似的地方，先停下手邊的動作深呼吸！<br>我們暫停一下，來看看這個小觀念好嗎？<br><br>";
+        
+        // 確保防呆：如果 AI 沒有回傳標準格式，給予預設值
+        const finalQuestion = proactivePrefix + (aiData.question || aiData.message || "跟我一起複習一下吧！");
+        
+        const modifiedData = {
+            ...aiData,
+            question: finalQuestion
+        };
+
+        // 3. 借用原本的渲染函數，把客製化的題目顯示出來
+        if (typeof renderScaffoldChoices === 'function') {
+            renderScaffoldChoices(modifiedData);
+        } else {
+            // 備用方案：如果找不到函數，用純文字顯示
+            const dialogText = document.getElementById('dialog-text');
+            const dialogChoices = document.getElementById('dialog-choices');
+            if(dialogText) dialogText.innerHTML = finalQuestion;
+            if(dialogChoices) dialogChoices.innerHTML = `<button class="choice-btn" onclick="document.getElementById('galgame-overlay').classList.remove('active')">好的，謝謝你！</button>`;
+        }
+    }
+
     const urlParams = new URLSearchParams(window.location.search);
     const currentLevelId = urlParams.get('level') || 1;
     
@@ -123,44 +176,51 @@ document.addEventListener("DOMContentLoaded", () => {
     // 3. 載入題目資訊 (如果這步失敗，代表後端沒開)
     // ==========================================
     fetch(`http://localhost:5000/api/levels/${currentLevelId}`)
-        .then(res => res.json())
-        .then(data => {
-            if (data.level) {
-                const titleEl = document.querySelector('.level-title');
-                if (titleEl) titleEl.textContent = `第 ${data.level.level_id} 關 - ${data.level.title}`;
-                
-                const descArea = document.getElementById('level-description');
-                if (descArea) {
-                    descArea.innerHTML = `
-                        <h3 style="color: #3b82f6; margin-bottom: 10px;">${data.level.title}</h3>
-                        <p style="line-height: 1.6;">${data.level.description}</p>
-                        <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-light);">
-                        <h4 style="margin-bottom: 10px;">📋 範例輸入/輸出：</h4>
-                        <pre style="background: var(--pre-bg); color: var(--pre-text); padding: 10px; border-radius: 5px; font-family: monospace; white-space: pre-wrap; border: 1px solid var(--border-light);">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n-------------------\n\n')}</pre>
-                    `;
-                }
-
-                // 🌟 新增：判斷是否為迴圈關卡，並動態顯示/隱藏「動態教學」按鈕
-                const textToCheck = (data.level.title + data.level.description).toLowerCase();
-                const isLoopLevel = textToCheck.includes("迴圈") || textToCheck.includes("for") || textToCheck.includes("while");
-                
-                // 假設你的動態教學頁籤是透過 data-target="tab-visualizer" 來切換的
-                // (如果你的 HTML 不是寫這樣，請把這行改成 document.getElementById('你的按鈕ID'))
-                const visualizerTabBtn = document.querySelector('[data-target="tab-visualizer"]');
-                if (visualizerTabBtn) {
-                    if (isLoopLevel) {
-                        visualizerTabBtn.style.display = "inline-block"; // 顯示
-                    } else {
-                        visualizerTabBtn.style.display = "none"; // 隱藏
-                    }
-                }
-            }
-        })
-        .catch(err => {
-            console.error("載入題目失敗:", err);
+    .then(res => res.json())
+    .then(data => {
+        // 🌟 關鍵修正：檢查 data 是否存在且直接包含 level_id (因為你的後端回傳是扁平的)
+        if (data && data.level_id) {
+            // 1. 更新標題 (直接用 data.xxx，不要用 data.level.xxx)
+            const titleEl = document.querySelector('.level-title');
+            if (titleEl) titleEl.textContent = `第 ${data.level_id} 關 - ${data.title}`;
+            
+            // 2. 更新題目描述
             const descArea = document.getElementById('level-description');
-            if (descArea) descArea.innerHTML = "<p style='color:red;'>⚠️ 無法連線到伺服器載入題目，請確認後端是否正在運行。</p>";
-        });
+            if (descArea) {
+                descArea.innerHTML = `
+                    <h3 style="color: #3b82f6; margin-bottom: 10px;">${data.title}</h3>
+                    <p style="line-height: 1.6;">${data.description}</p>
+                `;
+            }
+
+            // 3. 更新分離後的「輸入/輸出說明」
+            const inputDescArea = document.getElementById('input-desc-text');
+            if (inputDescArea) inputDescArea.innerHTML = data.input_description || "本題無特定輸入要求。";
+
+            const outputDescArea = document.getElementById('output-desc-text');
+            if (outputDescArea) outputDescArea.innerHTML = data.output_description || "請參考題目描述。";
+
+            // 4. 更新範例區塊 (安全檢查：如果 data.examples 不存在，就顯示簡化版)
+            let exampleHtml = "";
+            if (data.examples && Array.isArray(data.examples) && data.examples.length > 0) {
+                exampleHtml = `
+                    <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-light);">
+                    <h4 style="margin-bottom: 10px;">📋 範例輸入/輸出：</h4>
+                    <pre style="background: var(--pre-bg); color: var(--pre-text); padding: 15px; border-radius: 8px; font-family: monospace; white-space: pre-wrap;">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n---\n\n')}</pre>
+                `;
+            }
+            if (descArea) descArea.innerHTML += exampleHtml;
+
+            // 5. 迴圈關卡判斷
+            const textToCheck = (data.title + data.description).toLowerCase();
+            const isLoopLevel = textToCheck.includes("迴圈") || textToCheck.includes("for") || textToCheck.includes("while");
+            const visualizerTabBtn = document.querySelector('[data-target="tab-visualizer"]');
+            if (visualizerTabBtn) visualizerTabBtn.style.display = isLoopLevel ? "inline-block" : "none";
+        }
+    })
+    .catch(err => {
+        console.error("載入失敗:", err);
+    });
 
     // ==========================================
     // 4. Lottie 動畫與閒置偵測
@@ -240,6 +300,8 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    let progressInterval;
+
     function startAIAnalysisWithProgress() {
         dialogText.innerHTML = `
             穿山甲大腦正在努力為你分析原因... 🧠<br>
@@ -254,15 +316,17 @@ document.addEventListener("DOMContentLoaded", () => {
         const progressFill = document.getElementById('ai-progress-fill');
         const progressText = document.getElementById('ai-progress-text');
 
-        const progressInterval = setInterval(() => {
+        clearInterval(progressInterval);
+        progressInterval = setInterval(() => {
             if (progress < 95) {
                 progress += Math.floor(Math.random() * 4) + 1; 
                 if (progress > 95) progress = 95; 
                 if (progressFill) progressFill.style.width = `${progress}%`;
-                if (progressText) progressText.innerText = `努力思考中... ${progress}%`;
+                if (progressText) progressText.innerText = `反思與測試中... ${progress}%`;
             }
         }, 500);
 
+        // 🌟 發送請求，但不用等它慢慢算完！
         fetch('http://localhost:5000/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -270,11 +334,11 @@ document.addEventListener("DOMContentLoaded", () => {
         })
         .then(res => res.json())
         .then(data => {
-            clearInterval(progressInterval);
-            if (galOverlay.classList.contains('active')) {
-                if (progressFill) progressFill.style.width = '100%';
-                if (progressText) progressText.innerText = '分析完成！ 100%';
-                setTimeout(() => renderScaffoldChoices(data), 600); 
+            if (data.status === "processing") {
+                console.log("✅ 任務已交給背景大腦，前端釋放資源，等待 WebSocket 回傳！");
+            } else if (data.choices) {
+                // 如果後端因為某種原因直接回傳了完整資料 (例如保底機制)，就直接執行
+                finishAIAnalysis(data);
             }
         }).catch(() => {
             clearInterval(progressInterval);
@@ -282,6 +346,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 updateDialog("糟糕！連線到 AI 大腦失敗了... 📡", [{ text: "關閉", type: "no", onClick: () => closeDialog() }]);
             }
         });
+    }
+
+    // 🌟 新增：讓 WebSocket 呼叫的完成處理函數
+    function finishAIAnalysis(data) {
+        clearInterval(progressInterval);
+        const progressFill = document.getElementById('ai-progress-fill');
+        const progressText = document.getElementById('ai-progress-text');
+
+        if (galOverlay.classList.contains('active')) {
+            if (progressFill) progressFill.style.width = '100%';
+            if (progressText) progressText.innerText = '分析完成！ 100%';
+            // 延遲一點點讓學生看到 100% 的動畫，然後顯示題目
+            setTimeout(() => renderScaffoldChoices(data), 600); 
+        }
     }
 
     function renderScaffoldChoices(data) {

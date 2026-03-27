@@ -1,10 +1,14 @@
 # backend/main.py
+import asyncio
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 # 引入 RAG 初始化
 from rag import init_knowledge_base
+# 🌟 引入主動式助教服務與 WebSocket 路由
+from api.proactive_tutor import proactive_monitoring_task
+from api import websockets
 
 # 🌟 引入我們拆分的所有 API 路由
 from api import routes_tools
@@ -21,6 +25,8 @@ app = FastAPI(title="Pangolin Learn Code API")
 @app.on_event("startup")
 async def startup_event():
     await init_knowledge_base()
+    # 🌟 在伺服器啟動時，也一併啟動背景監控任務
+    asyncio.create_task(proactive_monitoring_task())
 
 app.add_middleware(
     CORSMiddleware,
@@ -36,5 +42,4 @@ app.include_router(routes_ai.router)
 app.include_router(routes_levels.router)
 app.include_router(routes_shop.router)
 app.include_router(routes_user.router)
-
-# 到這裡就結束了！是不是超級乾淨！🎉
+app.include_router(websockets.router) # 👈 掛載 WebSocket 路由

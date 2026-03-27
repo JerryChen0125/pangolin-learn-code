@@ -15,7 +15,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db_init:/docker-entrypoint-initdb.d
 
-  # 2. Python 後端服務 (包含小狗 AI 助教)
+  # 2. Python 後端服務 (包含穿山甲 AI 助教)
   backend:
     build:
       context: ./backend

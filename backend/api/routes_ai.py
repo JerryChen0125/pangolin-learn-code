@@ -1,6 +1,8 @@
+# backend/api/routes_ai.py
 import os
 import json
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks, Cookie
+from typing import Optional
 from psycopg2.extras import RealDictCursor
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
@@ -10,10 +12,18 @@ from models.schemas import ChatRequest, ScaffoldRequest, AIDetectRequest
 from utils.helpers import clean_json_string
 from rag import retrieve_knowledge_vector
 
+# 🌟 引入你的 WebSocket 管理員與 AI 反思大腦
+from api.websockets import manager
+from agents.reflexion_loop import reflexion_generate
+from agents.prompts import SCAFFOLD_SYSTEM_PROMPT, SCAFFOLD_USER_MESSAGE
+
 load_dotenv()
 router = APIRouter()
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
+# ==========================================
+# 1. AI 聊天室 (保留你原本的邏輯)
+# ==========================================
 @router.post("/api/chat")
 async def chat_with_ai(req: ChatRequest):
     conn = db.get_db_connection()
@@ -82,96 +92,81 @@ async def chat_with_ai(req: ChatRequest):
         cur.close()
         conn.close()
 
-@router.post("/api/scaffold")
-async def generate_scaffold(req: ScaffoldRequest):
+# ==========================================
+# 2. 背景執行的 AI 反思任務 (The Background Worker)
+# ==========================================
+async def background_reflexion_task(user_id: str, level_id: int, safe_code: str, safe_error: str):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        cur.execute("SELECT title, description FROM level WHERE level_id = %s", (req.level_id,))
+        cur.execute("SELECT title, description FROM level WHERE level_id = %s", (level_id,))
         level_info = cur.fetchone()
-    except Exception as e:
-        print(f"DB Error in scaffold: {e}")
-        level_info = None
-    finally:
-        cur.close()
-        conn.close()
+        
+        level_title = level_info['title'] if level_info else '未知題目'
+        level_desc = level_info['description'] if level_info else '未知題目描述'
+        
+        search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
+        retrieved_docs = await retrieve_knowledge_vector(search_query)
+        safe_docs = retrieved_docs[:2000]
 
-    level_title = level_info['title'] if level_info else '未知題目'
-    level_desc = level_info['description'] if level_info else '未知題目描述'
-
-    safe_code = req.code[:1500] + "\n...(程式碼過長已截斷)" if len(req.code) > 1500 else req.code
-    safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
-
-    search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
-    
-    retrieved_docs = await retrieve_knowledge_vector(search_query)
-    safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
-
-    prompt = f"""你是一個專業且充滿耐心的 C 語言程式教學助教（一隻名叫快樂穿山甲的吉祥物）。
-學生正在挑戰關卡：【{level_title}】
-本關題目要求：{level_desc}
-
-請根據「題目要求」、「學生的程式碼」與「報錯」，產生一道「單選題（包含兩個選項）」，透過「給予提示」來引導他們思考。
-
-【教材知識庫參考】
-{safe_docs}
-
-【教學方針與超級重點】
-1. 🚨偏題檢查 (非常重要)：請務必先比對「學生程式碼」與「題目要求」。如果學生的邏輯跟題目目標不符，請優先在 question 中提醒他題目的真正目標！
-2. 採用「蘇格拉底教學法」，絕對不要直接寫出完整的正確程式碼。
-3. 說明要極度白話，適合零基礎初學者。
-
-【全新任務：動態迴圈追蹤】
-如果你發現學生的程式碼中有「迴圈」或是「變數邏輯計算錯誤」，請將學生的 C 語言迴圈翻譯成一段 JavaScript 程式碼字串，讓前端畫出變數變化給學生看！
-
-【學生程式碼】
-{safe_code}
-
-【報錯訊息】
-{safe_error}
-
-【嚴格輸出限制】
-請「必須」且「只能」以純 JSON 格式回傳，絕對不要加上任何 Markdown 標記。格式必須如下：
-{{
-    "question": "（結合教材觀念，點出程式碼哪裡怪怪的，若偏題請溫柔提醒，語氣活潑）",
-    "js_simulator_code": "",
-    "loop_info": {{ "condition": "i < 3", "body": "sum = sum + i" }},
-    "choices": [
-        {{ "text": "A. ...", "is_correct": false, "feedback": "..." }},
-        {{ "text": "B. ...", "is_correct": true, "feedback": "..." }}
-    ]
-}}
-⚠️ 注意：除非這題真的是迴圈題或是學生需要看動畫，否則 `js_simulator_code` 必須保持空字串 `""`。
-"""
-
-    try:
-        response = await client.chat.completions.create(
-            model="gpt-3.5-turbo", 
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0.3,
-            response_format={ "type": "json_object" } 
+        formatted_system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
+            level_title=level_title, level_desc=level_desc, safe_docs=safe_docs
         )
-    
-        raw_content = response.choices[0].message.content
-        cleaned_content = clean_json_string(raw_content)
+        formatted_user_message = SCAFFOLD_USER_MESSAGE.format(
+            safe_code=safe_code, safe_error=safe_error
+        )
+
+        print(f"⚡ [User {user_id}] 背景啟動 Reflexion 內部測試迴圈...")
+        
+        ai_raw_reply = await reflexion_generate(
+            system_prompt=formatted_system_prompt,
+            user_message=formatted_user_message,
+            max_retries=3
+        )
+        
+        cleaned_content = clean_json_string(ai_raw_reply)
         ai_response_dict = json.loads(cleaned_content)
         
         if "js_simulator_code" not in ai_response_dict:
             ai_response_dict["js_simulator_code"] = ""
-            
-        return ai_response_dict
-    
+
+        await manager.send_personal_json(
+            user_id, 
+            {"type": "scaffold_result", "payload": ai_response_dict}
+        )
+        print(f"✅ [User {user_id}] Reflexion 思考完成，已推播至前端！")
+
     except Exception as e:
-        print(f"Scaffold Error: {e}")
-        return {
-            "question": "哎呀，我的大腦剛才稍微當機了一下 😵‍💫<br>你要不要檢查一下每一行的結尾？",
+        print(f"❌ 背景 Reflexion 錯誤: {e}")
+        fallback_data = {
+            "question": "哎呀，大腦在編譯測試的時候稍微當機了一下 😵‍💫<br>你要不要檢查一下有沒有漏掉分號 (;)",
             "js_simulator_code": "",
             "choices": [
-                { "text": "A. 我去檢查看看有沒有漏掉分號 (;)", "is_correct": True, "feedback": "沒錯！" },
-                { "text": "B. 我覺得程式碼很完美", "is_correct": False, "feedback": "再仔細看一下嘛！" }
+                { "text": "A. 我立刻去檢查！", "is_correct": True, "feedback": "沒錯！找蟲也是一種訓練！" },
+                { "text": "B. 放棄思考...", "is_correct": False, "feedback": "再堅持一下嘛！" }
             ]
         }
+        await manager.send_personal_json(user_id, {"type": "scaffold_result", "payload": fallback_data})
+    finally:
+        cur.close()
+        conn.close()
 
+# ==========================================
+# 3. 觸發 AI 反思的 API 路由 (Scaffold)
+# ==========================================
+@router.post("/api/scaffold")
+async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTasks, user_id: Optional[str] = Cookie(None)):
+    uid = str(user_id) if user_id else str(db.CURRENT_LOGGED_IN_USER)
+    safe_code = req.code[:1500]
+    safe_error = req.error_message[:1000]
+
+    background_tasks.add_task(background_reflexion_task, uid, req.level_id, safe_code, safe_error)
+    
+    return {"status": "processing", "message": "大腦正在背景深入思考並測試程式碼中..."}
+
+# ==========================================
+# 4. AI 即時語法偵測 (Linting / 抓蟲)
+# ==========================================
 @router.post("/api/ai-detect")
 async def ai_detect_endpoint(req: AIDetectRequest):
     code = req.code[:8000]

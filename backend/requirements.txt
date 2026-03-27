@@ -11,3 +11,4 @@ fastapi-mail
 jinja2                
 aiosmtplib
 numpy
+websockets
