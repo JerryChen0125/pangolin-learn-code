@@ -680,3 +680,14 @@ body.theme-dark .play-btn {
     width: 100px; /* 稍微加寬 */
     text-align: center;
 }
+
+/* =========================================
+   🌟 程式碼高亮專用樣式 (Ace Editor Marker)
+   ========================================= */
+.vis-highlight-line {
+    position: absolute;
+    background: rgba(255, 235, 59, 0.4); /* 溫和的黃色螢光筆效果 */
+    border-top: 2px solid #fbc02d;
+    border-bottom: 2px solid #fbc02d;
+    z-index: 20;
+}

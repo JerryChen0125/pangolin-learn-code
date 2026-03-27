@@ -481,53 +481,186 @@ document.addEventListener("DOMContentLoaded", () => {
     const openVisBtn = document.getElementById('open-visualizer-btn');
     const closeVisBtn = document.getElementById('close-visualize-btn');
     const visOverlay = document.getElementById('visualize-overlay');
-    // 注意：這裡是容器
     const visCodeEditorContainer = document.getElementById('visualize-code-editor');
+    
+    const btnVisPrev = document.getElementById('btn-vis-prev');
+    const btnVisNext = document.getElementById('btn-vis-next');
+    const visStepIndicator = document.getElementById('vis-step-indicator');
+    const visAnimStage = document.getElementById('visualize-anim-stage');
 
-    // 初始化視覺化視窗內的唯讀 Ace Editor (重要！)
-    let visualizerEditor = null; // 在全域初始化，確保只初始化一次
+    let visualizerEditor = null; 
+    let currentMarkerId = null; 
+    let currentStep = 0; 
+    let dynamicTraceData = []; // 🌟 改為存放動態解析出的資料
 
+    // 初始化唯讀編輯器
     function initVisualizerEditor() {
         if (!visualizerEditor && visCodeEditorContainer) {
             visualizerEditor = ace.edit("visualize-code-editor");
-            visualizerEditor.setTheme("ace/theme/textmate"); // 唯讀時建議使用簡潔的主題
+            visualizerEditor.setTheme("ace/theme/chrome"); 
             visualizerEditor.session.setMode("ace/mode/c_cpp");
-            visualizerEditor.setReadOnly(true); // 設為唯讀
+            visualizerEditor.setReadOnly(true);
             visualizerEditor.setShowPrintMargin(false);
             visualizerEditor.setOptions({
-                fontSize: "16px",
-                showGutter: true, // 顯示行號 (這是關鍵，之後高亮要用)
-                highlightActiveLine: false, // 唯讀時關閉主動高亮
-                showLineNumbers: true,
-                tabSize: 4
+                fontSize: "16px", showGutter: true, highlightActiveLine: false, showLineNumbers: true, tabSize: 4
             });
         }
     }
 
-    // 開啟播放器
+    // 🌟 核心引擎：簡易 C 語言前端解析器 (讀取程式碼，產生變數狀態)
+    function parseCodeToTrace(codeText) {
+        const lines = codeText.split('\n');
+        let trace = [];
+        let currentMemory = {}; // 模擬記憶體中的變數
+
+        // 預設第一步：進入 main
+        trace.push({ line: 1, msg: "程式準備就緒", variables: {} });
+
+        for (let i = 0; i < lines.length; i++) {
+            let lineStr = lines[i].trim();
+            if (!lineStr) continue; // 跳過空行
+
+            // 規則 1: 抓取變數宣告與賦值 (例如: int x = 10; 或 int y=20;)
+            let matchDeclare = lineStr.match(/int\s+([a-zA-Z_]\w*)\s*=\s*(-?\d+);/);
+            if (matchDeclare) {
+                let varName = matchDeclare[1];
+                let varValue = matchDeclare[2];
+                currentMemory[varName] = varValue; // 存入模擬記憶體
+                trace.push({
+                    line: i + 1,
+                    msg: `宣告整數變數 <b>${varName}</b>，並放入數值 <b>${varValue}</b>`,
+                    variables: JSON.parse(JSON.stringify(currentMemory)) // 深度複製當前記憶體狀態
+                });
+                continue;
+            }
+
+            // 規則 2: 抓取變數更新 (例如: x = 50;)
+            let matchAssign = lineStr.match(/([a-zA-Z_]\w*)\s*=\s*(-?\d+);/);
+            if (matchAssign && !lineStr.startsWith('int')) {
+                let varName = matchAssign[1];
+                let varValue = matchAssign[2];
+                if (currentMemory[varName] !== undefined) {
+                    currentMemory[varName] = varValue; // 更新記憶體
+                    trace.push({
+                        line: i + 1,
+                        msg: `將變數 <b>${varName}</b> 的值更新為 <b>${varValue}</b>`,
+                        variables: JSON.parse(JSON.stringify(currentMemory))
+                    });
+                }
+                continue;
+            }
+
+            // 規則 3: 抓取 printf
+            if (lineStr.includes("printf")) {
+                trace.push({
+                    line: i + 1,
+                    msg: "呼叫 printf 將結果印出到終端機",
+                    variables: JSON.parse(JSON.stringify(currentMemory))
+                });
+            }
+        }
+
+        // 確保至少有一步
+        if (trace.length === 0) trace.push({ line: 1, msg: "找不到可解析的變數", variables: {} });
+        return trace;
+    }
+
+    // 🎬 核心播放函數：根據動態資料畫出變數方塊！
+    function renderStep(stepIndex) {
+        if (!visualizerEditor || stepIndex < 0 || stepIndex >= dynamicTraceData.length) return;
+
+        const stepData = dynamicTraceData[stepIndex];
+        const targetRow = stepData.line - 1; 
+
+        // 1. 更新按鈕與文字
+        visStepIndicator.innerText = `Step ${stepIndex + 1}/${dynamicTraceData.length}`;
+        btnVisPrev.disabled = (stepIndex === 0);
+        btnVisPrev.style.opacity = (stepIndex === 0) ? "0.5" : "1";
+        btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
+        btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
+
+        // 2. 更新編輯器高亮
+        const Range = ace.require("ace/range").Range;
+        if (currentMarkerId) visualizerEditor.session.removeMarker(currentMarkerId);
+        currentMarkerId = visualizerEditor.session.addMarker(
+            new Range(targetRow, 0, targetRow, 200), "vis-highlight-line", "fullLine"
+        );
+        visualizerEditor.scrollToLine(targetRow, true, true, function () {});
+
+        // 3. 🌟 動態繪製變數方塊圖形
+        if (visAnimStage) {
+            let varsHtml = "";
+            let varKeys = Object.keys(stepData.variables);
+            
+            if (varKeys.length === 0) {
+                varsHtml = `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空)</p>`;
+            } else {
+                // 將每個變數畫成一個精美的卡片/方塊
+                varKeys.forEach(key => {
+                    varsHtml += `
+                        <div style="
+                            display: flex; flex-direction: column; width: 100px;
+                            border: 3px solid #3b82f6; border-radius: 12px;
+                            background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+                            overflow: hidden; animation: fadeIn 0.3s ease-in-out;
+                        ">
+                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.2rem; text-align: center; padding: 5px;">
+                                ${key}
+                            </div>
+                            <div style="text-align: center; font-size: 1.8rem; font-weight: bold; color: #1e293b; padding: 15px;">
+                                ${stepData.variables[key]}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // 組合到動畫舞台中
+            visAnimStage.innerHTML = `
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%;">
+                    <h3 style="color: var(--text-title); font-size: 1.4rem; margin-bottom: 30px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3;">
+                        ${stepData.msg}
+                    </h3>
+                    
+                    <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-end; min-height: 120px;">
+                        ${varsHtml}
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    // 綁定上一步 / 下一步
+    if (btnVisPrev) btnVisPrev.addEventListener('click', () => {
+        if (currentStep > 0) { currentStep--; renderStep(currentStep); }
+    });
+    if (btnVisNext) btnVisNext.addEventListener('click', () => {
+        if (currentStep < dynamicTraceData.length - 1) { currentStep++; renderStep(currentStep); }
+    });
+
+    // 🌟 開啟播放器時，進行「即時解析」
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
-                // 1. 初始化 Ace Editor (如果尚未初始化)
                 initVisualizerEditor();
+                const codeStr = editor.getValue();
                 
-                // 2. 將主編輯器的內容複製到視覺化編輯器
-                if (visualizerEditor && editor) {
-                    visualizerEditor.setValue(editor.getValue(), -1); // -1 移動游標到開頭
+                if (visualizerEditor) {
+                    visualizerEditor.setValue(codeStr, -1);
                 }
                 
-                // 3. 顯示視窗
+                // 執行前端程式碼解析，產生動態軌跡
+                dynamicTraceData = parseCodeToTrace(codeStr);
+                
+                currentStep = 0;
+                setTimeout(() => renderStep(0), 100); 
+
                 visOverlay.classList.add('active');
             }
         });
     }
 
-    // 關閉播放器 (維持不變)
-    if (closeVisBtn) {
-        closeVisBtn.addEventListener('click', () => {
-            if (visOverlay) {
-                visOverlay.classList.remove('active');
-            }
-        });
-    }
+    if (closeVisBtn) closeVisBtn.addEventListener('click', () => {
+        if (visOverlay) visOverlay.classList.remove('active');
+    });
 });
