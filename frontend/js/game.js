@@ -474,4 +474,60 @@ document.addEventListener("DOMContentLoaded", () => {
             }}
         ]);
     }
+
+    // ==========================================
+    // 8. 程式視覺化播放器控制邏輯
+    // ==========================================
+    const openVisBtn = document.getElementById('open-visualizer-btn');
+    const closeVisBtn = document.getElementById('close-visualize-btn');
+    const visOverlay = document.getElementById('visualize-overlay');
+    // 注意：這裡是容器
+    const visCodeEditorContainer = document.getElementById('visualize-code-editor');
+
+    // 初始化視覺化視窗內的唯讀 Ace Editor (重要！)
+    let visualizerEditor = null; // 在全域初始化，確保只初始化一次
+
+    function initVisualizerEditor() {
+        if (!visualizerEditor && visCodeEditorContainer) {
+            visualizerEditor = ace.edit("visualize-code-editor");
+            visualizerEditor.setTheme("ace/theme/textmate"); // 唯讀時建議使用簡潔的主題
+            visualizerEditor.session.setMode("ace/mode/c_cpp");
+            visualizerEditor.setReadOnly(true); // 設為唯讀
+            visualizerEditor.setShowPrintMargin(false);
+            visualizerEditor.setOptions({
+                fontSize: "16px",
+                showGutter: true, // 顯示行號 (這是關鍵，之後高亮要用)
+                highlightActiveLine: false, // 唯讀時關閉主動高亮
+                showLineNumbers: true,
+                tabSize: 4
+            });
+        }
+    }
+
+    // 開啟播放器
+    if (openVisBtn) {
+        openVisBtn.addEventListener('click', () => {
+            if (visOverlay) {
+                // 1. 初始化 Ace Editor (如果尚未初始化)
+                initVisualizerEditor();
+                
+                // 2. 將主編輯器的內容複製到視覺化編輯器
+                if (visualizerEditor && editor) {
+                    visualizerEditor.setValue(editor.getValue(), -1); // -1 移動游標到開頭
+                }
+                
+                // 3. 顯示視窗
+                visOverlay.classList.add('active');
+            }
+        });
+    }
+
+    // 關閉播放器 (維持不變)
+    if (closeVisBtn) {
+        closeVisBtn.addEventListener('click', () => {
+            if (visOverlay) {
+                visOverlay.classList.remove('active');
+            }
+        });
+    }
 });

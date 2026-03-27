@@ -87,7 +87,10 @@
                         <p>> 無語法錯誤...</p>
                     </div>
                     <div id="tab-visualize" class="tab-pane">
-                        <p>> 尚未產生視覺化結果...</p>
+                        <div class="vis-tab-container">
+                            <p class="vis-tab-text">程式碼已經準備就緒，準備好進入變數的世界了嗎？</p>
+                            <button id="open-visualizer-btn" class="tab-btn vis-open-btn">🎬 開啟程式視覺化</button>
+                        </div>
                     </div>
                 </div>
 
@@ -109,6 +112,35 @@
             <p class="dialog-text" id="dialog-text">我看你盯著螢幕很久了，需要我給你一些提示嗎？</p>
             <div class="dialog-choices" id="dialog-choices">
                 </div>
+        </div>
+    </div>
+
+    <div id="visualize-overlay" class="galgame-overlay">
+        <div class="galgame-dialog vis-dialog">
+            <button id="close-visualize-btn" class="close-dialog-btn vis-close-btn">✖</button>
+            
+            <h2 class="vis-title">🔍 程式執行視覺化</h2>
+            
+            <div class="vis-layout">
+                <div class="vis-panel vis-code-panel">
+                    <div id="visualize-code-editor"></div>
+                </div>
+                
+                <div class="vis-panel vis-anim-panel">
+                    <h3 class="vis-sub-title-pink">🎬 程式邏輯動畫</h3>
+                    
+                    <div id="visualize-anim-stage" class="vis-anim-stage">
+                        <p style="color: #aaa; text-align: center;">尚未產生視覺化結果...</p>
+                        </div>
+                    
+                    <div class="vis-controls-panel">
+                        <button id="btn-vis-prev" class="choice-btn unified-btn vis-control-btn">⬅ 上一步</button>
+                        <div id="vis-step-indicator" class="vis-step-indicator">Step 0/0</div>
+                        <button id="btn-vis-next" class="choice-btn unified-btn vis-control-btn">下一步 ➡</button>
+                    </div>
+                </div>
+            </div>
+
         </div>
     </div>
     

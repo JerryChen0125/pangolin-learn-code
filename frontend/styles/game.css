@@ -560,3 +560,123 @@ body.theme-dark .play-btn {
     border-color: #16a34a;
     box-shadow: 0 4px 0 #15803d;
 }
+
+/* =========================================
+   🌟 程式視覺化播放器 (Visualizer) 專用樣式
+   ========================================= */
+
+/* 啟動區塊樣式 (維持不變) */
+.vis-tab-container {
+    text-align: center;
+    padding: 40px 20px;
+}
+.vis-tab-text {
+    margin-bottom: 20px;
+    color: var(--text-main);
+    font-weight: bold;
+}
+.vis-open-btn {
+    padding: 12px 30px;
+    font-size: 1.1rem;
+}
+
+/* Modal 彈出視窗調整 (加大) */
+.vis-dialog {
+    width: 95%; /* 加大寬度 */
+    max-width: 1400px; /* 限制最大寬度 */
+    height: 90vh; /* 加大高度 */
+    display: flex;
+    flex-direction: column;
+    padding: 20px; /* 縮小 padding 以釋放更多空間 */
+}
+.vis-close-btn {
+    top: 15px;
+    right: 20px;
+}
+.vis-title {
+    color: var(--text-title);
+    margin-bottom: 15px;
+    font-weight: 900;
+    text-align: center;
+}
+
+/* 播放器左右佈局 */
+.vis-layout {
+    display: flex;
+    flex: 1;
+    gap: 20px;
+    overflow: hidden;
+}
+
+/* 通用面板樣式 */
+.vis-panel {
+    display: flex;
+    flex-direction: column;
+    border: 3px solid var(--border-light);
+    border-radius: 15px;
+    overflow: hidden; /* 防止內容溢出 */
+}
+
+/* 左側：程式碼預覽區 (使用 Ace Editor) */
+.vis-code-panel {
+    flex: 1; /* 1:1 比例 */
+    background: var(--pre-bg);
+    position: relative; /* 給 Ace Editor 定位用 */
+}
+/* 這裡是 Ace Editor 的掛載容器 */
+#visualize-code-editor {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 0;
+}
+
+/* 右側：圖像模擬與控制區 */
+.vis-anim-panel {
+    flex: 1; /* 1:1 比例 */
+    background: white;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 右側標題 (櫻花粉) */
+.vis-sub-title-pink {
+    color: #f472b6;
+    margin-bottom: 15px;
+    text-align: center;
+    font-weight: bold;
+}
+
+/* 動態舞台 (圖像模擬區) */
+.vis-anim-stage {
+    flex: 1;
+    border: 2px dashed #ddd; /* 加一個虛線邊框示意外觀 */
+    border-radius: 10px;
+    background: #f9f9f9;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+/* 控制面板 (移動到這裡) */
+.vis-controls-panel {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    border-top: 2px solid var(--border-light);
+    padding-top: 15px;
+}
+.vis-control-btn {
+    padding: 10px 25px;
+}
+.vis-step-indicator {
+    font-weight: bold;
+    color: var(--text-main);
+    width: 100px; /* 稍微加寬 */
+    text-align: center;
+}
