@@ -249,7 +249,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function resetIdleTimer() {
         clearTimeout(idleTimeout);
-        if (!isLevelPassed) idleTimeout = setTimeout(triggerIdleGuidance, 600000); 
+        if (!isLevelPassed) idleTimeout = setTimeout(triggerIdleGuidance, 60000); 
     }
     resetIdleTimer();
 
