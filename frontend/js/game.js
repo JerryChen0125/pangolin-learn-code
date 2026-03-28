@@ -511,14 +511,29 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!visualizerEditor || stepIndex < 0 || stepIndex >= dynamicTraceData.length) return;
 
         const stepData = dynamicTraceData[stepIndex];
-        const targetRow = (stepData.line || 1) - 1; 
 
+        // 🌟 核心修正：讓高亮與動畫完美同步
+        // 如果是第 0 步，高亮「準備執行」的第一行
+        // 如果是大於 0 步，高亮「剛剛執行完」的那一行（因為這才是產生當前動畫結果的兇手！）
+        let activeLine = stepData.line || 1;
+        let indicatorText = `📍 準備開始執行第 ${activeLine} 行`;
+        let targetRow = activeLine - 1;
+
+        if (stepIndex > 0) {
+            const prevStepData = dynamicTraceData[stepIndex - 1];
+            activeLine = prevStepData.line || 1;
+            indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
+            targetRow = activeLine - 1; // 高亮停在上一步的行號
+        }
+
+        // 1. 更新按鈕與文字
         visStepIndicator.innerText = `Step ${stepIndex + 1}/${dynamicTraceData.length}`;
         btnVisPrev.disabled = (stepIndex === 0);
         btnVisPrev.style.opacity = (stepIndex === 0) ? "0.5" : "1";
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
 
+        // 2. 更新編輯器高亮 (使用修正後的 targetRow)
         const Range = ace.require("ace/range").Range;
         if (currentMarkerId) visualizerEditor.session.removeMarker(currentMarkerId);
         currentMarkerId = visualizerEditor.session.addMarker(
@@ -526,7 +541,6 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         visualizerEditor.scrollToLine(targetRow, true, true, function () {});
 
-        // 🌟 改為修改 inner-content，這樣 Lottie 動畫容器才不會被洗掉
         const innerContent = document.getElementById('vis-inner-content');
         if (innerContent) {
             const state = stepData.state || {};
@@ -562,16 +576,21 @@ document.addEventListener("DOMContentLoaded", () => {
             let emptyMsg = (Object.keys(state).length === 0) ? `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空或變數尚未初始化)</p>` : "";
 
             innerContent.innerHTML = `
-                <h3 id="vis-line-indicator" style="color: var(--text-title); font-size: 1.2rem; margin-bottom: 25px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3; width: 80%; transition: all 0.3s;">
-                    📍 執行到第 ${stepData.line} 行
-                </h3>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%;">
-                    ${arraysHtml}
+                <div style="display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 100%; padding: 30px 0;">
+                    <h3 id="vis-line-indicator" style="color: var(--text-title); font-size: 1.1rem; margin-bottom: 30px; text-align: center; background: #fdfaf7; padding: 8px 16px; border-radius: 10px; border: 2px dashed #e6d5c3; width: fit-content; transition: all 0.3s;">
+                        ${indicatorText}
+                    </h3>
+                    
+                    <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%; gap: 10px;">
+                        ${arraysHtml}
+                    </div>
+                    
+                    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 20px; gap: 10px;">
+                        ${scalarsHtml}
+                    </div>
+                
+                    ${emptyMsg}
                 </div>
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 15px;">
-                    ${scalarsHtml}
-                </div>
-                ${emptyMsg}
             `;
 
             movePointerToChange(stepIndex);

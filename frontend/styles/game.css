@@ -649,42 +649,42 @@ body.theme-dark .play-btn {
     font-weight: bold;
 }
 
-/* 動態舞台 (圖像模擬區) */
+/* 1. 擴張動畫舞台範圍 */
 .vis-anim-stage {
-    flex: 1;
-    border: 2px dashed #ddd; /* 加一個虛線邊框示意外觀 */
-    border-radius: 10px;
-    background: #f9f9f9;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-bottom: 20px;
-    overflow: hidden;
+    flex: 1; /* 讓他自動往上下撐開 */
+    border: 2px dashed #d4c0a8; /* 稍微深一點的虛線 */
+    border-radius: 12px;
+    background: #fdfaf7;
+    margin-bottom: 5px; /* 縮小與控制列的間距 */
+    overflow: hidden; /* 隱藏外溢，由內部的 dynamic-content 負責滾動 */
+    position: relative;
 }
 
-/* 控制面板 (移動到這裡) */
+/* 2. 壓低底部控制面板 (低矮化設計) */
 .vis-controls-panel {
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 8px 10px; /* 🌟 縮小上下內距 */
-    background: white;
+    padding: 5px 10px; /* 極小化內距 */
+    background: #ffffff;
     border-top: 1px solid #eee;
-    gap: 15px; /* 縮小按鈕間距 */
+    height: 45px; /* 強制固定低高度 */
+    gap: 20px;
 }
 
-/* 讓上下一步按鈕變得扁平小巧 */
+/* 3. 讓按鈕更扁平 */
 .vis-control-btn {
-    padding: 6px 15px !important; 
-    font-size: 0.95rem !important;
-    border-radius: 8px !important;
+    padding: 4px 12px !important;
+    font-size: 0.9rem !important;
+    height: 32px;
+    line-height: 1 !important;
 }
 
-/* 縮小步驟文字 */
+/* 4. 步驟文字縮小 */
 .vis-step-indicator {
-    font-size: 0.95rem;
+    font-size: 0.85rem;
+    color: #8b6d51;
     font-weight: bold;
-    color: #555;
 }
 
 /* =========================================
