@@ -4,6 +4,7 @@ import tempfile
 import os
 import time
 import re
+import json
 
 def run_custom_code(code: str, custom_input: str = ""):
     """單純編譯並執行程式碼，給 Terminal 測試用"""
@@ -210,3 +211,49 @@ def lint_c_code(code: str):
             return {"status": "error", "error_message": compile_process.stderr}
         
         return {"status": "success", "error_message": ""}
+    
+
+def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
+    """編譯並利用 GDB 產生程式碼的執行追蹤數據"""
+    with tempfile.TemporaryDirectory() as temp_dir:
+        source_path = os.path.join(temp_dir, "main.c")
+        exec_path = os.path.join(temp_dir, "main")
+        trace_output_path = os.path.join(temp_dir, "trace_output.json")
+        input_path = os.path.join(temp_dir, "input.txt")
+
+        with open(source_path, "w", encoding="utf-8") as f:
+            f.write(code)
+
+        # 寫入預設測資給 scanf 使用
+        with open(input_path, "w", encoding="utf-8") as f:
+            f.write(input_data)
+
+        compile_process = subprocess.run(
+            ["gcc", "-g", source_path, "-o", exec_path], 
+            capture_output=True, text=True
+        )
+        if compile_process.returncode != 0:
+            return {"status": "error", "message": "編譯錯誤", "details": compile_process.stderr}
+
+        try:
+            subprocess.run(
+                ["gdb", "-batch", "-q", "-x", "/app/gdb_tracer.py", exec_path],
+                cwd=temp_dir,
+                timeout=5
+            )
+            
+            if os.path.exists(trace_output_path):
+                with open(trace_output_path, "r", encoding="utf-8") as f:
+                    trace_data = json.load(f)
+                return {
+                    "status": "success", 
+                    "code": code,
+                    "trace": trace_data["trace"]
+                }
+            else:
+                return {"status": "error", "message": "追蹤數據產生失敗 (未找到紀錄檔)"}
+
+        except subprocess.TimeoutExpired:
+            return {"status": "error", "message": "執行超時（可能有死迴圈）"}
+        except Exception as e:
+            return {"status": "error", "message": str(e)}

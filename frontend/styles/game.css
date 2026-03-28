@@ -691,3 +691,10 @@ body.theme-dark .play-btn {
     border-bottom: 2px solid #fbc02d;
     z-index: 20;
 }
+
+.scalar-variables span {
+    background-color: #eee;
+    padding: 2px 5px;
+    border-radius: 3px;
+    margin-right: 5px;
+}

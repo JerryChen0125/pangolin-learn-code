@@ -476,7 +476,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // ==========================================
-    // 8. 程式視覺化播放器控制邏輯
+    // 🌟 8. 程式視覺化播放器控制邏輯 (後端 Trace 串接版)
     // ==========================================
     const openVisBtn = document.getElementById('open-visualizer-btn');
     const closeVisBtn = document.getElementById('close-visualize-btn');
@@ -491,7 +491,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let visualizerEditor = null; 
     let currentMarkerId = null; 
     let currentStep = 0; 
-    let dynamicTraceData = []; // 🌟 改為存放動態解析出的資料
+    let dynamicTraceData = []; // 存放後端回傳的 Trace 資料
 
     // 初始化唯讀編輯器
     function initVisualizerEditor() {
@@ -507,70 +507,12 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // 🌟 核心引擎：簡易 C 語言前端解析器 (讀取程式碼，產生變數狀態)
-    function parseCodeToTrace(codeText) {
-        const lines = codeText.split('\n');
-        let trace = [];
-        let currentMemory = {}; // 模擬記憶體中的變數
-
-        // 預設第一步：進入 main
-        trace.push({ line: 1, msg: "程式準備就緒", variables: {} });
-
-        for (let i = 0; i < lines.length; i++) {
-            let lineStr = lines[i].trim();
-            if (!lineStr) continue; // 跳過空行
-
-            // 規則 1: 抓取變數宣告與賦值 (例如: int x = 10; 或 int y=20;)
-            let matchDeclare = lineStr.match(/int\s+([a-zA-Z_]\w*)\s*=\s*(-?\d+);/);
-            if (matchDeclare) {
-                let varName = matchDeclare[1];
-                let varValue = matchDeclare[2];
-                currentMemory[varName] = varValue; // 存入模擬記憶體
-                trace.push({
-                    line: i + 1,
-                    msg: `宣告整數變數 <b>${varName}</b>，並放入數值 <b>${varValue}</b>`,
-                    variables: JSON.parse(JSON.stringify(currentMemory)) // 深度複製當前記憶體狀態
-                });
-                continue;
-            }
-
-            // 規則 2: 抓取變數更新 (例如: x = 50;)
-            let matchAssign = lineStr.match(/([a-zA-Z_]\w*)\s*=\s*(-?\d+);/);
-            if (matchAssign && !lineStr.startsWith('int')) {
-                let varName = matchAssign[1];
-                let varValue = matchAssign[2];
-                if (currentMemory[varName] !== undefined) {
-                    currentMemory[varName] = varValue; // 更新記憶體
-                    trace.push({
-                        line: i + 1,
-                        msg: `將變數 <b>${varName}</b> 的值更新為 <b>${varValue}</b>`,
-                        variables: JSON.parse(JSON.stringify(currentMemory))
-                    });
-                }
-                continue;
-            }
-
-            // 規則 3: 抓取 printf
-            if (lineStr.includes("printf")) {
-                trace.push({
-                    line: i + 1,
-                    msg: "呼叫 printf 將結果印出到終端機",
-                    variables: JSON.parse(JSON.stringify(currentMemory))
-                });
-            }
-        }
-
-        // 確保至少有一步
-        if (trace.length === 0) trace.push({ line: 1, msg: "找不到可解析的變數", variables: {} });
-        return trace;
-    }
-
-    // 🎬 核心播放函數：根據動態資料畫出變數方塊！
+    // 🎬 核心播放函數：根據後端資料畫出變數方塊！
     function renderStep(stepIndex) {
         if (!visualizerEditor || stepIndex < 0 || stepIndex >= dynamicTraceData.length) return;
 
         const stepData = dynamicTraceData[stepIndex];
-        const targetRow = stepData.line - 1; 
+        const targetRow = (stepData.line || 1) - 1; 
 
         // 1. 更新按鈕與文字
         visStepIndicator.innerText = `Step ${stepIndex + 1}/${dynamicTraceData.length}`;
@@ -587,44 +529,58 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         visualizerEditor.scrollToLine(targetRow, true, true, function () {});
 
-        // 3. 🌟 動態繪製變數方塊圖形
+        // 3. 動態繪製變數方塊圖形
         if (visAnimStage) {
-            let varsHtml = "";
-            let varKeys = Object.keys(stepData.variables);
-            
-            if (varKeys.length === 0) {
-                varsHtml = `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空)</p>`;
-            } else {
-                // 將每個變數畫成一個精美的卡片/方塊
-                varKeys.forEach(key => {
-                    varsHtml += `
-                        <div style="
-                            display: flex; flex-direction: column; width: 100px;
-                            border: 3px solid #3b82f6; border-radius: 12px;
-                            background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
-                            overflow: hidden; animation: fadeIn 0.3s ease-in-out;
-                        ">
-                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.2rem; text-align: center; padding: 5px;">
-                                ${key}
-                            </div>
-                            <div style="text-align: center; font-size: 1.8rem; font-weight: bold; color: #1e293b; padding: 15px;">
-                                ${stepData.variables[key]}
-                            </div>
+            const state = stepData.state || {};
+            let arraysHtml = "";
+            let scalarsHtml = "";
+
+            Object.keys(state).forEach(key => {
+                const val = state[key];
+                
+                // 區分陣列與純量變數
+                if (Array.isArray(val)) {
+                    let cellsHtml = val.map((item, idx) => `
+                        <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
+                            <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
+                            <div style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60;">${item}</div>
+                        </div>
+                    `).join('');
+
+                    arraysHtml += `
+                        <div style="margin: 10px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 2px dashed #f472b6;">
+                            <div style="text-align: center; font-weight: bold; color: #f472b6; margin-bottom: 10px; font-size: 1.1rem;">陣列 ${key}</div>
+                            <div style="display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;">${cellsHtml}</div>
                         </div>
                     `;
-                });
-            }
+                } else {
+                    scalarsHtml += `
+                        <div style="display: flex; flex-direction: column; width: 90px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out;">
+                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px;">${key}</div>
+                            <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px;">${val}</div>
+                        </div>
+                    `;
+                }
+            });
+
+            let emptyMsg = (Object.keys(state).length === 0) ? `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空或變數尚未初始化)</p>` : "";
 
             // 組合到動畫舞台中
             visAnimStage.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%;">
-                    <h3 style="color: var(--text-title); font-size: 1.4rem; margin-bottom: 30px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3;">
-                        ${stepData.msg}
+                <div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; height: 100%; padding: 20px; overflow-y: auto;">
+                    <h3 style="color: var(--text-title); font-size: 1.2rem; margin-bottom: 25px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3; width: 80%;">
+                        📍 執行到第 ${stepData.line} 行
                     </h3>
                     
-                    <div style="display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; align-items: flex-end; min-height: 120px;">
-                        ${varsHtml}
+                    <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%;">
+                        ${arraysHtml}
                     </div>
+                    
+                    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 15px;">
+                        ${scalarsHtml}
+                    </div>
+                    
+                    ${emptyMsg}
                 </div>
             `;
         }
@@ -638,7 +594,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentStep < dynamicTraceData.length - 1) { currentStep++; renderStep(currentStep); }
     });
 
-    // 🌟 開啟播放器時，進行「即時解析」
+    // 🌟 開啟播放器時，發送請求到後端 Trace API
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
@@ -649,13 +605,50 @@ document.addEventListener("DOMContentLoaded", () => {
                     visualizerEditor.setValue(codeStr, -1);
                 }
                 
-                // 執行前端程式碼解析，產生動態軌跡
-                dynamicTraceData = parseCodeToTrace(codeStr);
-                
-                currentStep = 0;
-                setTimeout(() => renderStep(0), 100); 
-
                 visOverlay.classList.add('active');
+                
+                // 顯示載入畫面
+                visAnimStage.innerHTML = `
+                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
+                        <div style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                        <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">🚀 正在交給後端編譯並產生動畫...</p>
+                        <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+                    </div>
+                `;
+                btnVisPrev.disabled = true;
+                btnVisNext.disabled = true;
+                visStepIndicator.innerText = "載入中...";
+
+                // 發送請求
+                fetch('http://localhost:5000/api/trace', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code: codeStr })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success' && data.trace && data.trace.length > 0) {
+                        dynamicTraceData = data.trace;
+                        currentStep = 0;
+                        renderStep(0); // 開始播放第一步
+                    } else {
+                        // 🚨 這裡處理「語法錯誤無法編譯」或「無窮迴圈」的情況
+                        let errorTitle = data.message || '無法取得追蹤數據';
+                        let errorDetails = data.details ? escapeHTML(data.details) : '';
+                        
+                        visAnimStage.innerHTML = `
+                            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px;">
+                                <p style="color: #ef4444; font-weight: 900; font-size: 1.5rem; margin-bottom: 10px;">❌ 語法有錯，無法執行！</p>
+                                <p style="color: #555; font-weight: bold; margin-bottom: 15px;">${errorTitle}</p>
+                                ${errorDetails ? `<pre style="background: #fee2e2; color: #b91c1c; padding: 15px; border-radius: 10px; border: 1px solid #fca5a5; max-width: 90%; overflow-x: auto; font-size: 0.9rem; text-align: left;">${errorDetails}</pre>` : ''}
+                            </div>
+                        `;
+                    }
+                })
+                .catch(err => {
+                    console.error("Trace API 發生錯誤:", err);
+                    visAnimStage.innerHTML = `<p style="color: #ef4444; font-weight: bold; text-align: center; margin-top: 50px; font-size: 1.2rem;">❌ 連線至追蹤伺服器失敗，請確認後端已啟動。</p>`;
+                });
             }
         });
     }
