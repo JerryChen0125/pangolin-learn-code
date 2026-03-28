@@ -7,15 +7,34 @@ trace_data = []
 step_count = 0
 MAX_STEPS = 1000
 
+initial_states = {}
+initialized_mask = {}
+
 gdb.execute("set pagination off")
 gdb.execute("set confirm off")
 gdb.execute("break main")
 
-# 讓 GDB 讀取我們塞入的假輸入，防止 scanf 卡死
+# 讓 GDB 讀取我們塞入的假輸入
 if os.path.exists("input.txt"):
     gdb.execute("run < input.txt")
 else:
     gdb.execute("run")
+
+# 🌟 新增：專門處理變數數值解析的函數 (特別處理浮點數過長的問題)
+def parse_gdb_val(v, t_code):
+    try:
+        if t_code == gdb.TYPE_CODE_FLT:
+            # 格式化為小數點後 5 位，並移除尾部多餘的 0 和小數點
+            s = f"{float(v):.5f}"
+            if '.' in s:
+                s = s.rstrip('0').rstrip('.')
+            return s
+        elif t_code == gdb.TYPE_CODE_INT:
+            return int(v)
+        else:
+            return str(v)
+    except:
+        return str(v)
 
 while step_count < MAX_STEPS:
     try:
@@ -33,31 +52,59 @@ while step_count < MAX_STEPS:
                     if symbol.is_variable or symbol.is_argument:
                         try:
                             val = symbol.value(frame)
-                            # 基本型態解析
+                            var_name = symbol.name
+                            
                             if val.type.code == gdb.TYPE_CODE_ARRAY:
                                 arr_type = val.type.target()
                                 length = int(val.type.sizeof / arr_type.sizeof)
                                 
-                                # 判斷是否為「字元陣列 (char array)」
-                                if arr_type.code == gdb.TYPE_CODE_INT and arr_type.sizeof == 1:
-                                    char_array = []
-                                    for i in range(length):
-                                        c_val = int(val[i])
-                                        if c_val == 0:
-                                            char_array.append("") # 🌟 這裡原本是 r"'\0'"，現在改成空字串
-                                        elif 32 <= c_val <= 126:
-                                            char_array.append(f"'{chr(c_val)}'") 
-                                        else:
-                                            char_array.append("") # 垃圾值也維持空白
-                                    state[symbol.name] = char_array
-                                else:
-                                    # 一般整數陣列
-                                    state[symbol.name] = [int(val[i]) for i in range(length)]
+                                # 🌟 使用新的解析函數，確保陣列內的浮點數也被漂亮格式化
+                                current_raw = [parse_gdb_val(val[i], arr_type.code) for i in range(length)]
+                                
+                                if var_name not in initial_states:
+                                    initial_states[var_name] = current_raw.copy()
+                                    initialized_mask[var_name] = [False] * length
                                     
-                            elif val.type.code == gdb.TYPE_CODE_INT:
-                                state[symbol.name] = int(val)
+                                for i in range(length):
+                                    if current_raw[i] != initial_states[var_name][i]:
+                                        initialized_mask[var_name][i] = True
+                                        
+                                display_array = []
+                                is_char_array = (arr_type.code == gdb.TYPE_CODE_INT and arr_type.sizeof == 1)
+                                
+                                for i in range(length):
+                                    if not initialized_mask[var_name][i]:
+                                        display_array.append("") 
+                                    else:
+                                        c_val = current_raw[i]
+                                        if is_char_array:
+                                            if c_val == 0:
+                                                display_array.append(r"'\0'")
+                                            elif isinstance(c_val, int) and 32 <= c_val <= 126:
+                                                display_array.append(f"'{chr(c_val)}'")
+                                            else:
+                                                display_array.append(str(c_val))
+                                        else:
+                                            display_array.append(str(c_val))
+                                            
+                                state[var_name] = display_array
+
                             else:
-                                state[symbol.name] = str(val)
+                                # 🌟 純量變數使用新函數解析
+                                current_val = parse_gdb_val(val, val.type.code)
+                                    
+                                if var_name not in initial_states:
+                                    initial_states[var_name] = current_val
+                                    initialized_mask[var_name] = False
+                                    
+                                if current_val != initial_states[var_name]:
+                                    initialized_mask[var_name] = True
+                                    
+                                if not initialized_mask[var_name]:
+                                    state[var_name] = "" 
+                                else:
+                                    state[var_name] = current_val
+                                    
                         except Exception:
                             pass
                 block = block.superblock

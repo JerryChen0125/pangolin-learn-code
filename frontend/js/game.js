@@ -543,7 +543,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     let cellsHtml = val.map((item, idx) => `
                         <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
                             <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
-                            <div style="width: 45px; height: 45px; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60;">${item}</div>
+                            <div style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap;">${item}</div>
                         </div>
                     `).join('');
 
@@ -554,10 +554,11 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                     `;
                 } else {
+                    // 🌟 變數框：將 width:100px 改為 min-width:100px; max-width: 250px; 並且允許斷字
                     scalarsHtml += `
-                        <div style="display: flex; flex-direction: column; width: 90px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out;">
-                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px;">${key}</div>
-                            <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px;">${val}</div>
+                        <div style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out;">
+                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
+                            <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
                         </div>
                     `;
                 }
