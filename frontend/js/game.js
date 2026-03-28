@@ -491,9 +491,9 @@ document.addEventListener("DOMContentLoaded", () => {
     let visualizerEditor = null; 
     let currentMarkerId = null; 
     let currentStep = 0; 
-    let dynamicTraceData = []; // 存放後端回傳的 Trace 資料
+    let dynamicTraceData = []; 
+    let visPointerAnim = null; 
 
-    // 初始化唯讀編輯器
     function initVisualizerEditor() {
         if (!visualizerEditor && visCodeEditorContainer) {
             visualizerEditor = ace.edit("visualize-code-editor");
@@ -507,21 +507,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // 🎬 核心播放函數：根據後端資料畫出變數方塊！
     function renderStep(stepIndex) {
         if (!visualizerEditor || stepIndex < 0 || stepIndex >= dynamicTraceData.length) return;
 
         const stepData = dynamicTraceData[stepIndex];
         const targetRow = (stepData.line || 1) - 1; 
 
-        // 1. 更新按鈕與文字
         visStepIndicator.innerText = `Step ${stepIndex + 1}/${dynamicTraceData.length}`;
         btnVisPrev.disabled = (stepIndex === 0);
         btnVisPrev.style.opacity = (stepIndex === 0) ? "0.5" : "1";
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
 
-        // 2. 更新編輯器高亮
         const Range = ace.require("ace/range").Range;
         if (currentMarkerId) visualizerEditor.session.removeMarker(currentMarkerId);
         currentMarkerId = visualizerEditor.session.addMarker(
@@ -529,21 +526,20 @@ document.addEventListener("DOMContentLoaded", () => {
         );
         visualizerEditor.scrollToLine(targetRow, true, true, function () {});
 
-        // 3. 動態繪製變數方塊圖形
-        if (visAnimStage) {
+        // 🌟 改為修改 inner-content，這樣 Lottie 動畫容器才不會被洗掉
+        const innerContent = document.getElementById('vis-inner-content');
+        if (innerContent) {
             const state = stepData.state || {};
             let arraysHtml = "";
             let scalarsHtml = "";
 
             Object.keys(state).forEach(key => {
                 const val = state[key];
-                
-                // 區分陣列與純量變數
                 if (Array.isArray(val)) {
                     let cellsHtml = val.map((item, idx) => `
                         <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
                             <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
-                            <div style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap;">${item}</div>
+                            <div id="vis-arr-${key}-${idx}" style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap; transition: all 0.3s;">${item}</div>
                         </div>
                     `).join('');
 
@@ -554,9 +550,8 @@ document.addEventListener("DOMContentLoaded", () => {
                         </div>
                     `;
                 } else {
-                    // 🌟 變數框：將 width:100px 改為 min-width:100px; max-width: 250px; 並且允許斷字
                     scalarsHtml += `
-                        <div style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out;">
+                        <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
                             <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
                             <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
                         </div>
@@ -566,28 +561,80 @@ document.addEventListener("DOMContentLoaded", () => {
 
             let emptyMsg = (Object.keys(state).length === 0) ? `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空或變數尚未初始化)</p>` : "";
 
-            // 組合到動畫舞台中
-            visAnimStage.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; height: 100%; padding: 20px; overflow-y: auto;">
-                    <h3 style="color: var(--text-title); font-size: 1.2rem; margin-bottom: 25px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3; width: 80%;">
-                        📍 執行到第 ${stepData.line} 行
-                    </h3>
-                    
-                    <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%;">
-                        ${arraysHtml}
-                    </div>
-                    
-                    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 15px;">
-                        ${scalarsHtml}
-                    </div>
-                    
-                    ${emptyMsg}
+            innerContent.innerHTML = `
+                <h3 id="vis-line-indicator" style="color: var(--text-title); font-size: 1.2rem; margin-bottom: 25px; text-align: center; background: #fdfaf7; padding: 10px 20px; border-radius: 10px; border: 2px dashed #e6d5c3; width: 80%; transition: all 0.3s;">
+                    📍 執行到第 ${stepData.line} 行
+                </h3>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%;">
+                    ${arraysHtml}
                 </div>
+                <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 15px;">
+                    ${scalarsHtml}
+                </div>
+                ${emptyMsg}
             `;
+
+            movePointerToChange(stepIndex);
         }
     }
 
-    // 綁定上一步 / 下一步
+    function movePointerToChange(stepIndex) {
+        const pointer = document.getElementById('vis-lottie-pointer');
+        const dynamicContent = document.getElementById('vis-dynamic-content');
+        if (!pointer || !dynamicContent) return;
+
+        let targetId = 'vis-line-indicator'; 
+
+        if (stepIndex > 0) {
+            const prevState = dynamicTraceData[stepIndex - 1].state;
+            const currState = dynamicTraceData[stepIndex].state;
+            
+            for (const key in currState) {
+                if (Array.isArray(currState[key])) {
+                    for (let i = 0; i < currState[key].length; i++) {
+                        if (!prevState[key] || prevState[key][i] !== currState[key][i]) {
+                            targetId = `vis-arr-${key}-${i}`;
+                            break;
+                        }
+                    }
+                } else {
+                    if (prevState[key] !== currState[key]) {
+                        targetId = `vis-var-${key}`;
+                        break;
+                    }
+                }
+                if (targetId !== 'vis-line-indicator') break;
+            }
+        }
+
+        const targetEl = document.getElementById(targetId);
+        if (targetEl) {
+            targetEl.style.transform = 'scale(1.1)';
+            targetEl.style.boxShadow = '0 0 15px rgba(244, 114, 182, 0.6)';
+            setTimeout(() => {
+                targetEl.style.transform = '';
+                targetEl.style.boxShadow = '';
+            }, 600);
+
+            pointer.style.display = 'block';
+            
+            // 🌟 核心修正：計算滾動容器內的相對位置
+            const containerRect = dynamicContent.getBoundingClientRect();
+            const targetRect = targetEl.getBoundingClientRect();
+            const pointerWidth = 50;  // 🌟 動畫寬度縮小到 50
+            const pointerHeight = 50; // 🌟 動畫高度縮小到 50
+            
+            // 加上 scrollTop / scrollLeft 確保動畫跟著滾動
+            const leftPos = (targetRect.left - containerRect.left) + dynamicContent.scrollLeft + (targetRect.width / 2) - (pointerWidth / 2);
+            const topPos = (targetRect.top - containerRect.top) + dynamicContent.scrollTop - (pointerHeight / 2) - 20;
+            
+            pointer.style.left = `${leftPos}px`;
+            pointer.style.top = `${topPos}px`;
+        } else {
+            pointer.style.display = 'none';
+        }
+    }
+
     if (btnVisPrev) btnVisPrev.addEventListener('click', () => {
         if (currentStep > 0) { currentStep--; renderStep(currentStep); }
     });
@@ -595,7 +642,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (currentStep < dynamicTraceData.length - 1) { currentStep++; renderStep(currentStep); }
     });
 
-    // 🌟 開啟播放器時，發送請求到後端 Trace API
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
@@ -608,19 +654,33 @@ document.addEventListener("DOMContentLoaded", () => {
                 
                 visOverlay.classList.add('active');
                 
-                // 顯示載入畫面
+                visAnimStage.style.position = 'relative';
+                // 🌟 將 Lottie 容器放進 dynamic-content 這個可滾動的 div 裡面
                 visAnimStage.innerHTML = `
-                    <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
-                        <div style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                        <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">🚀 正在交給後端編譯並產生動畫...</p>
-                        <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+                    <div id="vis-dynamic-content" style="width: 100%; height: 100%; overflow-y: auto; position: relative;">
+                        <div id="vis-inner-content" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 100%; padding: 20px;">
+                            <div style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;"></div>
+                            <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">🚀 正在交給後端編譯並產生動畫...</p>
+                            <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+                        </div>
+                        
+                        <div id="vis-lottie-pointer" style="position: absolute; width: 50px; height: 50px; pointer-events: none; transition: top 0.4s cubic-bezier(0.25, 1, 0.5, 1), left 0.4s cubic-bezier(0.25, 1, 0.5, 1); display: none; z-index: 50; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));"></div>
                     </div>
                 `;
+
+                visPointerAnim = lottie.loadAnimation({
+                    container: document.getElementById('vis-lottie-pointer'),
+                    renderer: 'svg',
+                    loop: true,
+                    autoplay: true,
+                    // 👇 👇 👇 記得確認這裡是你準備好的 JSON 路徑
+                    path: './assets/character/Happy_Dog.json' 
+                });
+
                 btnVisPrev.disabled = true;
                 btnVisNext.disabled = true;
                 visStepIndicator.innerText = "載入中...";
 
-                // 發送請求
                 fetch('http://localhost:5000/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -631,30 +691,32 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (data.status === 'success' && data.trace && data.trace.length > 0) {
                         dynamicTraceData = data.trace;
                         currentStep = 0;
-                        renderStep(0); // 開始播放第一步
+                        renderStep(0); 
                     } else {
-                        // 🚨 這裡處理「語法錯誤無法編譯」或「無窮迴圈」的情況
                         let errorTitle = data.message || '無法取得追蹤數據';
                         let errorDetails = data.details ? escapeHTML(data.details) : '';
                         
-                        visAnimStage.innerHTML = `
-                            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 20px;">
-                                <p style="color: #ef4444; font-weight: 900; font-size: 1.5rem; margin-bottom: 10px;">❌ 語法有錯，無法執行！</p>
-                                <p style="color: #555; font-weight: bold; margin-bottom: 15px;">${errorTitle}</p>
-                                ${errorDetails ? `<pre style="background: #fee2e2; color: #b91c1c; padding: 15px; border-radius: 10px; border: 1px solid #fca5a5; max-width: 90%; overflow-x: auto; font-size: 0.9rem; text-align: left;">${errorDetails}</pre>` : ''}
-                            </div>
+                        document.getElementById('vis-inner-content').innerHTML = `
+                            <p style="color: #ef4444; font-weight: 900; font-size: 1.5rem; margin-bottom: 10px;">❌ 語法有錯，無法執行！</p>
+                            <p style="color: #555; font-weight: bold; margin-bottom: 15px;">${errorTitle}</p>
+                            ${errorDetails ? `<pre style="background: #fee2e2; color: #b91c1c; padding: 15px; border-radius: 10px; border: 1px solid #fca5a5; max-width: 90%; overflow-x: auto; font-size: 0.9rem; text-align: left;">${errorDetails}</pre>` : ''}
                         `;
                     }
                 })
                 .catch(err => {
-                    console.error("Trace API 發生錯誤:", err);
-                    visAnimStage.innerHTML = `<p style="color: #ef4444; font-weight: bold; text-align: center; margin-top: 50px; font-size: 1.2rem;">❌ 連線至追蹤伺服器失敗，請確認後端已啟動。</p>`;
+                    document.getElementById('vis-inner-content').innerHTML = `<p style="color: #ef4444; font-weight: bold; text-align: center; margin-top: 50px; font-size: 1.2rem;">❌ 連線至追蹤伺服器失敗，請確認後端已啟動。</p>`;
                 });
             }
         });
     }
 
     if (closeVisBtn) closeVisBtn.addEventListener('click', () => {
-        if (visOverlay) visOverlay.classList.remove('active');
+        if (visOverlay) {
+            visOverlay.classList.remove('active');
+            if (visPointerAnim) {
+                visPointerAnim.destroy(); 
+                visPointerAnim = null;
+            }
+        }
     });
 });

@@ -667,18 +667,24 @@ body.theme-dark .play-btn {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 15px;
-    border-top: 2px solid var(--border-light);
-    padding-top: 15px;
+    padding: 8px 10px; /* 🌟 縮小上下內距 */
+    background: white;
+    border-top: 1px solid #eee;
+    gap: 15px; /* 縮小按鈕間距 */
 }
+
+/* 讓上下一步按鈕變得扁平小巧 */
 .vis-control-btn {
-    padding: 10px 25px;
+    padding: 6px 15px !important; 
+    font-size: 0.95rem !important;
+    border-radius: 8px !important;
 }
+
+/* 縮小步驟文字 */
 .vis-step-indicator {
+    font-size: 0.95rem;
     font-weight: bold;
-    color: var(--text-main);
-    width: 100px; /* 稍微加寬 */
-    text-align: center;
+    color: #555;
 }
 
 /* =========================================
