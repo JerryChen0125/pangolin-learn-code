@@ -5,6 +5,7 @@ from typing import Optional
 from openai import AsyncOpenAI
 import core.database as db
 from agents.prompts import ANALYSIS_SYSTEM_PROMPT
+from datetime import datetime, timedelta
 
 router = APIRouter(tags=["Analysis"])
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
@@ -51,12 +52,40 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
     conn = await db.get_async_db_connection()
     
     try:
-        query = """
+        # ==========================================
+        # 🌟 1. 智慧檢查快取 (Smart Cache Check)
+        # ==========================================
+        cache_query = "SELECT analysis_data, last_updated FROM analysis_cache WHERE user_id = $1 AND level_id = $2"
+        cache_record = await conn.fetchrow(cache_query, uid, level_id)
+
+        if cache_record:
+            last_updated = cache_record['last_updated']
+            
+            # 🔍 關鍵升級：去 submission_logs 查查看，上次快取之後，有沒有出現「新的錯誤」？
+            new_error_query = """
+                SELECT COUNT(*) FROM submission_logs 
+                WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND created_at > $3
+            """
+            new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
+
+            if new_errors_count == 0:
+                # 命中快取！沒有新錯誤，代表舊的診斷書 100% 準確
+                print(f"🚀 命中快取！沒有發現新錯誤，直接回傳第 {level_id} 關的舊診斷書！")
+                return json.loads(cache_record['analysis_data'])
+            else:
+                # 發現新錯誤！快取失效！
+                print(f"⚠️ 發現 {new_errors_count} 筆新錯誤！快取失效，準備重新呼叫 AI 醫生...")
+        # ==========================================
+        # 🌟 2. 沒快取或已過期，準備呼叫 AI (Cache Miss)
+        # ==========================================
+        print(f"🧠 快取過期或不存在，啟動 AI 深度分析第 {level_id} 關...")
+        
+        log_query = """
             SELECT code, raw_error FROM submission_logs 
             WHERE user_id = $1 AND level_id = $2 AND status = 'error'
             ORDER BY created_at DESC LIMIT 5
         """
-        logs = await conn.fetch(query, uid, level_id)
+        logs = await conn.fetch(log_query, uid, level_id)
         if not logs:
             return {"status": "no_data", "message": "目前還沒有失敗紀錄，繼續保持喔！"}
 
@@ -72,22 +101,28 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
             response_format={"type": "json_object"}
         )
         
-        # 取得 AI 回傳的 JSON (裡面只有 concept_tags，沒有網址)
         report_data = json.loads(response.choices[0].message.content)
         
-        # 🌟 核心邏輯：Python 根據 AI 給的 tag，去字典裡拿真正的網址
+        # 配對教學連結
         trusted_links = []
         tags_from_ai = report_data.get("concept_tags", [])
-        
         for tag in tags_from_ai:
             if tag in TEACHING_RESOURCES:
-                # 🌟 關鍵修改：因為現在字典裡是陣列，所以要把 append 換成 extend 
                 trusted_links.extend(TEACHING_RESOURCES[tag])
-        
-        # 🌟 貼心防護：如果 AI 給了兩個標籤，陣列裡就會有 4 個連結。
-        # 為了避免畫面被連結塞爆，我們只取最前面的 4 個推薦！
         report_data["trusted_links"] = trusted_links[:4]
-        
+
+        # ==========================================
+        # 🌟 3. 將新的診斷結果存入快取 (Update Cache)
+        # ==========================================
+        upsert_query = """
+            INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
+            VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+            ON CONFLICT (user_id, level_id) 
+            DO UPDATE SET analysis_data = EXCLUDED.analysis_data, last_updated = CURRENT_TIMESTAMP;
+        """
+        # 將 dict 轉回 JSON 字串存入資料庫
+        await conn.execute(upsert_query, uid, level_id, json.dumps(report_data))
+
         return report_data
 
     except Exception as e:

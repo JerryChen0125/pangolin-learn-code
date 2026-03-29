@@ -101,17 +101,34 @@ document.addEventListener("DOMContentLoaded", async () => {
             // ==========================================
             const doughnutCtx = document.getElementById('doughnutChart');
             if (doughnutCtx) {
-                new Chart(doughnutCtx.getContext('2d'), {
+                doughnutChartInstance = new Chart(doughnutCtx.getContext('2d'), {
                     type: 'doughnut',
                     data: {
                         labels: Object.keys(data.error_distribution),
                         datasets: [{
                             data: Object.values(data.error_distribution),
                             backgroundColor: ['#ff9a9e', '#a8ff78', '#fcd34d', '#93c5fd', '#c084fc'],
-                            borderWidth: 2, borderColor: '#fff', hoverOffset: 10
+                            borderWidth: 2,
+                            borderColor: '#fff',
+                            hoverOffset: 10
                         }]
                     },
-                    options: { plugins: { legend: { position: 'bottom' } }, cutout: '60%' }
+                    options: {
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            // 🌟 核心修正：讓提示框顯示百分比
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        let value = context.parsed || 0;
+                                        return `${label}: ${value}%`; // 加上 % 符號
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '60%'
+                    }
                 });
             }
 

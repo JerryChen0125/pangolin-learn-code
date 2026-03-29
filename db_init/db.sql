@@ -124,7 +124,14 @@ CREATE TABLE IF NOT EXISTS submission_logs (
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
-
+-- 12. 建立「診斷書檔案庫」
+CREATE TABLE IF NOT EXISTS analysis_cache (
+    user_id INTEGER NOT NULL,
+    level_id INTEGER NOT NULL,
+    analysis_data JSONB NOT NULL, -- 專門用來存 AI 產生的 JSON 格式
+    last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (user_id, level_id) -- 確保每個人每關只有一份最新的快取
+);
 ---------------------------------------------------------
 -- 第二部分：新增資料 (指定欄位寫法)
 ---------------------------------------------------------
