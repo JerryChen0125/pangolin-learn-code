@@ -113,6 +113,17 @@ CREATE TABLE IF NOT EXISTS quizzes (
     correct_answer TEXT 
 );
 
+-- 11. 建立提交日誌表 (Submission logs - 供穿山甲助教分析使用)
+CREATE TABLE IF NOT EXISTS submission_logs (
+    log_id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
+    level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
+    status VARCHAR(20) NOT NULL,
+    raw_error TEXT,
+    code TEXT, -- 🌟🌟 [關鍵新增] 用來儲存學生送出的程式碼，供 AST 與 AI 分析使用
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
 
 ---------------------------------------------------------
 -- 第二部分：新增資料 (指定欄位寫法)

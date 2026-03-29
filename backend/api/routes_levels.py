@@ -1,10 +1,11 @@
-from fastapi import APIRouter, HTTPException, Cookie
+from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks
 from typing import Optional
 from psycopg2.extras import RealDictCursor
 
 import core.database as db
 from models.schemas import JudgeRequest
 from judge import run_c_code_with_testcases
+from api.proactive_tutor import check_and_intervene
 
 router = APIRouter()
 
@@ -49,28 +50,44 @@ async def get_all_levels(user_id: Optional[str] = Cookie(None)):
         conn.close()
 
 @router.get("/api/levels/{level_id}")
-async def get_level(level_id: int):
+async def get_level_detail(level_id: int):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        cur.execute("SELECT * FROM level WHERE level_id = %s", (level_id,))
-        level_data = cur.fetchone()
+        # 🌟 1. 取得關卡基本資訊 (包含輸入輸出說明)
+        cur.execute("""
+            SELECT level_id, title, description, difficulty, label, 
+                   input_description, output_description 
+            FROM level 
+            WHERE level_id = %s
+        """, (level_id,))
+        level = cur.fetchone()
         
-        if not level_data:
-            raise HTTPException(status_code=404, detail="找不到此關卡")
-            
-        cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s AND is_hidden = FALSE", (level_id,))
+        if not level:
+            raise HTTPException(status_code=404, detail="找不到該關卡")
+
+        # 🌟 2. 取得該關卡的範例測資 (最多取前兩筆當作範例顯示)
+        cur.execute("""
+            SELECT input_data, output_data 
+            FROM testcases 
+            WHERE level_id = %s
+            LIMIT 2
+        """, (level_id,))
         examples = cur.fetchall()
-        
-        return {"level": level_data, "examples": examples}
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+
+        # 🌟 3. 將範例測資合併到關卡資訊中一起回傳
+        # 轉換成普通 dict 以便加入新欄位
+        level_dict = dict(level) 
+        level_dict["examples"] = examples
+            
+        return level_dict
     finally:
         cur.close()
         conn.close()
 
+
 @router.post("/api/judge/{level_id}")
-async def judge_specific_level(level_id: int, req: JudgeRequest, user_id: Optional[str] = Cookie(None)):
+async def judge_specific_level(level_id: int, req: JudgeRequest, background_tasks: BackgroundTasks, user_id: Optional[str] = Cookie(None)):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -80,6 +97,34 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, user_id: Option
         
         results = run_c_code_with_testcases(req.code, testcases)
 
+        status_for_log = 'success' if results["status"] == "success" else 'error'
+        raw_error_log = results.get("output", results.get("raw_error", ""))[:1000]
+        
+        # 1. 紀錄提交日誌
+        cur.execute(
+            "INSERT INTO submission_logs (user_id, level_id, status, raw_error, code) VALUES (%s, %s, %s, %s, %s)",
+            (uid, level_id, status_for_log, raw_error_log, req.code)
+        )
+        conn.commit() 
+
+        # 🌟 2. 處理主動介入邏輯 (不要在這裡寫 return！)
+        is_proactive = False
+        if status_for_log == 'error':
+            # 檢查是否達到 5 次錯誤
+            cur.execute("""
+                SELECT COUNT(*) FROM submission_logs 
+                WHERE user_id = %s AND level_id = %s AND status = 'error' 
+                AND created_at > NOW() - INTERVAL '1 hour'
+            """, (uid, level_id))
+            error_count = cur.fetchone()['count']
+            
+            if error_count >= 5:
+                is_proactive = True
+            
+            # 觸發背景大腦 (AST 分析等)
+            background_tasks.add_task(check_and_intervene, str(uid), level_id)
+
+        # 🌟 3. 處理成功通關邏輯 (如果是 success 就會跑這塊，不會再是灰色了！)
         if results["status"] == "success":
             cur.execute("SELECT * FROM user_level WHERE user_id = %s AND level_id = %s", (uid, level_id))
             record = cur.fetchone()
@@ -95,7 +140,10 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, user_id: Option
             
             conn.commit()
 
+        # 🌟 4. 最後統一加上旗標並回傳 (全函數唯一的出口)
+        results["is_proactive"] = is_proactive
         return results
+
     finally:
         cur.close()
         conn.close()

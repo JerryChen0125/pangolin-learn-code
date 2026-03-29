@@ -1,6 +1,7 @@
-# docker-compose.yml
+version: '3.8'
+
 services:
-  # 1. 資料庫服務 (PostgreSQL - 負責存遊戲過關與帳號)
+  # 1. 資料庫服務 (PostgreSQL)
   db:
     image: postgres:15-alpine
     container_name: pangolin_db
@@ -15,7 +16,21 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./db_init:/docker-entrypoint-initdb.d
 
-  # 2. Python 後端服務 (包含小狗 AI 助教)
+  # 🌟 2. 資料庫管理介面 (pgAdmin) - 新增
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: pgadmin_container
+    restart: always
+    environment:
+      # 這是進入 pgAdmin 網頁介面的登入帳密
+      PGADMIN_DEFAULT_EMAIL: admin@pangolin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+
+  # 3. Python 後端服務
   backend:
     build:
       context: ./backend
@@ -24,15 +39,15 @@ services:
     ports:
       - "5000:5000"
     environment:
-      - DATABASE_URL=postgresql://${DB_USER:-postgres}:${DB_PASS:-postgres}@db:5432/${DB_NAME:-pangolin_db}
+      # 🌟 這裡根據你的 db 服務設定進行了對齊
+      - DATABASE_URL=postgresql://root:123321@db:5432/db
       - OPENAI_API_KEY=${OPENAI_API_KEY}
     depends_on:
       - db
     volumes:
-      # 掛載本地端目錄，這樣改 Python 程式碼時不用一直重 build
       - ./backend:/app
 
-  # 3. 前端網頁服務 (Nginx)
+  # 4. 前端網頁服務 (Nginx)
   frontend:
     build:
       context: ./frontend
@@ -43,7 +58,6 @@ services:
     depends_on:
       - backend
     volumes:
-      # 掛載本地端目錄，存檔 HTML/JS 會即時更新
       - ./frontend:/usr/share/nginx/html
 
 # 宣告資料庫的持久化儲存空間
