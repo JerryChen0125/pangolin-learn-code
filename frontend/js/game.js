@@ -485,9 +485,9 @@ function triggerProactiveHelp(aiData) {
                 if (!data.is_proactive) {
                     guidanceTimeout = setTimeout(() => triggerGuidance(), 1500); 
                 } else {
-                    console.log("🚨 偵測到即將進行主動關懷，跳過普通詢問步驟。");
+                    console.log("偵測到即將進行主動關懷，跳過普通詢問步驟。");
                     // 也可以在介面上給一點提示，讓學生知道穿山甲正在趕來的路上
-                    if (judgeBox) judgeBox.innerHTML += `<p style="color: #ff69b4; padding-left: 15px;">🤖 穿山甲正在分析你的程式碼結構...</p>`;
+                    if (judgeBox) judgeBox.innerHTML += `<p style="color: #ff69b4; padding-left: 15px;">穿山甲正在分析你的程式碼結構...</p>`;
                 }
             }
         })

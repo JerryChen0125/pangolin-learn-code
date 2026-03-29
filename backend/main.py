@@ -16,6 +16,7 @@ from api import routes_ai
 from api import routes_levels
 from api import routes_shop
 from api import routes_user
+from api import routes_analysis
 
 load_dotenv()
 
@@ -43,3 +44,4 @@ app.include_router(routes_levels.router)
 app.include_router(routes_shop.router)
 app.include_router(routes_user.router)
 app.include_router(websockets.router) # 👈 掛載 WebSocket 路由
+app.include_router(routes_analysis.router)
