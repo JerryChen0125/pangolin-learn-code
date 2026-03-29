@@ -24,7 +24,6 @@ SCAFFOLD_SYSTEM_PROMPT = """
 你「必須」且「只能」回傳純 JSON 格式，絕對不要在最外層加上 ```json 標記，格式如下：
 {{
     "question": "（結合教材觀念，點出程式碼哪裡怪怪的，語氣活潑可愛，可使用 <br> 換行）",
-    "js_simulator_code": "",
     "loop_info": {{}},
     "choices": [
         {{ "text": "A. ...", "is_correct": false, "feedback": "..." }},
@@ -32,7 +31,6 @@ SCAFFOLD_SYSTEM_PROMPT = """
     ],
     "ai_test_code": "```c\\n#include <stdio.h>\\nint main() {{\\n    /* 你的正確解答 */\\n    return 0;\\n}}\\n```"
 }}
-注意：除非這題真的是迴圈題或是學生需要看動畫，否則 `js_simulator_code` 必須保持空字串 `""`。
 """
 
 SCAFFOLD_USER_MESSAGE = """

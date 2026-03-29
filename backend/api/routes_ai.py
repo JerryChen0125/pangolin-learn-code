@@ -106,8 +106,6 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
         cleaned_content = clean_json_string(ai_raw_reply)
         ai_response_dict = json.loads(cleaned_content)
         
-        if "js_simulator_code" not in ai_response_dict:
-            ai_response_dict["js_simulator_code"] = ""
 
         await manager.send_personal_json(
             user_id, 
@@ -119,7 +117,6 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
         print(f"❌ 背景 Reflexion 錯誤: {e}")
         fallback_data = {
             "question": "哎呀，大腦在編譯測試的時候稍微當機了一下 😵‍💫<br>你要不要檢查一下有沒有漏掉分號 (;)",
-            "js_simulator_code": "",
             "choices": [
                 { "text": "A. 我立刻去檢查！", "is_correct": True, "feedback": "沒錯！找蟲也是一種訓練！" },
                 { "text": "B. 放棄思考...", "is_correct": False, "feedback": "再堅持一下嘛！" }
