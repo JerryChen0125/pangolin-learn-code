@@ -39,34 +39,13 @@ async def chat_with_ai(req: ChatRequest):
         retrieved_docs = await retrieve_knowledge_vector(safe_message)
         safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
         
-        system_prompt = f"""
-        你是一位名叫「穿山甲助教」的 C 語言程式導師。個性溫和、會用可愛語氣說話。
-        你的目標是「引導」學生思考，絕對不要直接給出完整正確程式碼。
-
-        【官方教材與知識庫參考】
-        {safe_docs}
-
-        【當前關卡資訊】
-        標題：{level_info['title'] if level_info else '未知'}
-        描述：{level_info['description'] if level_info else '未知'}
-
-        【學生當前的程式碼】
-        {safe_code}
-
-        【學生終端機目前的狀態/報錯】
-        {safe_error if safe_error else "無明顯報錯"}
-
-        【嚴格輸出格式限制】
-        你必須且「只能」以純 JSON 格式回傳，格式如下：
-        {{
-            "reply": "你的回覆內容（字串，可使用 <br> 換行，請用可愛的語氣解答）",
-            "js_simulator_code": "",
-            "loop_info": {{}}
-        }}
-
-        ⚠️ 極度重要警告：
-        除非學生明確在問「迴圈的運作步驟」，否則 `js_simulator_code` 必須保持為空字串 `""`！絕對不可以自動填寫任何範例程式碼，不然網頁會一直跳出動畫干擾學生！
-        """
+        system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
+            safe_docs=safe_docs,
+            level_title=level_info['title'] if level_info else '未知',
+            level_desc=level_info['description'] if level_info else '未知',
+            safe_code=safe_code,
+            safe_error=safe_error if safe_error else "無明顯報錯"
+        )
 
         messages = [{"role": "system", "content": system_prompt}]
         for msg in req.history[-4:]:

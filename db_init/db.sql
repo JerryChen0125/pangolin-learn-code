@@ -120,6 +120,7 @@ CREATE TABLE IF NOT EXISTS submission_logs (
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     status VARCHAR(20) NOT NULL,
     raw_error TEXT,
+    code TEXT, -- 🌟🌟 [關鍵新增] 用來儲存學生送出的程式碼，供 AST 與 AI 分析使用
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 

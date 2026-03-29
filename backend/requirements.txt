@@ -12,3 +12,4 @@ jinja2
 aiosmtplib
 numpy
 websockets
+pycparser==2.21

@@ -13,38 +13,51 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("📥 收到 AI 深度思考結果！");
             finishAIAnalysis(data.payload);
         } else if (data.type === "proactive_help") {
-            // 🌟 啟動 Jarvis 協議！強制介入教學！
-            console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.payload);
-            triggerProactiveHelp(data.payload);
+            // 🌟 修正 1：後端傳來的欄位名稱是 data.data！
+            console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.data);
+            triggerProactiveHelp(data.data); 
         }
     };
     // ==========================================
-    // 🌟 Jarvis 主動介入機制：強制彈出對話框
+    // 主動介入機制：強制彈出對話框
     // ==========================================
-    function triggerProactiveHelp(aiData) {
+function triggerProactiveHelp(aiData) {
+        // 🌟 殺手鐧：取消掉 1.5 秒後預定彈出的常規報錯畫面！
+        clearTimeout(guidanceTimeout);
+
         const galOverlay = document.getElementById('galgame-overlay');
         
-        // 1. 強制打開對話框 (打斷學生目前的動作)
+        // 1. 強制打開對話框
         if (galOverlay && !galOverlay.classList.contains('active')) {
             galOverlay.classList.add('active');
         }
 
-        // 2. 組合主動關懷的前言文字
+        // 2. 組合前言文字
         const proactivePrefix = "<strong style='color:#e07a9a;'>【穿山甲的緊急關心 🚨】</strong><br>我看你連續好幾次都卡在類似的地方，先停下手邊的動作深呼吸！<br>我們暫停一下，來看看這個小觀念好嗎？<br><br>";
+        const finalQuestion = proactivePrefix + (aiData.question || "跟我一起複習一下吧！");
         
-        // 確保防呆：如果 AI 沒有回傳標準格式，給予預設值
-        const finalQuestion = proactivePrefix + (aiData.question || aiData.message || "跟我一起複習一下吧！");
-        
+        // 🌟 3. 翻譯蒟蒻：把 AST 的 options 轉換成畫按鈕需要的 choices
+        let formattedChoices = [];
+        if (aiData.options && Array.isArray(aiData.options)) {
+            formattedChoices = aiData.options.map((opt, index) => ({
+                text: opt,
+                is_correct: index === aiData.correct_index,
+                feedback: index === aiData.correct_index 
+                    ? "答對了！🎉<br><br>" + (aiData.hint || "") 
+                    : "哎呀，好像不太對喔！再想想看！<br><br>" + (aiData.hint || "")
+            }));
+        }
+
         const modifiedData = {
             ...aiData,
-            question: finalQuestion
+            question: finalQuestion,
+            choices: formattedChoices // 把轉換好的陣列塞進去！
         };
 
-        // 3. 借用原本的渲染函數，把客製化的題目顯示出來
+        // 4. 呼叫你寫好的渲染函數
         if (typeof renderScaffoldChoices === 'function') {
             renderScaffoldChoices(modifiedData);
         } else {
-            // 備用方案：如果找不到函數，用純文字顯示
             const dialogText = document.getElementById('dialog-text');
             const dialogChoices = document.getElementById('dialog-choices');
             if(dialogText) dialogText.innerHTML = finalQuestion;
@@ -72,6 +85,7 @@ document.addEventListener("DOMContentLoaded", () => {
     let idleTimeout;
     let currentMarkers = []; 
     let lintTimeout; // 🌟 即時檢查的計時器
+    let guidanceTimeout;
 
     // ==========================================
     // 1. 初始化 Ace Editor 與 即時偵錯 (Debounce)
@@ -372,8 +386,7 @@ document.addEventListener("DOMContentLoaded", () => {
             text: choice.text,
             type: choice.is_correct ? "yes" : "no",
             onClick: () => {
-                const cleanQuestion = data.question.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
-                appendMsg("【突發測驗】\n" + cleanQuestion, 'ai');
+                appendMsg(data.question, 'ai');
                 appendMsg("我選擇了：" + choice.text, 'user');
                 const cleanFeedback = choice.feedback.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
                 appendMsg(cleanFeedback, 'ai');
@@ -467,7 +480,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 if (judgeBox) judgeBox.innerHTML = `<p style="color: #ef4444; font-weight: bold; font-size: 1.1em; padding: 15px;">❌ ${escapeHTML(data.user_output)}</p><p style="color: #888; padding-left: 15px;">請查看「偵測問題」頁籤</p>`;
                 if (detectBox) detectBox.innerHTML = `<pre style="color: #ef4444; white-space: pre-wrap; font-family: monospace; padding: 15px;">${escapeHTML(currentRawError)}</pre>`;
                 if (detectTab) detectTab.click();
-                setTimeout(() => triggerGuidance(), 1500); 
+                
+                // 🌟 核心修改：只有在「非主動介入」的情況下，才跳出詢問視窗
+                if (!data.is_proactive) {
+                    guidanceTimeout = setTimeout(() => triggerGuidance(), 1500); 
+                } else {
+                    console.log("🚨 偵測到即將進行主動關懷，跳過普通詢問步驟。");
+                    // 也可以在介面上給一點提示，讓學生知道穿山甲正在趕來的路上
+                    if (judgeBox) judgeBox.innerHTML += `<p style="color: #ff69b4; padding-left: 15px;">🤖 穿山甲正在分析你的程式碼結構...</p>`;
+                }
             }
         })
         .catch(() => { if (judgeBox) judgeBox.innerHTML = "<p style='color: #ef4444; padding: 15px;'>❌ 連線失敗</p>"; });
@@ -484,7 +505,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!history) return;
         const div = document.createElement('div');
         div.className = `chat-message ${sender}-message`;
-        div.textContent = text;
+        div.innerHTML = text;
         if (msgId) div.id = msgId;
         history.appendChild(div);
         history.scrollTop = history.scrollHeight;

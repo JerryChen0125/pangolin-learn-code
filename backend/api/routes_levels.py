@@ -97,20 +97,34 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
         
         results = run_c_code_with_testcases(req.code, testcases)
 
-        # 🌟 紀錄每一次的提交結果到 submission_logs
         status_for_log = 'success' if results["status"] == "success" else 'error'
-        raw_error_log = results.get("output", results.get("raw_error", ""))[:1000] # 截斷避免過長
+        raw_error_log = results.get("output", results.get("raw_error", ""))[:1000]
         
+        # 1. 紀錄提交日誌
         cur.execute(
-            "INSERT INTO submission_logs (user_id, level_id, status, raw_error) VALUES (%s, %s, %s, %s)",
-            (uid, level_id, status_for_log, raw_error_log)
+            "INSERT INTO submission_logs (user_id, level_id, status, raw_error, code) VALUES (%s, %s, %s, %s, %s)",
+            (uid, level_id, status_for_log, raw_error_log, req.code)
         )
-        conn.commit() # 立即儲存提交紀錄
+        conn.commit() 
 
-        # 🌟 新增：如果提交失敗，立即在背景觸發「主動關懷」檢查
+        # 🌟 2. 處理主動介入邏輯 (不要在這裡寫 return！)
+        is_proactive = False
         if status_for_log == 'error':
+            # 檢查是否達到 5 次錯誤
+            cur.execute("""
+                SELECT COUNT(*) FROM submission_logs 
+                WHERE user_id = %s AND level_id = %s AND status = 'error' 
+                AND created_at > NOW() - INTERVAL '1 hour'
+            """, (uid, level_id))
+            error_count = cur.fetchone()['count']
+            
+            if error_count >= 5:
+                is_proactive = True
+            
+            # 觸發背景大腦 (AST 分析等)
             background_tasks.add_task(check_and_intervene, str(uid), level_id)
 
+        # 🌟 3. 處理成功通關邏輯 (如果是 success 就會跑這塊，不會再是灰色了！)
         if results["status"] == "success":
             cur.execute("SELECT * FROM user_level WHERE user_id = %s AND level_id = %s", (uid, level_id))
             record = cur.fetchone()
@@ -126,7 +140,10 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
             
             conn.commit()
 
+        # 🌟 4. 最後統一加上旗標並回傳 (全函數唯一的出口)
+        results["is_proactive"] = is_proactive
         return results
+
     finally:
         cur.close()
         conn.close()
