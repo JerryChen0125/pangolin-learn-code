@@ -1,14 +1,17 @@
-/* 登入 / 註冊 共用樣式 - 保持極簡 + 櫻花粉調 */
+/* 登入 / 註冊 共用樣式 - 遊戲風格背景 + 櫻花粉調 */
 
 * {
   box-sizing: border-box;
 }
 
 .auth-body {
-  background: #fdfaf7;          /* 極淺米粉 */
+  /* 👇 這裡是最關鍵的！請確保路徑與你的資料夾結構一致 */
+  /* 假設圖片放在 css 同層的 assets 資料夾內： url('../assets/game-bg.png') */
+  /* 如果圖片跟 css 放同一個資料夾： url('game-bg.png') */
+  background: url('../assets/01.png') center/cover no-repeat fixed;
+  background-color: #2c2124; /* 圖片載入前或找不到時的備用深色底色 */
   min-height: 100vh;
   margin: 0;
-  /*font-family: system-ui, -apple-system, sans-serif; */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -23,18 +26,29 @@
 }
 
 .auth-card {
-  background: #ffffff;
+  /* 模擬背景木板的深咖啡色調，使用漸層做出木板光影，並保持半透明 */
+  background: linear-gradient(
+    135deg,
+    rgba(92, 60, 56, 0.75) 0%, 
+    rgba(56, 33, 31, 0.85) 100%
+  );
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+
+  border: 4px solid #2e1a18; /* 搭配深色木頭的深邃邊框 */
   border-radius: 16px;
   padding: 2.5rem 2rem;
-  box-shadow: 0 6px 24px rgba(0,0,0,0.07);
+  /* 加深陰影，讓這塊小木板在背景大木板上更有立體浮出感 */
+  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.6), inset 0 0 15px rgba(0, 0, 0, 0.4);
   text-align: center;
 }
 
 .auth-logo {
   font-size: 1.9rem;
   font-weight: 700;
-  color: #e07a9a;               /* 櫻花主色 */
+  color: #e07a9a;               /* 保留櫻花主色 */
   margin: 0 0 0.8rem 0;
+  text-shadow: 1px 1px 2px rgba(224,122,154,0.2); /* 微微的文字陰影增加精緻度 */
 }
 
 .auth-subtitle {
@@ -53,43 +67,49 @@
   margin-bottom: 0.5rem;
   font-size: 0.9rem;
   color: #5c4b51;
-  font-weight: 500;
+  font-weight: 600; /* 稍微加粗讓字在複雜背景前更清晰 */
 }
 
 .form-group input {
   width: 100%;
   padding: 0.85rem 1rem;
-  border: 1px solid #e0d4d8;
+  border: 2px solid #e0d4d8; /* 加粗一點點邊框 */
   border-radius: 10px;
   font-size: 1rem;
-  transition: border-color 0.2s;
+  background: #ffffff;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .form-group input:focus {
   outline: none;
   border-color: #e07a9a;
-  box-shadow: 0 0 0 3px rgba(224,122,154,0.12);
+  box-shadow: 0 0 0 3px rgba(224,122,154,0.15);
 }
 
 .btn-primary {
   width: 100%;
   padding: 0.95rem;
-  background: #f9c8d8;          /* 櫻花粉 */
+  background: #f9c8d8;          /* 保留櫻花粉按鈕 */
   color: #5c4b51;
-  border: none;
+  border: 2px solid #e07a9a;    /* 幫按鈕加上實體邊框，增加遊戲 UI 的點擊感 */
   border-radius: 10px;
   font-size: 1.05rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: background 0.18s;
+  transition: all 0.18s;
+  box-shadow: 0 4px 0 #e07a9a;  /* 遊戲按鈕常見的立體厚度 */
 }
 
 .btn-primary:hover {
   background: #f5b0c8;
+  transform: translateY(2px);   /* 懸停時稍微往下壓 */
+  box-shadow: 0 2px 0 #e07a9a;
 }
 
 .btn-primary:active {
   background: #f09abc;
+  transform: translateY(4px);   /* 點擊時完全壓下 */
+  box-shadow: 0 0 0 #e07a9a;
 }
 
 .auth-switch {
@@ -101,7 +121,7 @@
 .auth-switch a {
   color: #e07a9a;
   text-decoration: none;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .auth-switch a:hover {
@@ -114,8 +134,9 @@
   bottom: -90px;
   right: -70px;
   width: 160px;
-  opacity: 0.85;
+  opacity: 0.95;
   pointer-events: none;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3)); /* 幫穿山甲加上陰影融入場景 */
 }
 
 /* 忘記密碼 */
