@@ -733,3 +733,25 @@ body.theme-dark .play-btn {
     border-radius: 3px;
     margin-right: 5px;
 }
+
+/* =========================================
+   🌟 自動播放按鈕專用樣式
+   ========================================= */
+.vis-play-btn {
+    background: #a8ff78 !important;
+    color: #1b5e20 !important;
+    border-color: #4CAF50 !important;
+    box-shadow: 0 4px 0 #388E3C !important;
+}
+
+.vis-play-btn:hover {
+    background: #b9ff91 !important;
+}
+
+/* 播放狀態下的樣式 (黃色暫停鍵) */
+.vis-play-btn.playing {
+    background: #fcd34d !important; 
+    color: #854d0e !important; 
+    border-color: #eab308 !important; 
+    box-shadow: 0 4px 0 #ca8a04 !important; 
+}

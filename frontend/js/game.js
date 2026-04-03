@@ -599,14 +599,17 @@ function triggerProactiveHelp(aiData) {
     
     const btnVisPrev = document.getElementById('btn-vis-prev');
     const btnVisNext = document.getElementById('btn-vis-next');
+    const btnVisPlay = document.getElementById('btn-vis-play'); // 🌟 抓取播放按鈕
     const visStepIndicator = document.getElementById('vis-step-indicator');
     const visAnimStage = document.getElementById('visualize-anim-stage');
 
     let visualizerEditor = null; 
     let currentMarkerId = null; 
     let currentStep = 0; 
-    let dynamicTraceData = []; 
-    let visPointerAnim = null; 
+    let dynamicTraceData = [];
+    let visPointerAnim = null;
+    let isVisPlaying = false; 
+    let visPlayInterval = null;
 
     function initVisualizerEditor() {
         if (!visualizerEditor && visCodeEditorContainer) {
@@ -742,6 +745,9 @@ function triggerProactiveHelp(aiData) {
 
         const targetEl = document.getElementById(targetId);
         if (targetEl) {
+            // 🌟 核心修正：讓滾動容器自動捲動，把變化的元素「置中」顯示！
+            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
             targetEl.style.transform = 'scale(1.1)';
             targetEl.style.boxShadow = '0 0 15px rgba(244, 114, 182, 0.6)';
             setTimeout(() => {
@@ -751,13 +757,11 @@ function triggerProactiveHelp(aiData) {
 
             pointer.style.display = 'block';
             
-            // 🌟 核心修正：計算滾動容器內的相對位置
             const containerRect = dynamicContent.getBoundingClientRect();
             const targetRect = targetEl.getBoundingClientRect();
-            const pointerWidth = 50;  // 🌟 動畫寬度縮小到 50
-            const pointerHeight = 50; // 🌟 動畫高度縮小到 50
+            const pointerWidth = 50;  
+            const pointerHeight = 50; 
             
-            // 加上 scrollTop / scrollLeft 確保動畫跟著滾動
             const leftPos = (targetRect.left - containerRect.left) + dynamicContent.scrollLeft + (targetRect.width / 2) - (pointerWidth / 2);
             const topPos = (targetRect.top - containerRect.top) + dynamicContent.scrollTop - (pointerHeight / 2) - 20;
             
@@ -768,12 +772,53 @@ function triggerProactiveHelp(aiData) {
         }
     }
 
+    function toggleVisPlay() {
+        if (isVisPlaying) {
+            // 暫停
+            clearInterval(visPlayInterval);
+            isVisPlaying = false;
+            if (btnVisPlay) {
+                btnVisPlay.innerHTML = '▶ 自動播放';
+                btnVisPlay.classList.remove('playing');
+            }
+        } else {
+            // 如果已經到最後一步，從頭開始
+            if (currentStep >= dynamicTraceData.length - 1) {
+                currentStep = 0;
+                renderStep(currentStep);
+            }
+            
+            // 開始播放
+            isVisPlaying = true;
+            if (btnVisPlay) {
+                btnVisPlay.innerHTML = '⏸ 暫停';
+                btnVisPlay.classList.add('playing');
+            }
+            
+            visPlayInterval = setInterval(() => {
+                if (currentStep < dynamicTraceData.length - 1) {
+                    currentStep++;
+                    renderStep(currentStep);
+                } else {
+                    // 播到底自動暫停
+                    toggleVisPlay(); 
+                }
+            }, 1200); // 設定 1.2 秒一步，讓學生有時間看動畫跟程式碼
+        }
+    }
+
     if (btnVisPrev) btnVisPrev.addEventListener('click', () => {
+        if (isVisPlaying) toggleVisPlay(); // 手動操作時中斷播放
         if (currentStep > 0) { currentStep--; renderStep(currentStep); }
     });
+    
     if (btnVisNext) btnVisNext.addEventListener('click', () => {
+        if (isVisPlaying) toggleVisPlay(); // 手動操作時中斷播放
         if (currentStep < dynamicTraceData.length - 1) { currentStep++; renderStep(currentStep); }
     });
+
+    // 🌟 綁定自動播放按鈕
+    if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
 
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
