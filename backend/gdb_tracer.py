@@ -102,12 +102,12 @@ while step_count < MAX_STEPS:
 
                                 # 🌟 強制顯示陣列的 0
                                 if is_in_executed_line:
-                                    # 1. 優先判斷是否為「整體初始化」 (例如 int arr[3] = {0}; 或 char str[] = "Hi";)
-                                    if '=' in executed_code and ('{' in executed_code or '"' in executed_code):
+                                    # 1. 嚴格判斷是否為「整體初始化」 (避開 if (arr[i] == 0) { 的誤判地雷)
+                                    if re.search(r'\b' + re.escape(var_name) + r'\b\s*(\[.*?\])?\s*=\s*([{\"])', executed_code):
                                         for i in range(length):
                                             initialized_mask[var_name][i] = True
                                     else:
-                                        # 2. 如果不是整體初始化，才判斷是否為「單一元素賦值」 (例如 arr[0] = 0;)
+                                        # 2. 單一元素賦值
                                         idx_match = re.search(r'\b' + re.escape(var_name) + r'\s*\[\s*(\d+)\s*\]\s*=', executed_code)
                                         if idx_match:
                                             try:
@@ -136,13 +136,13 @@ while step_count < MAX_STEPS:
                                     initial_states[var_name] = current_val
                                     initialized_mask[var_name] = False
                                 
-                                # 🌟 只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變 (阻擋編譯器偷跑)
+                                # 🌟 只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變
                                 if not is_future_var:
                                     if current_val != initial_states[var_name]: 
                                         initialized_mask[var_name] = True
                                 
-                                # 🌟 強制顯示：就算值剛好跟垃圾值的 0 一樣，只要程式碼有提到它，就強制顯示出來！
-                                if is_in_executed_line:
+                                # 🌟 關鍵修復：如果是 scanf，絕對不強制曝光，避免讀取失敗導致垃圾值跑出來！
+                                if is_in_executed_line and "scanf" not in executed_code:
                                     initialized_mask[var_name] = True
 
                                 if not initialized_mask[var_name]: state[var_name] = "" 

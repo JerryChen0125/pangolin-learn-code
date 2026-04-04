@@ -86,6 +86,7 @@ function triggerProactiveHelp(aiData) {
     let currentMarkers = []; 
     let lintTimeout; // 🌟 即時檢查的計時器
     let guidanceTimeout;
+    let currentLevelInputData = "";// 🌟 新增：用來儲存當前關卡的真實測資
 
     // ==========================================
     // 1. 初始化 Ace Editor 與 即時偵錯 (Debounce)
@@ -214,14 +215,23 @@ function triggerProactiveHelp(aiData) {
             const outputDescArea = document.getElementById('output-desc-text');
             if (outputDescArea) outputDescArea.innerHTML = data.output_description || "請參考題目描述。";
 
-            // 4. 更新範例區塊 (安全檢查：如果 data.examples 不存在，就顯示簡化版)
+            // 4. 更新範例區塊
             let exampleHtml = "";
             if (data.examples && Array.isArray(data.examples) && data.examples.length > 0) {
+                
+                // 🌟 關鍵淨化：
+                // 1. .replace(/　/g, ' ') -> 把所有全形空白替換成半形空白
+                // 2. .trim() -> 去除前後多餘空白
+                // 3. + "\n" -> 強制加上換行符號，確保 scanf 順利吞下最後一個數字
+                currentLevelInputData = data.examples[0].input_data.replace(/　/g, ' ').trim() + "\n";
+
                 exampleHtml = `
                     <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border-light);">
                     <h4 style="margin-bottom: 10px;">📋 範例輸入/輸出：</h4>
                     <pre style="background: var(--pre-bg); color: var(--pre-text); padding: 15px; border-radius: 8px; font-family: monospace; white-space: pre-wrap;">${data.examples.map(ex => `輸入：\n${ex.input_data}\n\n輸出：\n${ex.output_data}`).join('\n\n---\n\n')}</pre>
                 `;
+            } else {
+                currentLevelInputData = "";
             }
             if (descArea) descArea.innerHTML += exampleHtml;
 
@@ -803,7 +813,7 @@ function triggerProactiveHelp(aiData) {
                     // 播到底自動暫停
                     toggleVisPlay(); 
                 }
-            }, 1200); // 設定 1.2 秒一步，讓學生有時間看動畫跟程式碼
+            }, 2000); // 設定 1.2 秒一步，讓學生有時間看動畫跟程式碼
         }
     }
 
@@ -859,10 +869,14 @@ function triggerProactiveHelp(aiData) {
                 btnVisNext.disabled = true;
                 visStepIndicator.innerText = "載入中...";
 
+                // 🌟 關鍵修改：將真正的 currentLevelInputData 傳給後端！
                 fetch('http://localhost:5000/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code: codeStr })
+                    body: JSON.stringify({ 
+                        code: codeStr,
+                        input_data: currentLevelInputData // 👈 就是加了這行
+                    })
                 })
                 .then(res => res.json())
                 .then(data => {
