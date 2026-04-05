@@ -215,6 +215,17 @@ def lint_c_code(code: str):
 
 def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
     """編譯並利用 GDB 產生程式碼的執行追蹤數據"""
+
+    # 🌟 終端機魔法：強制關閉 C 語言的 stdout 緩衝區
+    # 這樣就算只印出一個 '*' (沒有換行)，也會立刻寫入 stdout.txt 給 GDB 抓取！
+    # 修正：移除多餘的 \n，將 setvbuf 直接接在 { 後面同行，確保行號絕對不偏移！
+    code = re.sub(
+        r'(int\s+main\s*\([^)]*\)\s*\{)', 
+        r'\1 setvbuf(stdout, NULL, _IONBF, 0);', 
+        code, 
+        count=1
+    )
+
     with tempfile.TemporaryDirectory() as temp_dir:
         source_path = os.path.join(temp_dir, "main.c")
         exec_path = os.path.join(temp_dir, "main")

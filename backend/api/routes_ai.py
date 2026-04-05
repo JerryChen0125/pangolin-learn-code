@@ -149,20 +149,23 @@ async def ai_detect_endpoint(req: AIDetectRequest):
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    prompt = (
+    prompt = ( #還須調整
         "你是極度精簡且專業的 C 語言程式審核助手。\n"
         "會給你一串 C 語言程式碼，幫我分析此程式碼是否有問題。\n"
         "用繁體中文回答。\n"
-        "格式請嚴格遵守以下排列：\n"
-        "1.問題種類：[種類]\n"
-        "2.問題行數範圍：[第?行到第?行]\n"
+        "格式請嚴格遵守以下排列，且不印出[]，也不讀取註解：\n"
+        
+        "1.問題種類：[種類(但不包含安全性問題、緩衝區溢位問題)]\n"
+        "2.問題程式：[有問題的程式碼(可以以...做範圍省略，直接接在冒號後)]\n"
         "3.問題原因：[原因]\n"
         "4.建議修改方式：[用引導的，不要直接給要改什麼]\n"
+        "5.信心程度：[代表你對此判斷的信心，用 % 數表示]\n"
+        "分隔線:[_____________________________]\n"
     )
 
     try:
         response = await client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-4o", #原本是gpt-3.5-turbo
             messages=[
                 {"role": "system", "content": prompt},
                 {"role": "user", "content": code}

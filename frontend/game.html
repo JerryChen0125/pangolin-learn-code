@@ -127,11 +127,21 @@
                 </div>
                 
                 <div class="vis-panel vis-anim-panel">
-                    <h3 class="vis-sub-title-pink">程式邏輯動畫</h3>
+                    <div class="vis-anim-header">
+                        <h3 class="vis-sub-title-pink" style="margin-bottom: 0;">程式邏輯動畫</h3>
+                        <div class="vis-view-toggles">
+                            <button id="btn-view-memory" class="vis-view-btn active">📦 記憶體</button>
+                            <button id="btn-view-terminal" class="vis-view-btn">🖥️ 終端機</button>
+                        </div>
+                    </div>
                     
                     <div id="visualize-anim-stage" class="vis-anim-stage">
                         <p style="color: #aaa; text-align: center;">尚未產生視覺化結果...</p>
-                        </div>
+                    </div>
+
+                    <div id="vis-terminal-stage" class="vis-anim-stage" style="display: none; background: #1e1e1e; padding: 25px; overflow-y: auto;">
+                        <div style="font-family: 'Courier New', monospace; font-size: 1.4rem; color: #a8ff78; white-space: pre-wrap; word-break: break-all; width: 100%; text-align: left;"><span id="vis-terminal-content"></span><span class="terminal-cursor"></span></div>
+                    </div>>
                     
                     <div class="vis-controls-panel">
                         <button id="btn-vis-prev" class="choice-btn unified-btn vis-control-btn">⬅ 上一步</button>

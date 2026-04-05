@@ -755,3 +755,59 @@ body.theme-dark .play-btn {
     border-color: #eab308 !important; 
     box-shadow: 0 4px 0 #ca8a04 !important; 
 }
+
+/* =========================================
+   🌟 視覺化視角切換與終端機樣式
+   ========================================= */
+.vis-anim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 0 5px;
+}
+
+.vis-view-toggles {
+    display: flex;
+    gap: 5px;
+    background: #fdfaf7;
+    padding: 4px;
+    border-radius: 20px;
+    border: 2px solid var(--border-light);
+}
+
+.vis-view-btn {
+    padding: 6px 15px;
+    border-radius: 15px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-weight: bold;
+    color: var(--text-main);
+    transition: all 0.2s;
+    outline: none;
+}
+
+.vis-view-btn.active {
+    background: #f472b6;
+    color: white;
+    box-shadow: 0 2px 5px rgba(244, 114, 182, 0.4);
+}
+
+/* 終端機獨特外框 */
+#vis-terminal-stage {
+    border: 4px solid #333;
+    box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+}
+
+/* 終端機閃爍游標 */
+.terminal-cursor {
+    display: inline-block;
+    width: 10px;
+    height: 1.2rem;
+    background: #a8ff78;
+    animation: blink 1s step-end infinite;
+    vertical-align: bottom;
+    margin-left: 4px;
+}
+@keyframes blink { 50% { opacity: 0; } }

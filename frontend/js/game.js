@@ -660,6 +660,19 @@ function triggerProactiveHelp(aiData) {
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
 
+        // 🌟 新增：同步更新終端機畫面 (加入可視化空白)
+        const terminalEl = document.getElementById('vis-terminal-content');
+        if (terminalEl) {
+            // 1. 先用我們寫好的 escapeHTML 把特殊字元跳脫，避免 HTML 標籤被破壞
+            let safeStdout = escapeHTML(stepData.stdout || "");
+            
+            // 2. 把所有的空白鍵 ( ) 替換成帶有半透明 CSS 樣式的中點 (·)
+            safeStdout = safeStdout.replace(/ /g, '<span style="opacity: 0.3; font-weight: normal;">·</span>');
+            
+            // 3. 因為我們加入了 <span> 標籤，所以這裡必須改用 innerHTML
+            terminalEl.innerHTML = safeStdout;
+        }
+
         // 2. 更新編輯器高亮 (使用修正後的 targetRow)
         const Range = ace.require("ace/range").Range;
         if (currentMarkerId) visualizerEditor.session.removeMarker(currentMarkerId);
@@ -830,9 +843,33 @@ function triggerProactiveHelp(aiData) {
     // 🌟 綁定自動播放按鈕
     if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
 
+    // 🌟 新增：綁定視角切換按鈕
+    // ==========================================
+    const btnViewMemory = document.getElementById('btn-view-memory');
+    const btnViewTerminal = document.getElementById('btn-view-terminal');
+    const stageMemory = document.getElementById('visualize-anim-stage');
+    const stageTerminal = document.getElementById('vis-terminal-stage');
+
+    if (btnViewMemory && btnViewTerminal) {
+        btnViewMemory.addEventListener('click', () => {
+            btnViewMemory.classList.add('active');
+            btnViewTerminal.classList.remove('active');
+            stageMemory.style.display = 'block'; 
+            stageTerminal.style.display = 'none';
+        });
+        btnViewTerminal.addEventListener('click', () => {
+            btnViewTerminal.classList.add('active');
+            btnViewMemory.classList.remove('active');
+            stageTerminal.style.display = 'block';
+            stageMemory.style.display = 'none';
+        });
+    }
+
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
+                // 🌟 新增：每次打開時重置為記憶體視角
+                if (btnViewMemory) btnViewMemory.click();
                 initVisualizerEditor();
                 const codeStr = editor.getValue();
                 
