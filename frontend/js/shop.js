@@ -82,7 +82,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
 async function fetchUserPetals() {
     try {
-        const response = await fetch('/api/user/petals');
+        // 🌟 改為相對路徑，避免跨域連線失敗
+        const response = await fetch('/api/user/petals', { credentials: 'include' });
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         
@@ -92,14 +93,15 @@ async function fetchUserPetals() {
     } catch (error) {
         console.log('⚠️ 無法連接 API 取得花瓣數，進入備用資料區塊。錯誤原因:', error);
         
-        // 👇 將備用資料改成與 db.sql 中 user_id = 1 (student1) 完全一致的 60 花瓣
-        currentPoints = 60;
+        // 👇 發生錯誤時，預設花瓣數應為 0
+        currentPoints = 0;
         document.getElementById('current-points').innerText = currentPoints;
     }
 }
 
 async function fetchShopItems() {
     try {
+        // 🌟 改為相對路徑
         const response = await fetch('/api/shop');
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
@@ -168,7 +170,7 @@ function setupQuantityButtons() {
     });
 }
 
-function handlePurchase() {
+async function handlePurchase() {
     const rows = document.querySelectorAll('.item-card');
     let totalCost = 0;
     let purchaseData = []; 
@@ -190,11 +192,29 @@ function handlePurchase() {
     if (totalCost === 0) return alert("請增加商品數量！");
 
     if (currentPoints >= totalCost) {
-        currentPoints -= totalCost;
-        document.getElementById('current-points').innerText = currentPoints;
-        alert(`購買成功！總共花費 ${totalCost} 櫻花積分`);
-        
-        rows.forEach(row => row.querySelector('.qty-input').value = 0);
+        try {
+            // 🌟 改為相對路徑
+            const response = await fetch('/api/shop/purchase', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ total_cost: totalCost, items: purchaseData })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok && data.success) {
+                currentPoints = data.new_petals;
+                document.getElementById('current-points').innerText = currentPoints;
+                alert(`購買成功！總共花費 ${totalCost} 櫻花積分`);
+                rows.forEach(row => row.querySelector('.qty-input').value = 0);
+            } else {
+                alert(data.detail || "購買失敗，請稍後再試。");
+            }
+        } catch (error) {
+            console.error('購買 API 錯誤:', error);
+            alert("連線到伺服器失敗，無法完成購買。");
+        }
     } else {
         alert(`櫻花積分不足！你需要 ${totalCost} 積分，目前只有 ${currentPoints} 積分。`);
     }

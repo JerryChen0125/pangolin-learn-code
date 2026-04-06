@@ -105,7 +105,7 @@ async def register_user(request: Request):
                 raise HTTPException(status_code=400, detail="此信箱已註冊過")
 
         await conn.execute(
-            "INSERT INTO users (username, email, password, usertype) VALUES ($1, $2, $3, 'user');",
+            "INSERT INTO users (username, email, password, usertype, own_petals, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
             actual_username, actual_email, actual_password
         )
         await conn.close()
