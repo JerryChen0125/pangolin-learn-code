@@ -159,6 +159,14 @@ async def login_user(request: Request):
         print(f"登入發生錯誤: {e}")
         raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
 
+@router.post("/api/logout")
+async def logout_user():
+    # 🌟 清除全域登入狀態與 Cookie
+    db.CURRENT_LOGGED_IN_USER = None
+    response = JSONResponse(content={"success": True, "message": "登出成功！", "redirect": "/index.html"})
+    response.delete_cookie(key="user_id", path="/")
+    return response
+
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: Optional[str] = Cookie(None)):
     conn = db.get_db_connection()
