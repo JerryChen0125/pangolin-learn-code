@@ -7,8 +7,13 @@ body {
     overflow: hidden; /* 防止視窗出現滾動條 */
     
     /*font-family: "Microsoft JhengHei", sans-serif;*/
-    /* 粉嫩漸層背景 */
-    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
+    
+    /* === 修改這裡：換成你的背景圖片 === */
+    /* 請確保 url 裡面的路徑正確指向你存放圖片的位置 */
+    background-image: url('../assets/03.png');
+    background-size: cover;      /* 讓圖片等比例縮放，完全填滿視窗 */
+    background-position: center; /* 讓圖片保持在正中央 */
+    background-repeat: no-repeat;/* 防止圖片因視窗過大而重複排列 */
 }
 
 .shop-box {
