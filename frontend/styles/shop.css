@@ -19,7 +19,14 @@ body {
 .shop-box {
     width: 900px;
     height: 600px;
-    background: #ffffff;
+    
+    /* 👇 主要修改這裡：改成 65% 透明度的白色，並加上毛玻璃效果 */
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid rgba(255, 255, 255, 0.5); /* 加一點微透明邊框增加質感 */
+    /* 👆 修改結束 */
+
     border-radius: 20px;
     box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
     display: flex;

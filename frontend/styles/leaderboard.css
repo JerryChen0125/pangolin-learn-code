@@ -42,17 +42,24 @@ body {
     padding: 20px 40px;
     display: flex;
     flex-direction: column;
-    background-color: #ffffff;
+    background-color: transparent; /* 改為透明，讓外層毛玻璃透出來 */
 }
 
 .leaderboard-box {
     width: 800px;
     height: 550px;
-    background: #ffffff;
+    
+    /* 👇 主要修改這裡：改成 65% 透明度的白色，並加上毛玻璃效果 */
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    /* 👆 修改結束 */
+    
     border-radius: 20px;
     box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
     display: flex;
-    flex-direction: column; /* 👉 新增這行，讓它變成上下排列 */
+    flex-direction: column;
     overflow: hidden;
     position: relative;
     z-index: 10;
@@ -109,7 +116,7 @@ body {
     padding: 30px 40px;
     display: flex;
     flex-direction: column;
-    background-color: #ffffff;
+    background-color: transparent; /* 改為透明 */
 }
 
 /* 列表標題 */
