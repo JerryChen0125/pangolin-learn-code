@@ -26,9 +26,9 @@
     <p class="auth-subtitle">寓教於樂，一起刷題 ➔ 種櫻花 ➔ 變強！</p>
 
     <div class="cta-group">
-        <a href="levels.html" class="btn btn-primary">  <span class="leaf-icon"></span>開始刷題
+        <a href="levels.html" class="btn btn-primary auth-link">  <span class="leaf-icon"></span>開始刷題
         </a>
-        <a href="shop.html" class="btn btn-secondary" data-target="shop">
+        <a href="shop.html" class="btn btn-secondary auth-link" data-target="shop">
             <span class="leaf-icon"></span>櫻花商店
         </a>
         <a href="leaderboard.html" class="btn btn-tertiary" data-target="leaderboard">
@@ -45,6 +45,23 @@
       </div>
     </div>
   </div>
+
+  <script>
+    // 取得所有標記為需要登入權限的連結
+    const authLinks = document.querySelectorAll('.auth-link');
+    
+    authLinks.forEach(link => {
+      link.addEventListener('click', function(e) {
+        // 這裡假設你登入成功後，會在 localStorage 存入名為 'token' 的資料
+        // 你可以依照實際登入的 key (例如 'user_id' 或 'session') 進行替換
+        const isLoggedIn = localStorage.getItem('token'); 
+        if (!isLoggedIn) {
+          e.preventDefault(); // 阻止瀏覽器前往 levels.html 或 shop.html
+          window.location.href = 'login.html'; // 重新導向至登入頁面
+        }
+      });
+    });
+  </script>
 
   <script src="./js/index.js"></script>
 </body>
