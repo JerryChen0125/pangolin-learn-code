@@ -105,7 +105,7 @@ async def register_user(request: Request):
                 raise HTTPException(status_code=400, detail="此信箱已註冊過")
 
         await conn.execute(
-            "INSERT INTO users (username, email, password, usertype) VALUES ($1, $2, $3, 'user');",
+            "INSERT INTO users (username, email, password, usertype, own_petals, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
             actual_username, actual_email, actual_password
         )
         await conn.close()
@@ -158,6 +158,14 @@ async def login_user(request: Request):
     except Exception as e:
         print(f"登入發生錯誤: {e}")
         raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
+
+@router.post("/api/logout")
+async def logout_user():
+    # 🌟 清除全域登入狀態與 Cookie
+    db.CURRENT_LOGGED_IN_USER = None
+    response = JSONResponse(content={"success": True, "message": "登出成功！", "redirect": "/index.html"})
+    response.delete_cookie(key="user_id", path="/")
+    return response
 
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: Optional[str] = Cookie(None)):

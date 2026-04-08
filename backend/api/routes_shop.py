@@ -1,6 +1,8 @@
 import os
 import asyncpg
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Cookie, Request
+from typing import Optional
+import core.database as db
 
 router = APIRouter()
 
@@ -60,3 +62,43 @@ async def get_leaderboard(limit: int = 50):
     except Exception as e:
         print(f"Leaderboard API 查詢發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.post("/api/shop/purchase")
+async def purchase_items(request: Request, user_id: Optional[str] = Cookie(None)):
+    data = await request.json()
+    total_cost = data.get("total_cost", 0)
+    items = data.get("items", [])
+    
+    # 計算購買了多少肥料
+    fertilizer_qty = sum(item['qty'] for item in items if "肥料" in item['name'])
+
+    db_url = os.getenv("DATABASE_URL")
+    uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+    
+    try:
+        conn = await asyncpg.connect(db_url)
+        # 獲取目前使用者的花瓣與肥料數
+        user = await conn.fetchrow("SELECT own_petals, fertilizer FROM users WHERE user_id = $1;", uid)
+        if not user:
+            await conn.close()
+            raise HTTPException(status_code=404, detail="找不到使用者資料")
+            
+        if user["own_petals"] < total_cost:
+            await conn.close()
+            raise HTTPException(status_code=400, detail="花瓣數不足")
+            
+        new_petals = user["own_petals"] - total_cost
+        new_fertilizer = (user["fertilizer"] or 0) + fertilizer_qty
+        
+        # 更新資料庫中的花瓣與肥料
+        await conn.execute(
+            "UPDATE users SET own_petals = $1, fertilizer = $2 WHERE user_id = $3;",
+            new_petals, new_fertilizer, uid
+        )
+        await conn.close()
+        return {"success": True, "new_petals": new_petals, "new_fertilizer": new_fertilizer}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"購買發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail="購買失敗，請稍後再試")

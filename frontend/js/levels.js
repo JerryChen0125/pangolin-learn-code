@@ -215,4 +215,26 @@ document.addEventListener("DOMContentLoaded", () => {
             }, i * 60);
         }
     }
+
+    // =========================================
+    // 登出邏輯
+    // =========================================
+    const logoutBtn = document.querySelector('.logout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', async () => {
+            try {
+                const res = await fetch('http://localhost:5000/api/logout', { method: 'POST' });
+                if (res.ok) {
+                    sessionStorage.removeItem('userData'); // 清除前端儲存的登入資訊
+                    window.location.href = 'index.html';   // 跳轉回首頁
+                } else {
+                    alert('登出失敗，請稍後再試');
+                }
+            } catch (error) {
+                console.error('登出發生錯誤:', error);
+                sessionStorage.removeItem('userData');
+                window.location.href = 'index.html'; // 就算斷線，也強制讓前端跳回首頁
+            }
+        });
+    }
 });
