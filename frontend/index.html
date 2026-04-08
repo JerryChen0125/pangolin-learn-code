@@ -4,17 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>穿山甲陪你學程式</title>
-  <link rel="stylesheet" href="styles/welcome.css">
+  <link rel="stylesheet" href="styles/index.css">
   <link rel="stylesheet" href="styles/base.css">
 </head>
 
 <body>
   <nav class="navbar">
     <div class="nav-container">
-      <a href="index.html" class="logo">穿山甲學程式</a>
+      <div class="nav-center">
+        <a href="index.html" class="logo">穿山甲學程式</a>
+      </div>
       <ul class="nav-links">
         <li><a href="login.html">登入</a></li>
-        <li><a href="register.html">註冊</a></li>
       </ul>
     </div>
   </nav>
@@ -22,10 +23,7 @@
   <div class="sakura-rain"></div>
 
   <div class="container">
-    <header class="header">
-      <h1>穿山甲陪你學 C</h1>
-      <p class="tagline">寓教於樂，一起種櫻花、刷題、變強！</p>
-    </header>
+    <p class="auth-subtitle">寓教於樂，一起刷題 ➔ 種櫻花 ➔ 變強！</p>
 
     <div class="cta-group">
         <a href="levels.html" class="btn btn-primary">  <span class="leaf-icon"></span>開始刷題
@@ -37,8 +35,17 @@
             <span class="leaf-icon"></span>櫻花積分排行榜
         </a>
     </div>
+
+    <div class="notice-box">
+      <div class="notice-header">
+        <span class="notice-icon">📢</span> 系統公告 Notice
+      </div>
+      <div class="notice-content">
+        目前尚未公告
+      </div>
+    </div>
   </div>
 
-  <script src="./js/main.js"></script>
+  <script src="./js/index.js"></script>
 </body>
 </html>

@@ -4,20 +4,62 @@ body {
     justify-content: center;
     align-items: center;
     min-height: 100vh;
-    overflow: hidden; /* 防止視窗出現滾動條 */
+    overflow: hidden; 
     
-    /*font-family: "Microsoft JhengHei", sans-serif;*/
-    /* 粉嫩漸層背景 (與商店相同) */
-    background: linear-gradient(180deg, #ffe4e1 0%, #ffb7c5 100%);
+    /* 1. 設定背景圖片 */
+    background-image: url('../assets/03.png');
+    
+    /* 2. 加上這些設定，讓圖片可以完美填滿整個網頁 */
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    
+    /* 3. 把原本的漸層刪掉，或者改成備用的底色 (當圖片失效時顯示) */
+    background-color: #ffe4e1; 
+}
+
+/* ====================
+   新增：像商店一樣的排版
+   ==================== */
+.leaderboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 30px;
+    border-bottom: 2px solid #fff0f3;
+}
+
+.leaderboard-title {
+    color: #333;
+    margin: 0;
+    font-size: 24px;
+    letter-spacing: 2px;
+    font-weight: bold;
+}
+
+.leaderboard-body {
+    flex: 1;
+    padding: 20px 40px;
+    display: flex;
+    flex-direction: column;
+    background-color: transparent; /* 改為透明，讓外層毛玻璃透出來 */
 }
 
 .leaderboard-box {
     width: 800px;
     height: 550px;
-    background: #ffffff;
+    
+    /* 👇 主要修改這裡：改成 65% 透明度的白色，並加上毛玻璃效果 */
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 2px solid rgba(255, 255, 255, 0.5);
+    /* 👆 修改結束 */
+    
     border-radius: 20px;
     box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
     display: flex;
+    flex-direction: column;
     overflow: hidden;
     position: relative;
     z-index: 10;
@@ -36,13 +78,10 @@ body {
 
 /* 返回鍵 */
 .back-btn {
-    position: absolute;
-    top: 20px;
-    left: 20px;
     width: 40px;
     height: 40px;
     border-radius: 50%;
-    background-color: #ffffff;
+    background-color: #fff0f3;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -51,7 +90,7 @@ body {
     font-size: 20px;
     font-weight: bold;
     transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(255, 183, 197, 0.4);
+    /* 取消了原本的 position absolute，讓它能在標題列中排好 */
 }
 
 .back-btn:hover {
@@ -77,7 +116,7 @@ body {
     padding: 30px 40px;
     display: flex;
     flex-direction: column;
-    background-color: #ffffff;
+    background-color: transparent; /* 改為透明 */
 }
 
 /* 列表標題 */
