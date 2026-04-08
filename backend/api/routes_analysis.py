@@ -1,3 +1,4 @@
+# backend/api/routes_analysis.py
 import os
 import json
 from fastapi import APIRouter, Cookie, HTTPException
@@ -5,46 +6,14 @@ from typing import Optional
 from openai import AsyncOpenAI
 import core.database as db
 from agents.prompts import ANALYSIS_SYSTEM_PROMPT
-from datetime import datetime, timedelta
+
+# 🌟 匯入我們新寫好的 RAG 儀表板連結檢索函數
+from rag import get_links_for_dashboard
 
 router = APIRouter(tags=["Analysis"])
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-# 🌟 2026 最新修復版教材資料庫 (W3Schools + 良葛格學習筆記)
-TEACHING_RESOURCES = {
-    "基礎語法": [
-        {"title": "C 語言語法基礎 (W3Schools)", "url": "https://www.w3schools.com/c/c_syntax.php"},
-        {"title": "Hello! World! (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/HelloWorld.html"}
-    ],
-    "變數": [
-        {"title": "C 語言變數與資料型態 (W3Schools)", "url": "https://www.w3schools.com/c/c_variables.php"},
-        {"title": "變數宣告與型態 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/Variable.html"}
-    ],
-    "輸入輸出": [
-        {"title": "C 語言使用者輸入 (W3Schools)", "url": "https://www.w3schools.com/c/c_user_input.php"},
-        {"title": "標準輸入 printf 與 scanf (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/PrintfScanf.html"}
-    ],
-    "條件判斷": [
-        {"title": "C 語言條件判斷 (W3Schools)", "url": "https://www.w3schools.com/c/c_conditions.php"},
-        {"title": "if 條件判斷 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/IfStatement.html"}
-    ],
-    "迴圈": [
-        {"title": "C 語言 for 迴圈 (W3Schools)", "url": "https://www.w3schools.com/c/c_for_loop.php"},
-        {"title": "for 迴圈控制 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/ForLoop.html"}
-    ],
-    "陣列": [
-        {"title": "C 語言陣列 Arrays (W3Schools)", "url": "https://www.w3schools.com/c/c_arrays.php"},
-        {"title": "一維陣列基礎 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/OneDimArray.html"}
-    ],
-    "指標": [
-        {"title": "C 語言指標 Pointers (W3Schools)", "url": "https://www.w3schools.com/c/c_pointers.php"},
-        {"title": "指標與位址 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/Pointer.html"}
-    ],
-    "函數": [
-        {"title": "C 語言函數 Functions (W3Schools)", "url": "https://www.w3schools.com/c/c_functions.php"},
-        {"title": "函式簡介與使用 (良葛格學習筆記)", "url": "https://openhome.cc/Gossip/CGossip/FunctionABC.html"}
-    ]
-}
+# (原本寫死的 TEACHING_RESOURCES 已經光榮退役，被我們刪掉了！)
 
 @router.get("/api/user/analysis/{level_id}")
 async def get_personal_learning_report(level_id: int, user_id: Optional[str] = Cookie(None)):
@@ -60,8 +29,6 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
 
         if cache_record:
             last_updated = cache_record['last_updated']
-            
-            # 🔍 關鍵升級：去 submission_logs 查查看，上次快取之後，有沒有出現「新的錯誤」？
             new_error_query = """
                 SELECT COUNT(*) FROM submission_logs 
                 WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND created_at > $3
@@ -69,14 +36,13 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
             new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
 
             if new_errors_count == 0:
-                # 命中快取！沒有新錯誤，代表舊的診斷書 100% 準確
                 print(f"🚀 命中快取！沒有發現新錯誤，直接回傳第 {level_id} 關的舊診斷書！")
                 return json.loads(cache_record['analysis_data'])
             else:
-                # 發現新錯誤！快取失效！
                 print(f"⚠️ 發現 {new_errors_count} 筆新錯誤！快取失效，準備重新呼叫 AI 醫生...")
+
         # ==========================================
-        # 🌟 2. 沒快取或已過期，準備呼叫 AI (Cache Miss)
+        # 🌟 2. 準備呼叫 AI (Cache Miss)
         # ==========================================
         print(f"🧠 快取過期或不存在，啟動 AI 深度分析第 {level_id} 關...")
         
@@ -103,16 +69,22 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
         
         report_data = json.loads(response.choices[0].message.content)
         
-        # 配對教學連結
-        trusted_links = []
-        tags_from_ai = report_data.get("concept_tags", [])
-        for tag in tags_from_ai:
-            if tag in TEACHING_RESOURCES:
-                trusted_links.extend(TEACHING_RESOURCES[tag])
-        report_data["trusted_links"] = trusted_links[:4]
+        # ==========================================
+        # 🌟 3. RAG 檢索增強：自動從 links 資料夾找網址
+        # ==========================================
+        # 為了容錯，如果 AI 沒有給 summary，我們就拿它的 concept_tags 來搜尋
+        ai_summary = report_data.get("summary", "")
+        if not ai_summary:
+            ai_summary = " ".join(report_data.get("concept_tags", ["基礎語法"]))
+            
+        print(f"🔍 準備用 AI 總結進行向量搜尋: {ai_summary[:20]}...")
+        
+        # 呼叫你的強大 RAG 函數，自動把 Markdown 的網址萃取出來！
+        trusted_links = await get_links_for_dashboard(ai_summary)
+        report_data["trusted_links"] = trusted_links
 
         # ==========================================
-        # 🌟 3. 將新的診斷結果存入快取 (Update Cache)
+        # 🌟 4. 將新的診斷結果存入快取 (Update Cache)
         # ==========================================
         upsert_query = """
             INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
@@ -120,7 +92,6 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
             ON CONFLICT (user_id, level_id) 
             DO UPDATE SET analysis_data = EXCLUDED.analysis_data, last_updated = CURRENT_TIMESTAMP;
         """
-        # 將 dict 轉回 JSON 字串存入資料庫
         await conn.execute(upsert_query, uid, level_id, json.dumps(report_data))
 
         return report_data

@@ -10,9 +10,9 @@ from dotenv import load_dotenv
 import core.database as db
 from models.schemas import ChatRequest, ScaffoldRequest, AIDetectRequest
 from utils.helpers import clean_json_string
-from rag import retrieve_knowledge_vector
 
-# 🌟 引入你的 WebSocket 管理員與 AI 反思大腦
+from rag import get_context_for_tutor
+
 from api.websockets import manager
 from agents.reflexion_loop import reflexion_generate
 from agents.prompts import SCAFFOLD_SYSTEM_PROMPT, SCAFFOLD_USER_MESSAGE
@@ -22,7 +22,7 @@ router = APIRouter()
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 # ==========================================
-# 1. AI 聊天室 (保留你原本的邏輯)
+# 1. AI 聊天室
 # ==========================================
 @router.post("/api/chat")
 async def chat_with_ai(req: ChatRequest):
@@ -36,7 +36,8 @@ async def chat_with_ai(req: ChatRequest):
         cur.execute("SELECT title, description, input_description, output_description FROM level WHERE level_id = %s", (req.level_id,))
         level_info = cur.fetchone()
         
-        retrieved_docs = await retrieve_knowledge_vector(safe_message)
+        # 🌟 替換為新函數：從 tutor 區塊抓取教材
+        retrieved_docs = await get_context_for_tutor(safe_message)
         safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
         
         system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
@@ -72,7 +73,7 @@ async def chat_with_ai(req: ChatRequest):
         conn.close()
 
 # ==========================================
-# 2. 背景執行的 AI 反思任務 (The Background Worker)
+# 2. 背景執行的 AI 反思任務
 # ==========================================
 async def background_reflexion_task(user_id: str, level_id: int, safe_code: str, safe_error: str):
     conn = db.get_db_connection()
@@ -85,7 +86,9 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
         level_desc = level_info['description'] if level_info else '未知題目描述'
         
         search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
-        retrieved_docs = await retrieve_knowledge_vector(search_query)
+        
+        # 🌟 替換為新函數：從 tutor 區塊抓取教材
+        retrieved_docs = await get_context_for_tutor(search_query)
         safe_docs = retrieved_docs[:2000]
 
         formatted_system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
@@ -127,9 +130,8 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
         cur.close()
         conn.close()
 
-# ==========================================
-# 3. 觸發 AI 反思的 API 路由 (Scaffold)
-# ==========================================
+# ... (後面的 generate_scaffold 和 ai_detect_endpoint 維持你原本的代碼即可) ...
+
 @router.post("/api/scaffold")
 async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTasks, user_id: Optional[str] = Cookie(None)):
     uid = str(user_id) if user_id else str(db.CURRENT_LOGGED_IN_USER)
@@ -137,24 +139,19 @@ async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTa
     safe_error = req.error_message[:1000]
 
     background_tasks.add_task(background_reflexion_task, uid, req.level_id, safe_code, safe_error)
-    
     return {"status": "processing", "message": "大腦正在背景深入思考並測試程式碼中..."}
 
-# ==========================================
-# 4. AI 即時語法偵測 (Linting / 抓蟲)
-# ==========================================
 @router.post("/api/ai-detect")
 async def ai_detect_endpoint(req: AIDetectRequest):
     code = req.code[:8000]
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    prompt = ( #還須調整
+    prompt = ( 
         "你是極度精簡且專業的 C 語言程式審核助手。\n"
         "會給你一串 C 語言程式碼，幫我分析此程式碼是否有問題。\n"
         "用繁體中文回答。\n"
         "格式請嚴格遵守以下排列，且不印出[]，也不讀取註解：\n"
-        
         "1.問題種類：[種類(但不包含安全性問題、緩衝區溢位問題)]\n"
         "2.問題程式：[有問題的程式碼(可以以...做範圍省略，直接接在冒號後)]\n"
         "3.問題原因：[原因]\n"
@@ -162,19 +159,14 @@ async def ai_detect_endpoint(req: AIDetectRequest):
         "5.信心程度：[代表你對此判斷的信心，用 % 數表示]\n"
         "分隔線:[_____________________________]\n"
     )
-
     try:
         response = await client.chat.completions.create(
-            model="gpt-4o", #原本是gpt-3.5-turbo
-            messages=[
-                {"role": "system", "content": prompt},
-                {"role": "user", "content": code}
-            ],
+            model="gpt-4o",
+            messages=[{"role": "system", "content": prompt}, {"role": "user", "content": code}],
             max_tokens=300,
             temperature=0
         )
-        ai_text = response.choices[0].message.content
-        return {"ok": True, "ai": ai_text}
+        return {"ok": True, "ai": response.choices[0].message.content}
     except Exception as e:
         print("❌ ai-detect 錯誤：", str(e))
         return {"ok": False, "error": "伺服器內部錯誤，請稍後重試"}

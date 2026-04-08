@@ -46,6 +46,7 @@ services:
       - db
     volumes:
       - ./backend:/app
+      - ./knowledge:/knowledge
 
   # 4. 前端網頁服務 (Nginx)
   frontend:
