@@ -1,3 +1,9 @@
+// 🌟 檢查登入狀態：相容 localStorage 與 sessionStorage
+if (!localStorage.getItem("user_id") && !sessionStorage.getItem("userData")) {
+    alert("您尚未登入或登入已過期，請先登入！");
+    window.location.replace("login.html");
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
@@ -226,6 +232,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch('http://localhost:5000/api/logout', { method: 'POST' });
                 if (res.ok) {
                     sessionStorage.removeItem('userData'); // 清除前端儲存的登入資訊
+                    localStorage.removeItem('user_id');    // 🌟 一併清除 localStorage
                     window.location.href = 'index.html';   // 跳轉回首頁
                 } else {
                     alert('登出失敗，請稍後再試');
@@ -233,6 +240,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (error) {
                 console.error('登出發生錯誤:', error);
                 sessionStorage.removeItem('userData');
+                localStorage.removeItem('user_id');
                 window.location.href = 'index.html'; // 就算斷線，也強制讓前端跳回首頁
             }
         });

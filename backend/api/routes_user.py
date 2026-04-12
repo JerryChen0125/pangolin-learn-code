@@ -2,13 +2,15 @@ import os
 import asyncpg
 from datetime import datetime, timedelta
 from typing import Dict, Optional
-from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, Cookie
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, Cookie, Depends
 from fastapi.responses import JSONResponse
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
+from psycopg2.extras import RealDictCursor
 
 import core.database as db
 from models.schemas import EmailRequest, VerifyCodeRequest
 from utils.helpers import generate_code
+from api.dependencies import get_current_user
 
 router = APIRouter()
 verification_codes: Dict[str, dict] = {}
@@ -168,46 +170,63 @@ async def logout_user():
     return response
 
 @router.get("/api/user/profile")
-async def get_user_profile(user_id: Optional[str] = Cookie(None)):
+async def get_user_profile(user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
-    cur = conn.cursor()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+        uid = user_id
         cur.execute("SELECT username, created_at, total_petals, fertilizer FROM users WHERE user_id = %s;", (uid,))
         row = cur.fetchone()
 
         if row:
-            created_time = row["created_at"].strftime("%Y-%m-%d") if row["created_at"] else "未知"
+            # 🌟 加上嚴格的型別安全檢查，防止資料庫返回 NULL 或字串導致當機
+            created_val = row.get("created_at")
+            if created_val:
+                if hasattr(created_val, "strftime"):
+                    created_time = created_val.strftime("%Y-%m-%d")
+                else:
+                    created_time = str(created_val).split()[0] # 若為字串則直接取日期部分
+            else:
+                created_time = "未知"
+                
             return {
-                "username": row["username"],
+                "username": row.get("username", "未知"),
                 "created": created_time,
-                "total_petals": row["total_petals"],
-                "fertilizer": row["fertilizer"]
+                "total_petals": row.get("total_petals") or 0,
+                "fertilizer": row.get("fertilizer") or 0
             }
         else:
             raise HTTPException(status_code=404, detail="找不到使用者資料")
+    except Exception as e:
+        print(f"讀取帳號資訊錯誤: {e}")
+        raise HTTPException(status_code=500, detail="讀取資料失敗")
     finally:
         cur.close()
         conn.close()
 
 @router.post("/api/user/fertilize")
-async def use_fertilizer(user_id: Optional[str] = Cookie(None)):
+async def use_fertilizer(user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
-    cur = conn.cursor()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+        uid = user_id
         cur.execute("SELECT fertilizer, tree_growing FROM users WHERE user_id = %s;", (uid,))
         row = cur.fetchone()
         
         if not row:
             raise HTTPException(status_code=404, detail="找不到使用者資料")
-        if row["fertilizer"] <= 0:
+            
+        # 🌟 安全取值，避免 NULL (None) 跟數字比較時當機
+        fertilizer_count = row.get("fertilizer") or 0
+        tree_growing_count = row.get("tree_growing") or 0
+        
+        if fertilizer_count <= 0:
             raise HTTPException(status_code=400, detail="肥料不足")
-        if row["tree_growing"] >= 60:
+        if tree_growing_count >= 60:
             raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
 
-        new_fertilizer = row["fertilizer"] - 1
-        new_tree_growing = row["tree_growing"] + 1
+        new_fertilizer = fertilizer_count - 1
+        new_tree_growing = tree_growing_count + 1
 
         cur.execute(
             "UPDATE users SET fertilizer = %s, tree_growing = %s WHERE user_id = %s;",
@@ -221,10 +240,10 @@ async def use_fertilizer(user_id: Optional[str] = Cookie(None)):
         conn.close()
 
 @router.get("/api/user/petals")
-async def get_user_petals(user_id: Optional[str] = Cookie(None)):
+async def get_user_petals(user_id: int = Depends(get_current_user)):
     db_url = os.getenv("DATABASE_URL")
     try:
-        uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+        uid = user_id
         conn = await asyncpg.connect(db_url)
         query = "SELECT total_petals, own_petals FROM users WHERE user_id = $1;"
         row = await conn.fetchrow(query, uid)

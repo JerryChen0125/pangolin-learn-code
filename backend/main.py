@@ -1,7 +1,8 @@
 # backend/main.py
 import asyncio
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from dotenv import load_dotenv
 
 # 引入 RAG 初始化
@@ -36,6 +37,30 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ==========================================
+# 🌟 全域防護：擋住沒登入卻想看 HTML 的人
+# ==========================================
+@app.middleware("http")
+async def check_login_middleware(request: Request, call_next):
+    path = request.url.path
+
+    # 只攔截 .html 結尾的靜態網頁，不影響 API 運作
+    if path.endswith(".html"):
+        # 🌟 後端機制：設定「免登入白名單」，未在白名單內的 HTML 皆強制跳轉登入頁
+        allowed_pages = ["/login.html", "/register.html", "/index.html", "/forgetpw.html", "/resetpw.html"]
+        user_id = request.cookies.get("user_id")
+        
+        if not any(path.endswith(page) for page in allowed_pages):
+            if not user_id:
+                return RedirectResponse(url="/login.html")
+        else:
+            # 🌟 新增：如果已經登入，卻試圖訪問首頁或登入註冊頁面，強制導向關卡頁
+            guest_only_pages = ["/login.html", "/register.html", "/index.html"]
+            if user_id and any(path.endswith(page) for page in guest_only_pages):
+                return RedirectResponse(url="/levels.html")
+
+    return await call_next(request)
 
 # 🌟 像拼拼圖一樣，把所有 API 路由掛載上去
 app.include_router(routes_tools.router)

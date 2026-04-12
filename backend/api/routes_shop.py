@@ -1,13 +1,14 @@
 import os
 import asyncpg
-from fastapi import APIRouter, HTTPException, Cookie, Request
+from fastapi import APIRouter, HTTPException, Cookie, Request, Depends
 from typing import Optional
 import core.database as db
+from api.dependencies import get_current_user
 
 router = APIRouter()
 
 @router.get("/api/shop")
-async def get_shop_items():
+async def get_shop_items(user_id: int = Depends(get_current_user)):
     db_url = os.getenv("DATABASE_URL")
     if not db_url:
         raise HTTPException(status_code=500, detail="找不到 DATABASE_URL 環境變數")
@@ -64,7 +65,7 @@ async def get_leaderboard(limit: int = 50):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/api/shop/purchase")
-async def purchase_items(request: Request, user_id: Optional[str] = Cookie(None)):
+async def purchase_items(request: Request, user_id: int = Depends(get_current_user)):
     data = await request.json()
     total_cost = data.get("total_cost", 0)
     items = data.get("items", [])
@@ -73,7 +74,7 @@ async def purchase_items(request: Request, user_id: Optional[str] = Cookie(None)
     fertilizer_qty = sum(item['qty'] for item in items if "肥料" in item['name'])
 
     db_url = os.getenv("DATABASE_URL")
-    uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+    uid = user_id
     
     try:
         conn = await asyncpg.connect(db_url)

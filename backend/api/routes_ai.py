@@ -1,7 +1,7 @@
 # backend/api/routes_ai.py
 import os
 import json
-from fastapi import APIRouter, BackgroundTasks, Cookie
+from fastapi import APIRouter, BackgroundTasks, Cookie, Depends
 from typing import Optional
 from psycopg2.extras import RealDictCursor
 from openai import AsyncOpenAI
@@ -16,6 +16,7 @@ from rag import get_context_for_tutor
 from api.websockets import manager
 from agents.reflexion_loop import reflexion_generate
 from agents.prompts import SCAFFOLD_SYSTEM_PROMPT, SCAFFOLD_USER_MESSAGE
+from api.dependencies import get_current_user
 
 load_dotenv()
 router = APIRouter()
@@ -25,7 +26,7 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 # 1. AI 聊天室
 # ==========================================
 @router.post("/api/chat")
-async def chat_with_ai(req: ChatRequest):
+async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -133,8 +134,8 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
 # ... (後面的 generate_scaffold 和 ai_detect_endpoint 維持你原本的代碼即可) ...
 
 @router.post("/api/scaffold")
-async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTasks, user_id: Optional[str] = Cookie(None)):
-    uid = str(user_id) if user_id else str(db.CURRENT_LOGGED_IN_USER)
+async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTasks, user_id: int = Depends(get_current_user)):
+    uid = str(user_id)
     safe_code = req.code[:1500]
     safe_error = req.error_message[:1000]
 
@@ -142,7 +143,7 @@ async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTa
     return {"status": "processing", "message": "大腦正在背景深入思考並測試程式碼中..."}
 
 @router.post("/api/ai-detect")
-async def ai_detect_endpoint(req: AIDetectRequest):
+async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_current_user)):
     code = req.code[:8000]
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}

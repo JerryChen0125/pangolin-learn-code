@@ -1,3 +1,9 @@
+// 🌟 檢查登入狀態：相容 localStorage 與 sessionStorage
+if (!localStorage.getItem("user_id") && !sessionStorage.getItem("userData")) {
+    alert("您尚未登入或登入已過期，請先登入！");
+    window.location.replace("login.html");
+}
+
 // frontend/js/level_under.js
 
 // 生成背景漂浮粒子

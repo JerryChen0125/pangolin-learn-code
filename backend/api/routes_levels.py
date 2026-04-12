@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks
+from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks, Depends
 from typing import Optional
 from psycopg2.extras import RealDictCursor
 
@@ -6,15 +6,16 @@ import core.database as db
 from models.schemas import JudgeRequest
 from judge import run_c_code_with_testcases
 from api.proactive_tutor import check_and_intervene
+from api.dependencies import get_current_user
 
 router = APIRouter()
 
 @router.get("/api/levels")
-async def get_all_levels(user_id: Optional[str] = Cookie(None)):
+async def get_all_levels(user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+        uid = user_id
         cur.execute("""
             INSERT INTO users (user_id, username, password, usertype) 
             VALUES (1, '測試玩家', 'testpass', 'user') 
@@ -50,7 +51,7 @@ async def get_all_levels(user_id: Optional[str] = Cookie(None)):
         conn.close()
 
 @router.get("/api/levels/{level_id}")
-async def get_level_detail(level_id: int):
+async def get_level_detail(level_id: int, user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
@@ -87,11 +88,11 @@ async def get_level_detail(level_id: int):
 
 
 @router.post("/api/judge/{level_id}")
-async def judge_specific_level(level_id: int, req: JudgeRequest, background_tasks: BackgroundTasks, user_id: Optional[str] = Cookie(None)):
+async def judge_specific_level(level_id: int, req: JudgeRequest, background_tasks: BackgroundTasks, user_id: int = Depends(get_current_user)):
     conn = db.get_db_connection()
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
-        uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
+        uid = user_id
         cur.execute("SELECT input_data, output_data FROM testcases WHERE level_id = %s", (level_id,))
         testcases = cur.fetchall()
         

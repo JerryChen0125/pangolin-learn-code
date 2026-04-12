@@ -15,7 +15,7 @@
         <a href="index.html" class="logo">穿山甲學程式</a>
       </div>
       <ul class="nav-links">
-        <li><a href="login.html">登入</a></li>
+        <li id="nav-auth-section"><a href="login.html">登入</a></li>
       </ul>
     </div>
   </nav>
@@ -31,7 +31,7 @@
         <a href="shop.html" class="btn btn-secondary auth-link" data-target="shop">
             <span class="leaf-icon"></span>櫻花商店
         </a>
-        <a href="leaderboard.html" class="btn btn-tertiary" data-target="leaderboard">
+        <a href="leaderboard.html" class="btn btn-tertiary auth-link" data-target="leaderboard">
             <span class="leaf-icon"></span>櫻花積分排行榜
         </a>
     </div>
@@ -45,23 +45,6 @@
       </div>
     </div>
   </div>
-
-  <script>
-    // 取得所有標記為需要登入權限的連結
-    const authLinks = document.querySelectorAll('.auth-link');
-    
-    authLinks.forEach(link => {
-      link.addEventListener('click', function(e) {
-        // 這裡假設你登入成功後，會在 localStorage 存入名為 'token' 的資料
-        // 你可以依照實際登入的 key (例如 'user_id' 或 'session') 進行替換
-        const isLoggedIn = localStorage.getItem('token'); 
-        if (!isLoggedIn) {
-          e.preventDefault(); // 阻止瀏覽器前往 levels.html 或 shop.html
-          window.location.href = 'login.html'; // 重新導向至登入頁面
-        }
-      });
-    });
-  </script>
 
   <script src="./js/index.js"></script>
 </body>
