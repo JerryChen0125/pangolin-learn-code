@@ -3,6 +3,28 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchLeaderboardData();
 
     // =========================================
+    // 智慧判斷返回按鈕：未登入回首頁，已登入回關卡頁
+    // =========================================
+    // 🌟 使用 *= 進行模糊比對，無論 HTML 寫 ./levels.html 還是 levels.html 都能抓到！
+    // 🌟 新增：一併處理 <button onclick="..."> 的情況
+    const backBtns = document.querySelectorAll('a[href*="levels.html"], .back-btn, .back-button, button[onclick*="levels.html"]');
+    backBtns.forEach(btn => {
+        // 為了確保萬無一失，如果按鈕上有 onclick 屬性，先把它移除
+        if (btn.hasAttribute('onclick')) {
+            btn.removeAttribute('onclick');
+        }
+
+        btn.addEventListener('click', (e) => {
+            e.preventDefault(); // 阻止 <a> 標籤的預設跳轉行為
+            if (!localStorage.getItem("user_id") && !sessionStorage.getItem("userData")) {
+                window.location.href = "index.html"; // 未登入：返回首頁
+            } else {
+                window.location.href = "levels.html"; // 已登入：返回關卡頁
+            }
+        });
+    });
+
+    // =========================================
     // 背景魔法光點特效
     // =========================================
     const objectsContainer = document.getElementById('objects');
