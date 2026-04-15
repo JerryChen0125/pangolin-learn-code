@@ -6,23 +6,25 @@
 
 body {
   background: linear-gradient(135deg, #fff9fa 0%, #ffe4e8 100%);
-  min-height: 100vh;
+  height: 100vh; /* 將 min-height 改為 height，強制鎖定為當前視窗高度 */
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow: hidden; /* 從 overflow-x 改為隱藏全部 (垂直與水平)，強制消除滾輪 */
   font-family: "Microsoft JhengHei", sans-serif;
   background-image: url('../assets/04.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
+  display: flex;          /* 新增：將 body 設為彈性容器 */
+  flex-direction: column; /* 新增：設定內容為由上而下排列 */
 }
 
 .container {
   text-align: center;
-  padding: 4rem 3rem;
+  padding: 2rem 3rem; /* 微調：縮小上下內距 (原 4rem) 節省空間 */
   max-width: 960px;
   width: 90%;
-  margin: 5rem auto; 
+  margin: auto; /* 關鍵修改：從 5rem auto 改為 auto，讓 Flexbox 自動將此區塊完美垂直與水平置中 */
   background: transparent; 
   backdrop-filter: none; 
   -webkit-backdrop-filter: none; 
@@ -33,10 +35,9 @@ body {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 4rem; 
+  gap: 2.5rem; /* 微調：縮小內部元素間的距離 (原 4rem)，避免內容太長撐破畫面 */
 }
 
-/* 恢復副標題的樣式 */
 /* 恢復副標題的樣式 */
 .auth-subtitle {
     font-size: 1.25rem; 
@@ -250,40 +251,6 @@ h1 {
   color: #ff8fa3;
   font-weight: 700;
   letter-spacing: 2px;
-}
-
-.sakura-rain {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1;
-}
-
-.petal {
-  position: absolute;
-  width: 14px;
-  height: 22px;
-  background: linear-gradient(
-    to bottom right,
-    #fff5f7 0%,
-    #ffd1dc 40%,
-    #ffb7c5 70%,
-    #ff9ab5 100%
-  );
-  border-radius: 50% 0 50% 50%;
-  opacity: 0.8;
-  transform: rotate(45deg);
-  animation: fall linear infinite;
-  box-shadow: 0 2px 8px rgba(255, 183, 197, 0.4); 
-}
-
-@keyframes fall {
-  0%   { transform: translateY(-10%) rotate(0deg); }
-  100% { transform: translateY(110vh) rotate(720deg); }
 }
 
 /* 將原本被隱藏的 .auth-subtitle 移出這個清單 */
