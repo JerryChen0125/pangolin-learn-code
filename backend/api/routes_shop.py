@@ -77,22 +77,22 @@ async def purchase_items(request: Request, user_id: Optional[str] = Cookie(None)
     
     try:
         conn = await asyncpg.connect(db_url)
-        # 獲取目前使用者的花瓣與肥料數
-        user = await conn.fetchrow("SELECT own_petals, fertilizer FROM users WHERE user_id = $1;", uid)
+        # 獲取目前使用者的礦石與肥料數
+        user = await conn.fetchrow("SELECT own_crystal, fertilizer FROM users WHERE user_id = $1;", uid)
         if not user:
             await conn.close()
             raise HTTPException(status_code=404, detail="找不到使用者資料")
             
-        if user["own_petals"] < total_cost:
+        if user["own_crystal"] < total_cost:
             await conn.close()
-            raise HTTPException(status_code=400, detail="花瓣數不足")
+            raise HTTPException(status_code=400, detail="礦石數不足")
             
-        new_petals = user["own_petals"] - total_cost
+        new_petals = user["own_crystal"] - total_cost
         new_fertilizer = (user["fertilizer"] or 0) + fertilizer_qty
         
-        # 更新資料庫中的花瓣與肥料
+        # 更新資料庫中的礦石與肥料
         await conn.execute(
-            "UPDATE users SET own_petals = $1, fertilizer = $2 WHERE user_id = $3;",
+            "UPDATE users SET own_crystal = $1, fertilizer = $2 WHERE user_id = $3;",
             new_petals, new_fertilizer, uid
         )
         await conn.close()

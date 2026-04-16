@@ -1,18 +1,18 @@
 ---------------------------------------------------------
--- 第一部分：建立資料表結構 (優化版)
+-- 第一部分：建立資料表結構
 ---------------------------------------------------------
 
 -- 1. 建立使用者表 (Users)
 CREATE TABLE IF NOT EXISTS users (
     user_id BIGSERIAL PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL, -- [優化] 加長並限制唯一
+    username VARCHAR(50) UNIQUE NOT NULL, -- 限制唯一
     password VARCHAR(255) NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, -- [優化] 統一命名風格並加入預設當前時間
-    total_petals BIGINT DEFAULT 0, -- [優化] 加入預設值 0
-    own_petals BIGINT DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP, -- 統一命名風格並加入預設當前時間
+    total_petals BIGINT DEFAULT 0,
+    own_crystal BIGINT DEFAULT 0, -- 擁有的礦石
     fertilizer BIGINT DEFAULT 0,
     tree_growing BIGINT DEFAULT 0,
-    email VARCHAR(255) UNIQUE, -- [優化] 將 gmail 改名為通用 email 並限制唯一
+    email VARCHAR(255) UNIQUE, -- gmail 改名為通用 email 並限制唯一
     usertype VARCHAR(20) DEFAULT 'user' CHECK (usertype IN ('user', 'admin'))
 );
 
@@ -24,9 +24,9 @@ CREATE TABLE IF NOT EXISTS level (
     difficulty VARCHAR(20) CHECK (difficulty IN ('easy', 'medium', 'hard')),
     label TEXT,
     petals BIGINT DEFAULT 0,
-    secondpass_petals BIGINT DEFAULT 0,
-    threepass_petals BIGINT DEFAULT 0,
-    active BOOLEAN DEFAULT TRUE, -- [優化] 預設為開放
+    pass_crystal BIGINT DEFAULT 0,
+    repeat_pass_fertilizer BIGINT DEFAULT 0,
+    active BOOLEAN DEFAULT TRUE, -- 預設為開放
     level_language TEXT DEFAULT 'C',
     input_description TEXT,
     output_description TEXT
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS testcases (
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     input_data TEXT,
     output_data TEXT,
-    is_hidden BOOLEAN DEFAULT FALSE -- [優化] 預設為不隱藏
+    is_hidden BOOLEAN DEFAULT FALSE -- 預設為不隱藏
 );
 
 -- 4. 建立通關紀錄表 (User level)
@@ -47,11 +47,11 @@ CREATE TABLE IF NOT EXISTS user_level (
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     status VARCHAR(20) DEFAULT 'not_started' CHECK (status IN ('not_started', 'in_progress', 'completed')), -- [優化] 統一全小寫底線格式
-    time_spent INTEGER, -- 🌟 [新增] 紀錄通關花費時間(秒)
+    time_spent INTEGER, --  紀錄通關花費時間(秒)
     begin_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMPTZ,
     last_activity_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(user_id, level_id) -- 🌟 [防呆] 確保一位玩家在同一關只有一筆主要進度紀錄
+    UNIQUE(user_id, level_id) --  [防呆] 確保一位玩家在同一關只有一筆主要進度紀錄
 );
 
 -- 5. 建立程式碼提交表 (programSubmit)
@@ -120,30 +120,41 @@ CREATE TABLE IF NOT EXISTS submission_logs (
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     status VARCHAR(20) NOT NULL,
     raw_error TEXT,
-    code TEXT, -- 🌟🌟 [關鍵新增] 用來儲存學生送出的程式碼，供 AST 與 AI 分析使用
+    code TEXT, --  [關鍵新增] 用來儲存學生送出的程式碼，供 AST 與 AI 分析使用
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 12. 建立「診斷書檔案庫」
 CREATE TABLE IF NOT EXISTS analysis_cache (
-    user_id INTEGER NOT NULL,
-    level_id INTEGER NOT NULL,
+    user_id BIGINT NOT NULL,
+    level_id BIGINT NOT NULL,
     analysis_data JSONB NOT NULL, -- 專門用來存 AI 產生的 JSON 格式
     last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (user_id, level_id) -- 確保每個人每關只有一份最新的快取
 );
+
+-- 13.劇情表
+CREATE TABLE IF NOT EXISTS story (
+    story_id BIGSERIAL PRIMARY KEY,
+    level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
+    dialogue_order INTEGER NOT NULL, -- 對話先後順序
+    speaker VARCHAR(50) DEFAULT 'pangolin', -- 角色
+    content TEXT NOT NULL, -- 單句對話內容
+    UNIQUE(level_id, dialogue_order) -- 防呆：確保同一關的順序不會重複
+);
+
 ---------------------------------------------------------
 -- 第二部分：新增資料 (指定欄位寫法)
 ---------------------------------------------------------
 
 -- # users 表資料
-INSERT INTO users (username, password, created_at, total_petals, own_petals, fertilizer, tree_growing, email, usertype) VALUES
+INSERT INTO users (username, password, created_at, total_petals, own_crystal, fertilizer, tree_growing, email, usertype) VALUES
     ('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 10, 'student1@gmail.com', 'user'),
     ('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 10, 'student2@gmail.com', 'user'), 
     ('student3', 'student3', '2024-03-11 14:22:00', 110, 110, 15, 10, 'student3@gmail.com', 'user');
 
 -- # level 表資料
-INSERT INTO level (title, description, difficulty, label, petals, secondpass_petals, threepass_petals, active, level_language, input_description, output_description) VALUES 
+INSERT INTO level (title, description, difficulty, label, petals, pass_crystal, repeat_pass_fertilizer, active, level_language, input_description, output_description) VALUES 
 ('輸入', '學習所有程式語言的第一個練習題：請寫一個程式，可以讀入指定的字串，並且輸出指定的字串。例如：輸入字串 "world"，則請輸出 "hello, world"。', 'easy', 'Basic Concepts', 10, 5, 2, TRUE, 'C', '輸入總共一行，內含一組文字。', '輸出題目指定的文字。'),
 ('找出和', '請寫一個程式，讀入兩個數字，並求出它們的和。', 'easy', 'input and output', 10, 5, 2, TRUE, 'C', '每組輸入共一行，內含有兩個整數 a, b，以空白隔開，a, b絕對值皆小於10的6次方。', '對於每組輸入，輸出該兩整數的和。'),
 ('兩個之中最大值', '編寫一個程式，利用指標找出輸入的兩個數字中較大的那個。', 'easy', 'pointer and function', 10, 5, 2, TRUE, 'C', '請依序輸入兩個整數 x 和 y。', '輸出 x 和 y 的值，並判斷和印出哪一個數字較大。'),

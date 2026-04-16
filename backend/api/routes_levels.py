@@ -22,7 +22,7 @@ async def get_all_levels(user_id: Optional[str] = Cookie(None)):
         """)
         conn.commit()
 
-        cur.execute("SELECT level_id AS id, title, petals, secondpass_petals, threepass_petals FROM level WHERE active = TRUE ORDER BY level_id ASC")
+        cur.execute("SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
         cur.execute("SELECT level_id, time_spent FROM user_level WHERE user_id = %s AND status = 'completed'", (uid,))

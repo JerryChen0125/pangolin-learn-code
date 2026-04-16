@@ -23,7 +23,7 @@ function formatTime(totalSeconds) {
 document.addEventListener("DOMContentLoaded", async () => {
     
     // =========================================
-    // 🌟 新增：取得並顯示花瓣數量的功能
+    // 🌟 新增：取得並顯示花瓣礦石數量的功能
     // =========================================
     async function fetchPetalsInfo() {
         try {
@@ -32,10 +32,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const data = await response.json();
                 // 將抓到的數字寫入右上角的 span 中，並加上千位數逗號更美觀
                 document.getElementById('history-petals').innerText = (data.total_petals || 0).toLocaleString();
-                document.getElementById('trade-petals').innerText = (data.own_petals || 0).toLocaleString();
+                document.getElementById('trade-petals').innerText = (data.own_crystal || 0).toLocaleString();
             }
         } catch (error) {
-            console.error("無法取得花瓣資料:", error);
+            console.error("無法取得花瓣礦石資料:", error);
         }
     }
 
@@ -178,8 +178,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         
         document.getElementById('card-title').innerText = level.title;
         document.getElementById('card-petals').innerText = level.petals || 0;
-        document.getElementById('card-petals-second').innerText = level.secondpass_petals || 0;
-        document.getElementById('card-petals-third').innerText = level.threepass_petals || 0;
+        document.getElementById('card-petals-second').innerText = level.pass_crystal || 0;
+        document.getElementById('card-petals-third').innerText = level.repeat_pass_fertilizer || 0;
         
         startBtn.classList.remove('retry');
         

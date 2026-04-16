@@ -87,13 +87,13 @@ async function fetchUserPetals() {
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         
-        console.log("✅ 成功從資料庫讀取花瓣數:", data.own_petals); // 檢查連線狀態用
-        currentPoints = data.own_petals;
+        console.log("✅ 成功從資料庫讀取礦石數:", data.own_crystal); // 檢查連線狀態用
+        currentPoints = data.own_crystal;
         document.getElementById('current-points').innerText = currentPoints;
     } catch (error) {
-        console.log('⚠️ 無法連接 API 取得花瓣數，進入備用資料區塊。錯誤原因:', error);
+        console.log('⚠️ 無法連接 API 取得礦石數，進入備用資料區塊。錯誤原因:', error);
         
-        // 👇 發生錯誤時，預設花瓣數應為 0
+        // 👇 發生錯誤時，預設礦石數應為 0
         currentPoints = 0;
         document.getElementById('current-points').innerText = currentPoints;
     }

@@ -105,7 +105,7 @@ async def register_user(request: Request):
                 raise HTTPException(status_code=400, detail="此信箱已註冊過")
 
         await conn.execute(
-            "INSERT INTO users (username, email, password, usertype, own_petals, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
+            "INSERT INTO users (username, email, password, usertype, own_crystal, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
             actual_username, actual_email, actual_password
         )
         await conn.close()
@@ -226,17 +226,17 @@ async def get_user_petals(user_id: Optional[str] = Cookie(None)):
     try:
         uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
         conn = await asyncpg.connect(db_url)
-        query = "SELECT total_petals, own_petals FROM users WHERE user_id = $1;"
+        query = "SELECT total_petals, own_crystal FROM users WHERE user_id = $1;"
         row = await conn.fetchrow(query, uid)
         await conn.close()
 
         if row:
             return {
                 "total_petals": row["total_petals"] if row["total_petals"] is not None else 0,
-                "own_petals": row["own_petals"] if row["own_petals"] is not None else 0
+                "own_crystal": row["own_crystal"] if row["own_crystal"] is not None else 0
             }
         else:
-            return {"total_petals": 0, "own_petals": 0}
+            return {"total_petals": 0, "own_crystal": 0}
     except Exception as e:
-        print(f"取得使用者花瓣數發生錯誤: {e}")
+        print(f"取得使用者花瓣和礦石數發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
