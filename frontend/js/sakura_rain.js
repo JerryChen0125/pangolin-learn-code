@@ -4,7 +4,10 @@ function createPetal() {
   petal.className = 'petal';
   petal.style.left = Math.random() * 100 + 'vw';
   petal.style.animationDuration = (Math.random() * 8 + 10) + 's'; // 10~18秒
-  petal.style.animationDelay = Math.random() * 5 + 's';
+  
+  // 將這裡的延遲改為負數 (例如 -0 到 -15秒)，櫻花一打開就會直接散佈在畫面中並落下
+  petal.style.animationDelay = '-' + (Math.random() * 15) + 's'; 
+  
   petal.style.opacity = Math.random() * 0.4 + 0.5;
   document.querySelector('.sakura-rain').appendChild(petal);
 
