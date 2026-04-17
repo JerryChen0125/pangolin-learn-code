@@ -88,46 +88,58 @@ h1 {
   align-items: center;
   gap: 1.8rem;
   max-width: 800px;
-  margin: 0 auto;
+  /* 修改：讓按鈕群組往下移 (原本是 0 auto) */
+  margin: 3.5rem auto 0;
 }
 
-.btn {
+/* 半透明膠囊按鈕設計 (加大版) - 同步自 levels.css */
+.menu-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 1.2rem 2.2rem;
-  font-size: 1.2rem;
-  font-weight: 700;
-  border-radius: 20px; 
-  text-decoration: none;
-  transition: all 0.2s ease;
-  position: relative;
-  box-shadow: 0 6px 0 rgba(0,0,0,0.05); 
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 2px solid #ffb7c5;
+  border-radius: 25px;
+  padding: 12px 25px;
+  font-size: 1.15rem;
+  font-weight: bold;
+  color: #d81b60;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(255, 183, 197, 0.3);
+  transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  width: fit-content;
+  white-space: nowrap;
+  text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+  text-decoration: none; /* 移除超連結底線 */
 }
 
-.btn:active {
-  transform: translateY(4px);
-  box-shadow: 0 2px 0 rgba(0,0,0,0.05); 
+/* 櫻花花瓣圖示 (加大版) */
+.petal-icon {
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, #ffdde1, #ff9a9e);
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+  box-shadow: 2px 2px 5px rgba(255, 154, 158, 0.6);
+  transition: all 0.3s ease;
 }
 
-/* 將三個按鈕統一成原本排行榜按鈕的顏色風格 */
-.btn-primary, 
-.btn-secondary, 
-.btn-tertiary {
-  background: linear-gradient(180deg, #fff5f7 0%, #ffe4e8 100%);
-  color: #b598a1;
-  border: 2px solid #ffe4e8;
-  font-size: 1.15rem; /* 保留排行榜按鈕原本的字體大小微調 */
-  box-shadow: 0 6px 0 #ffd1dc, 0 10px 20px rgba(0,0,0,0.03);
+/* Hover 特效：按鈕變色、上浮、花瓣變白 */
+.menu-item:hover {
+  background: linear-gradient(135deg, #ffb7c5, #ff69b4);
+  color: white;
+  border-color: transparent;
+  transform: translateY(-5px); 
+  box-shadow: 0 6px 15px rgba(255, 105, 180, 0.5);
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
 }
 
-.btn-primary:hover, 
-.btn-secondary:hover, 
-.btn-tertiary:hover {
-  color: #ff8fa3;
-  border-color: #ffb7c5;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 0 #ffd1dc, 0 12px 25px rgba(255, 183, 197, 0.2);
+.menu-item:hover .petal-icon {
+  transform: rotate(30deg) scale(1.2);
+  background: #fff;
+  box-shadow: 0 0 5px rgba(255,255,255,0.8);
 }
 
 .navbar {
@@ -206,14 +218,6 @@ h1 {
   text-shadow: none; /* 移除原本純文字狀態的發光 */
 }
 
-.nav-links a {
-  color: #b598a1;
-  text-decoration: none;
-  font-weight: 700;
-  font-size: 1rem;
-  transition: color 0.2s, text-shadow 0.2s;
-}
-
 .nav-links {
   list-style: none; /* 移除列表預設的黑點 (項目符號) */
   margin: 0;        /* 順便清除預設外距 */
@@ -225,7 +229,8 @@ h1 {
   border: 2px solid #ffd1dc;
   border-radius: 20px;
   padding: 2.5rem 2rem;
-  margin: 0 auto;
+  /* 修改：讓它往下移 */
+  margin: 3rem auto 0;
   width: 100%;
   max-width: 700px;
   box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.8), 0 5px 15px rgba(224, 122, 154, 0.1);
