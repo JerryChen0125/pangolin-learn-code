@@ -8,55 +8,16 @@
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
-    <div class="sky-background" id="sky">
-        <div class="bird">
-            <svg viewBox="0 0 100 100" width="40" height="40" xmlns="http://www.w3.org/2000/svg">
-                <path d="M20,50 Q40,30 70,50 Q90,60 100,50 Q70,70 20,50" fill="#4A90E2"/>
-                <path class="bird-wing" d="M50,45 Q60,10 80,5 Q65,25 55,45" fill="#5CACE2"/>
-            </svg>
-        </div>
-        <div class="cloud cloud-1">☁️</div>
-        <div class="cloud cloud-2">☁️</div>
-        <div class="cloud cloud-3">☁️</div>
-    </div>
-
-    <!-- 左側櫻花選單 -->
-    <nav class="side-menu">
-        <button class="menu-item" onclick="window.location.href='shop.html'">
-            <div class="petal-icon"></div>
-            <span>商店</span>
-        </button>
-        <button class="menu-item" onclick="window.location.href='leaderboard.html'">
-            <div class="petal-icon"></div>
-            <span>排行榜</span>
-        </button>
-        <button class="menu-item" onclick="window.location.href='intro.html'">
-            <div class="petal-icon"></div>
-            <span>功能介紹</span>
-        </button>
-        <button class="menu-item" onclick="window.location.href='profile.html'">
-            <div class="petal-icon"></div>
-            <span>個人資料</span>
-        </button>
-        <button class="menu-item logout">
-            <div class="petal-icon"></div>
-            <span>登出</span>
-        </button>
-    </nav>
-
-    <!-- 樹苗互動彈出視窗 -->
     <div class="modal-overlay" id="sapling-modal">
         <div class="modal-box">
             <button class="close-btn" id="close-modal-btn">✖</button>
             <h2 class="modal-title">櫻花樹苗成長進度</h2>
-            
             <div class="progress-wrapper">
                 <div class="progress-bg">
                     <div class="progress-fill" id="progress-fill"></div>
                     <div class="milestone-marker" style="left: 16.66%;"></div>
                     <div class="milestone-marker" style="left: 50%;"></div>
                 </div>
-                
                 <div class="progress-labels">
                     <span class="label" style="left: 0%;">0</span>
                     <span class="label" style="left: 16.66%;">10</span>
@@ -64,34 +25,42 @@
                     <span class="label" style="left: 100%;">60</span>
                 </div>
             </div>
-
             <div class="progress-text" id="progress-text">30 / 60</div>
-            <button class="fertilize-btn" id="fertilize-btn">💧 灌肥料 (庫存: 5)</button>
+            <button class="fertilize-btn" id="fertilize-btn">💧 灌肥料</button>
         </div>
     </div>
 
-    <!-- 安全提高位置且字體縮小的標題 -->
-    <h1 class="title">碼上程功</h1>
-
     <div class="scene">
         
-        <!-- 恢復成原本簡單、可愛的厚實草皮與泥土地層 -->
-        <div class="ground-3d">
-            <div class="ground-texture"></div>
-            <div class="buried-rock rock-1"></div>
-            <div class="buried-rock rock-2"></div>
+        <div class="stone-nav-container">
+            <div class="stone-signpost" style="left: 24.5%; top: 85%;" onclick="window.location.href='index.html'">
+                <div class="board">首頁</div><div class="pole"></div>
+            </div>
+            
+            <div class="stone-signpost" style="left: 35.5%; top: 78%;" onclick="window.location.href='shop.html'">
+                <div class="board">櫻花商店</div><div class="pole"></div>
+            </div>
+            
+            <div class="stone-signpost" style="left: 47.5%; top: 78%;" onclick="window.location.href='leaderboard.html'">
+                <div class="board">排行榜</div><div class="pole"></div>
+            </div>
+            
+            <div class="stone-signpost" style="left: 67.5%; top: 79%;" onclick="window.location.href='intro.html'">
+                <div class="board">功能介紹</div><div class="pole"></div>
+            </div>
+            
+            <div class="stone-signpost" style="left: 83.5%; top: 70%;" onclick="window.location.href='profile.html'">
+                <div class="board">個人資料</div><div class="pole"></div>
+            </div>
         </div>
 
         <div class="objects-container" id="objects">
-            
             <div class="butterfly-wrapper">
                 <div class="butterfly">
-                    <div class="wing left"></div>
-                    <div class="wing right"></div>
+                    <div class="wing left"></div><div class="wing right"></div>
                 </div>
             </div>
 
-            <!-- 點擊目標：樹苗 -->
             <div class="sapling-container" id="sapling-trigger" title="點擊照顧樹苗">
                 <div class="sapling-glow"></div>
                 <div class="sapling">
@@ -106,14 +75,14 @@
 
             <div class="level-zone">
                 <div class="signpost">
-                    <div class="board">關卡ᕕ( ᐛ )ᕗ</div>
+                    <div class="board">關卡</div>
                     <div class="pole"></div>
                 </div>
-                
                 <div class="hole" id="hole-1" title="進入關卡！"></div>
             </div>
         </div>
     </div>
+
     <script src="./js/levels.js"></script>
 </body>
 </html>
