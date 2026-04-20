@@ -611,12 +611,14 @@ body.theme-dark .play-btn {
 
 /* Modal 彈出視窗調整 (加大) */
 .vis-dialog {
-    width: 95%; /* 加大寬度 */
-    max-width: 1400px; /* 限制最大寬度 */
-    height: 90vh; /* 加大高度 */
+    width: 98vw !important; /* 寬度佔滿 98% 視窗 */
+    height: 96vh !important; /* 高度佔滿 96% 視窗 */
+    max-width: none !important; 
+    max-height: none !important;
     display: flex;
     flex-direction: column;
-    padding: 20px; /* 縮小 padding 以釋放更多空間 */
+    padding: 20px;
+    border-radius: 15px;
 }
 .vis-close-btn {
     top: 15px;
@@ -692,12 +694,23 @@ body.theme-dark .play-btn {
 /* 2. 壓低底部控制面板 (低矮化設計) */
 .vis-controls-panel {
     display: flex;
-    justify-content: center;
     align-items: center;
-    padding: 5px 10px; /* 極小化內距 */
-    background: #ffffff;
-    border-top: 1px solid #eee;
-    height: 45px; /* 強制固定低高度 */
+    justify-content: flex-start; /* 讓內容從頭開始排，靠左放置播放鍵 */
+    padding: 0 20px !important;
+    background: transparent !important; /* 去除背景 */
+    border: none !important; /* 去除邊框 */
+    box-shadow: none !important; /* 去除陰影 */
+    height: 60px !important;
+    position: relative; /* 關鍵：讓內部的 group 可以絕對置中 */
+    margin-top: 10px;
+}
+/* 新增：中心固定控制組 */
+.vis-step-control-group {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%); /* 絕對置中 */
+    display: flex;
+    align-items: center;
     gap: 20px;
 }
 
@@ -709,11 +722,13 @@ body.theme-dark .play-btn {
     line-height: 1 !important;
 }
 
-/* 4. 步驟文字縮小 */
+/* 4. 讓 Step 文字寬度固定，避免數字變化時按鈕抖動 */
 .vis-step-indicator {
-    font-size: 0.85rem;
-    color: #8b6d51;
-    font-weight: bold;
+    min-width: 100px;
+    text-align: center;
+    font-size: 1rem;
+    color: var(--text-title);
+    font-weight: 900;
 }
 
 /* =========================================

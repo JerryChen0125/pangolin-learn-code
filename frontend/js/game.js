@@ -826,7 +826,7 @@ function triggerProactiveHelp(aiData) {
                     // 播到底自動暫停
                     toggleVisPlay(); 
                 }
-            }, 2000); // 設定 1.2 秒一步，讓學生有時間看動畫跟程式碼
+            }, 1500); // 自動撥放間格
         }
     }
 
@@ -843,33 +843,11 @@ function triggerProactiveHelp(aiData) {
     // 🌟 綁定自動播放按鈕
     if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
 
-    // 🌟 新增：綁定視角切換按鈕
-    // ==========================================
-    const btnViewMemory = document.getElementById('btn-view-memory');
-    const btnViewTerminal = document.getElementById('btn-view-terminal');
-    const stageMemory = document.getElementById('visualize-anim-stage');
-    const stageTerminal = document.getElementById('vis-terminal-stage');
-
-    if (btnViewMemory && btnViewTerminal) {
-        btnViewMemory.addEventListener('click', () => {
-            btnViewMemory.classList.add('active');
-            btnViewTerminal.classList.remove('active');
-            stageMemory.style.display = 'block'; 
-            stageTerminal.style.display = 'none';
-        });
-        btnViewTerminal.addEventListener('click', () => {
-            btnViewTerminal.classList.add('active');
-            btnViewMemory.classList.remove('active');
-            stageTerminal.style.display = 'block';
-            stageMemory.style.display = 'none';
-        });
-    }
 
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
                 // 🌟 新增：每次打開時重置為記憶體視角
-                if (btnViewMemory) btnViewMemory.click();
                 initVisualizerEditor();
                 const codeStr = editor.getValue();
                 

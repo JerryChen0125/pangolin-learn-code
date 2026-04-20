@@ -122,34 +122,44 @@
             <h2 class="vis-title">🔍 程式執行視覺化</h2>
             
             <div class="vis-layout">
-                <div class="vis-panel vis-code-panel">
-                    <div id="visualize-code-editor"></div>
+                
+                <div class="vis-panel vis-code-panel" style="flex: 3; display: flex; flex-direction: column;">
+                    <div style="background: var(--bg-header); padding: 10px; border-bottom: 2px solid var(--border-light); text-align: center; font-weight: bold; color: var(--text-title); z-index: 10;">📝 程式碼</div>
+                    <div style="flex: 1; position: relative;">
+                        <div id="visualize-code-editor"></div>
+                    </div>
                 </div>
                 
-                <div class="vis-panel vis-anim-panel">
-                    <div class="vis-anim-header">
-                        <h3 class="vis-sub-title-pink" style="margin-bottom: 0;">程式邏輯動畫</h3>
-                        <div class="vis-view-toggles">
-                            <button id="btn-view-memory" class="vis-view-btn active">📦 記憶體</button>
-                            <button id="btn-view-terminal" class="vis-view-btn">🖥️ 終端機</button>
+                <div style="flex: 5; display: flex; flex-direction: column; gap: 12px;">
+                    
+                    <div class="vis-panel" style="flex: 3; display: flex; flex-direction: column; background: white; padding: 10px;">
+                        <h3 class="vis-sub-title-pink" style="margin-bottom: 10px; font-size: 1.1rem; text-align: center;">📦 記憶體與動畫</h3>
+                        <div id="visualize-anim-stage" class="vis-anim-stage" style="margin: 0; border: 2px dashed #d4c0a8; border-radius: 8px;">
+                            <p style="color: #aaa; text-align: center; margin-top: 20px;">尚未產生視覺化結果...</p>
+                        </div>
+                    </div>
+
+                    <div class="vis-panel" style="flex: 1.2; background: #1e1e1e; padding: 10px; display: flex; flex-direction: column; border: 4px solid #333; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);">
+                        <h3 style="color: #a8ff78; margin-bottom: 5px; font-size: 1rem; text-align: center; border-bottom: 1px dashed #555; padding-bottom: 5px;">🖥️ 終端機輸出</h3>
+                        <div id="vis-terminal-stage" style="flex: 1; overflow-y: auto; padding: 5px 10px;">
+                            <div style="font-family: 'Courier New', monospace; font-size: 1.2rem; color: #a8ff78; white-space: pre-wrap; word-break: break-all; width: 100%; text-align: left;"><span id="vis-terminal-content"></span><span class="terminal-cursor"></span></div>
                         </div>
                     </div>
                     
-                    <div id="visualize-anim-stage" class="vis-anim-stage">
-                        <p style="color: #aaa; text-align: center;">尚未產生視覺化結果...</p>
-                    </div>
-
-                    <div id="vis-terminal-stage" class="vis-anim-stage" style="display: none; background: #1e1e1e; padding: 25px; overflow-y: auto;">
-                        <div style="font-family: 'Courier New', monospace; font-size: 1.4rem; color: #a8ff78; white-space: pre-wrap; word-break: break-all; width: 100%; text-align: left;"><span id="vis-terminal-content"></span><span class="terminal-cursor"></span></div>
-                    </div>>
-                    
                     <div class="vis-controls-panel">
-                        <button id="btn-vis-prev" class="choice-btn unified-btn vis-control-btn">⬅ 上一步</button>
+                        
                         <button id="btn-vis-play" class="choice-btn unified-btn vis-control-btn vis-play-btn">▶ 自動播放</button>
-                        <div id="vis-step-indicator" class="vis-step-indicator">Step 0/0</div>
-                        <button id="btn-vis-next" class="choice-btn unified-btn vis-control-btn">下一步 ➡</button>
+                        
+                        <div class="vis-step-control-group">
+                            <button id="btn-vis-prev" class="choice-btn unified-btn vis-control-btn">⬅ 上一步</button>
+                            <div id="vis-step-indicator" class="vis-step-indicator">Step 0/0</div>
+                            <button id="btn-vis-next" class="choice-btn unified-btn vis-control-btn">下一步 ➡</button>
+                        </div>
+                        
+                        <div style="flex: 1;"></div> 
                     </div>
                 </div>
+
             </div>
 
         </div>
