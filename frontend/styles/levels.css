@@ -8,7 +8,8 @@ body {
     height: 100vh;
     overflow: hidden;
     background-color: #1a252f;
-    font-family: 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', sans-serif;
+    /* 🌟 加入更圓潤/可愛的字體組合 */
+    font-family: 'SetoFont', 'Nunito', 'Varela Round', 'Comic Sans MS', '微軟正黑體', 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', sans-serif, cursive;
 }
 
 /* =========================================
@@ -25,67 +26,51 @@ body {
 }
 
 /* =========================================
-3. 石頭路標導覽按鈕
+3. 石頭文字導覽按鈕 (石頭為本體 + 圖片中的魔法粉紅光暈)
 ========================================= */
-.stone-nav-container {
+.stone-text-btn {
     position: absolute;
-    top: 0; left: 0;
-    width: 100%; height: 100%;
-    pointer-events: none; /* 透明容器不阻擋點擊 */
-    z-index: 50;
-}
-
-.stone-signpost {
-    position: absolute;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    pointer-events: auto; /* 恢復木牌的點擊事件 */
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
     cursor: pointer;
-    filter: drop-shadow(4px 6px 4px rgba(0,0,0,0.4));
-    /* 🌟 將座標的「原點」設定在木棍的最底下，這樣設定位置時就會像把棍子插在石頭上一樣精準 */
-    transform: translate(-50%, -100%);
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* 滑鼠移上去時有彈跳放大的互動感 */
-.stone-signpost:hover {
-    /* Hover 時的彈跳必須結合上面的座標原點偏移 */
-    transform: translate(-50%, calc(-100% - 8px)) scale(1.1);
-}
-
-.stone-signpost .board {
-    background: #e6b981; /* 實體木板顏色 */
-    border: 3px solid #5D4037;
-    border-radius: 8px;
-    padding: 8px 16px;
-    color: #5D4037;
+    font-size: 1.35rem;
     font-weight: 900;
-    font-size: 1.15rem;
-    z-index: 2;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,0.4), inset 0 -2px 0 rgba(0,0,0,0.1);
+    
+    /* 🌟 恢復全透明背景！讓背景圖原本畫好的石頭透出來 */
+    background: transparent;
+    border: none;
+    
+    /* 🌟 關鍵：雕刻字體效果 (Letterpress effect) */
+    /* 1. 字體顏色設為極深棕色，模擬刻痕底部的陰影 */
+    color: #2c1a12; 
+    /* 2. 利用上下相反的光影製造凹陷感：上方黑色陰影(凹槽暗面)、下方白色高光(邊緣受光面) */
+    text-shadow: 
+        0px -1px 1px rgba(0, 0, 0, 0.8),  
+        0px 1px 1px rgba(255, 255, 255, 0.5);
+    
+    letter-spacing: 2px;
     white-space: nowrap;
-    text-shadow: 1px 1px 0px rgba(255,255,255,0.6);
-    letter-spacing: 1px;
+    
+    /* 🌟 加大 padding 範圍，確保游標碰到石頭邊緣就能點擊 */
+    padding: 25px 40px; 
+    border-radius: 50%; /* 讓光暈呈現自然的橢圓/圓形 */
+    
+    /* 🌟 模擬圖片中常駐的微弱粉紅底光，且不遮擋原圖石頭 */
+    background: radial-gradient(circle, rgba(255, 183, 197, 0.15) 0%, rgba(255, 183, 197, 0) 60%);
+    
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* Hover 時讓木牌帶點櫻花粉色呼應主題 */
-.stone-signpost:hover .board {
-    background: #ffb7c5;
+/* 滑鼠移上去時，完美重現圖片中的強烈粉紅魔法光芒 */
+.stone-text-btn:hover {
+    transform: translate(-50%, -50%) scale(1.15);
+    /* 發光時字體亮起，蓋掉原本的刻痕感 */
     color: #fff;
-    border-color: #d81b60;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.4);
-}
-
-.stone-signpost .pole {
-    width: 14px;
-    height: 38px;
-    background: #8b5a2b;
-    border: 2px solid #5D4037;
-    border-top: none;
-    z-index: 1;
-    margin-top: -4px;
-    box-shadow: inset -4px 0 0 rgba(0,0,0,0.2);
+    /* 🌟 圖片中的粉紅發光特效 */
+    background: radial-gradient(circle, rgba(255, 105, 180, 0.6) 0%, rgba(255, 183, 197, 0.3) 40%, rgba(255, 255, 255, 0) 70%);
+    text-shadow: 
+        0 0 8px rgba(255, 255, 255, 0.9),
+        0 0 15px #d81b60;
 }
 
 /* =========================================
@@ -102,7 +87,8 @@ body {
 .sapling-container {
     position: absolute;
     left: 50%;
-    top: 73%; /* 對齊大櫻花樹底下 */
+    /* 🌟 將原本的 73% 改為 67%，讓樹苗往畫面的深處（上方）移動，看起來更像種在土裡 */
+    top: 67%; 
     transform: translate(-50%, -100%);
     display: flex;
     justify-content: center;
@@ -179,7 +165,7 @@ body {
 }
 
 /* =========================================
-5. 互動關卡區 (告示牌、地洞)
+5. 互動關卡區 (告示牌、地洞) - 保留關卡木牌
 ========================================= */
 .level-zone {
     position: absolute;
@@ -193,35 +179,54 @@ body {
 
 .signpost {
     position: absolute;
-    left: 60px;
-    bottom: 35px;
+    left: 50px; /* 稍微往左移一點平衡 */
+    bottom: 45px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.1));
-    animation: signHover 3s ease-in-out infinite alternate;
+    filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.2));
+    /* 🌟 修改：將 scale 從 1.35 改回 1.0，讓告示牌縮小 */
+    transform: scale(1.0); 
+    transform-origin: bottom center;
+    animation: signHover 2s ease-in-out infinite alternate, glowPulse 2s infinite alternate;
+    z-index: 10;
+    cursor: pointer;
 }
 
 @keyframes signHover {
-    from { transform: translateY(0) rotate(-2deg); }
-    to { transform: translateY(-3px) rotate(1deg); }
+    /* 🌟 修改：同步調整動畫中的 scale 數值 */
+    from { transform: scale(1.0) translateY(0) rotate(-2deg); }
+    to { transform: scale(1.0) translateY(-5px) rotate(2deg); }
+}
+
+@keyframes glowPulse {
+    from { filter: drop-shadow(0 0 5px rgba(255, 183, 197, 0.4)); }
+    to { filter: drop-shadow(0 0 15px rgba(255, 183, 197, 1)); }
+}
+
+.signpost:hover {
+    animation: none;
+    /* 🌟 修改：滑鼠移上去時的放大效果也稍微調小至 1.15 */
+    transform: scale(1.15) translateY(-8px);
+    transition: transform 0.2s ease;
 }
 
 .signpost .board {
-    background: #e6b981; /* 實體木板顏色 */
-    border: 3px solid #5D4037;
-    border-radius: 6px;
-    padding: 6px 15px;
-    color: #5D4037;
+    background: #fff8f0; /* 🌟 關卡牌改為圖片中的米白色 */
+    border: 3px solid #4e342e; /* 🌟 深色邊框 */
+    border-radius: 10px; /* 🌟 圓角 */
+    padding: 8px 20px;
+    color: #4e342e; /* 🌟 深色文字 */
     font-weight: 900;
-    font-size: 16px;
+    font-size: 18px;
     z-index: 2;
-    box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
-    cursor: default;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    cursor: pointer;
+    white-space: nowrap;
 }
 
 .signpost .pole {
-    width: 10px;
+    width: 12px;
     height: 35px;
     background: #8b5a2b;
     border: 2px solid #5D4037;
@@ -415,4 +420,25 @@ body {
 
 .fertilize-btn:active {
     transform: translateY(1px) scale(0.95);
+}
+
+/* =========================================
+7. 櫻花飄落動態特效
+========================================= */
+.sakura-petal {
+    position: absolute;
+    background: linear-gradient(135deg, #ffb7c5, #ffc0cb);
+    border-radius: 15px 0 15px 0; /* 模擬花瓣形狀 */
+    pointer-events: none;
+    z-index: 3;
+    opacity: 0.8;
+    box-shadow: 0 0 4px rgba(255, 183, 197, 0.6);
+    animation: sakuraFall linear forwards;
+}
+
+@keyframes sakuraFall {
+    0% { transform: translate(0, -20px) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.9; }
+    80% { opacity: 0.7; }
+    100% { transform: translate(var(--end-x), 100vh) rotate(var(--end-rotation)); opacity: 0; }
 }
