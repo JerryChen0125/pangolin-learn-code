@@ -229,7 +229,7 @@ body {
 
 /* 以下 .signpost .board, .signpost .pole, .hole 等設定保持你原本的不用動 */
 .signpost .board {
-    background: #fff8f0; /* 🌟 關卡牌改為圖片中的米白色 */
+    background: #ffcff5; 
     border: 3px solid #4e342e; /* 🌟 深色邊框 */
     border-radius: 10px; /* 🌟 圓角 */
     padding: 8px 20px;
