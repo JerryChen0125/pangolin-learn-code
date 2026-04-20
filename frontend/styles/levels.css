@@ -33,20 +33,23 @@ body {
     transform: translate(-50%, -50%);
     pointer-events: auto;
     cursor: pointer;
-    font-size: 1.35rem;
-    font-weight: 900;
+    
+    /* 🌟 微調：稍微縮小字體與粗細，讓字體在石頭上有呼吸空間，不會太像貼紙 */
+    font-size: 1.2rem;
+    font-weight: 800;
     
     /* 🌟 恢復全透明背景！讓背景圖原本畫好的石頭透出來 */
     background: transparent;
     border: none;
     
-    /* 🌟 關鍵：雕刻字體效果 (Letterpress effect) */
-    /* 1. 字體顏色設為極深棕色，模擬刻痕底部的陰影 */
-    color: #2c1a12; 
-    /* 2. 利用上下相反的光影製造凹陷感：上方黑色陰影(凹槽暗面)、下方白色高光(邊緣受光面) */
+    /* 🌟 關鍵調整：讓顏色與環境融合 */
+    /* 1. 把死黑色換成帶有環境色(樹幹/泥土)的深咖啡色，並加上一點點透明度(0.85)，讓它透出底下的石頭紋理 */
+    color: rgba(78, 52, 46, 0.85); 
+    
+    /* 2. 讓陰影變得更細緻、不那麼銳利。減少偏移量，上方用較淡的陰影，下方用柔和的微光 */
     text-shadow: 
-        0px -1px 1px rgba(0, 0, 0, 0.8),  
-        0px 1px 1px rgba(255, 255, 255, 0.5);
+        -1px -1px 0px rgba(0, 0, 0, 0.3),  
+        1px 1px 0px rgba(255, 255, 255, 0.3);
     
     letter-spacing: 2px;
     white-space: nowrap;
