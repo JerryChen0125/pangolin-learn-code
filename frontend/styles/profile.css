@@ -31,30 +31,6 @@ body {
     filter: blur(20px);
 }
 
-.bird {
-    position: absolute;
-    top: 15%;
-    left: -10vw;
-    animation: flyBird 25s linear infinite;
-}
-
-@keyframes flyBird {
-    0% { transform: translateX(0) translateY(0) scale(0.5); }
-    30% { transform: translateX(40vw) translateY(-30px) scale(0.6); }
-    70% { transform: translateX(80vw) translateY(10px) scale(0.5); }
-    100% { transform: translateX(120vw) translateY(-20px) scale(0.5); }
-}
-
-.bird-wing {
-    transform-origin: center;
-    animation: flapBird 0.4s infinite alternate ease-in-out;
-}
-
-@keyframes flapBird {
-    from { transform: rotateZ(-20deg) scaleY(1); }
-    to { transform: rotateZ(20deg) scaleY(0.4); }
-}
-
 .cloud {
     position: absolute;
     opacity: 0.85;

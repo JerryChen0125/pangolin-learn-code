@@ -219,7 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================
     // 登出邏輯
     // =========================================
-    const logoutBtn = document.querySelector('.logout');
+    const logoutBtn = document.getElementById('logout-stone'); // 🌟 已修正為綁定新的石頭 ID
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {

@@ -44,28 +44,6 @@ body {
     border-bottom: 2px solid #fff0f3;
 }
 
-.back-btn {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background-color: #fff0f3;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    text-decoration: none;
-    color: #ff6b81;
-    font-size: 20px;
-    font-weight: bold;
-    transition: all 0.3s ease;
-}
-
-.back-btn:hover {
-    background-color: #ffb7c5;
-    color: white;
-    border-radius: 15px 0 15px 0; 
-    transform: scale(1.1) rotate(-5deg);
-}
-
 .shop-title {
     color: #333;
     margin: 0;
@@ -327,25 +305,6 @@ body {
     background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
     border-radius: 50%;
     filter: blur(20px);
-}
-.bird {
-    position: absolute;
-    top: 15%; left: -10vw;
-    animation: flyBird 25s linear infinite;
-}
-@keyframes flyBird {
-    0% { transform: translateX(0) translateY(0) scale(0.5); }
-    30% { transform: translateX(40vw) translateY(-30px) scale(0.6); }
-    70% { transform: translateX(80vw) translateY(10px) scale(0.5); }
-    100% { transform: translateX(120vw) translateY(-20px) scale(0.5); }
-}
-.bird-wing {
-    transform-origin: center;
-    animation: flapBird 0.4s infinite alternate ease-in-out;
-}
-@keyframes flapBird {
-    from { transform: rotateZ(-20deg) scaleY(1); }
-    to { transform: rotateZ(20deg) scaleY(0.4); }
 }
 .cloud {
     position: absolute; opacity: 0.85;

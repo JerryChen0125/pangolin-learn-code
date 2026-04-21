@@ -1,156 +1,319 @@
 /* =========================================
-1. 基礎設定與動態天空
+1. 基礎設定
 ========================================= */
 body {
     margin: 0;
     padding: 0;
-    background: linear-gradient(135deg, #87CEEB 0%, #a1c4fd 40%, #e0c3fc 100%);
     width: 100vw;
     height: 100vh;
     overflow: hidden;
-}
-
-.sky-background {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.sky-background::before {
-    content: '';
-    position: absolute;
-    top: -10%; left: 10%;
-    width: 300px; height: 300px;
-    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
-    border-radius: 50%;
-    filter: blur(20px);
-}
-
-.cloud {
-    position: absolute;
-    opacity: 0.85;
-    animation: floatCloud linear infinite;
-    filter: drop-shadow(0 10px 10px rgba(255, 255, 255, 0.5));
-    user-select: none;
-}
-
-.cloud-1 { top: 10%; left: -10%; animation-duration: 45s; font-size: 80px; filter: blur(1px); }
-.cloud-2 { top: 25%; left: -20%; animation-duration: 60s; font-size: 55px; opacity: 0.6; filter: blur(2px); }
-.cloud-3 { top: 15%; left: -15%; animation-duration: 80s; font-size: 110px; opacity: 0.95; }
-
-@keyframes floatCloud {
-    from { transform: translateX(-15vw) translateY(0); }
-    50%  { transform: translateX(50vw) translateY(-10px); }
-    to   { transform: translateX(115vw) translateY(0); }
-}
-
-/* 遠處飛鳥 */
-.bird {
-    position: absolute;
-    top: 15%;
-    left: -10vw;
-    z-index: 2;
-    animation: flyBird 25s linear infinite;
-}
-@keyframes flyBird {
-    0% { transform: translateX(0) translateY(0) scale(0.5); }
-    30% { transform: translateX(40vw) translateY(-30px) scale(0.6); }
-    70% { transform: translateX(80vw) translateY(10px) scale(0.5); }
-    100% { transform: translateX(120vw) translateY(-20px) scale(0.5); }
-}
-.bird-wing {
-    transform-origin: 50% 50%;
-    animation: flapBird 0.4s infinite alternate ease-in-out;
-}
-@keyframes flapBird {
-    from { transform: rotateZ(-20deg) scaleY(1); }
-    to { transform: rotateZ(20deg) scaleY(0.4); }
+    background-color: #1a252f;
+    /* 🌟 加入更圓潤/可愛的字體組合 */
+    font-family: 'SetoFont', 'Nunito', 'Varela Round', 'Comic Sans MS', '微軟正黑體', 'PingFang TC', 'Heiti TC', 'Noto Sans CJK TC', sans-serif, cursive;
 }
 
 /* =========================================
-2. UI 介面 (側邊選單、彈出視窗)
+2. 滿版拉伸遊戲主場景
 ========================================= */
-/* 左側櫻花選單 (直向排列) */
-.side-menu {
+.scene {
+    position: relative;
+    width: 100vw;
+    height: 100vh; /* 🌟 直接改成 100vh，填滿螢幕高度 */
+    background-image: url('../assets/06.png');
+    background-size: 100% 100%; /* 🌟 關鍵：強制拉伸圖片貼齊視窗四個角落，不留邊、不裁切 */
+    overflow: hidden;
+    z-index: 1;
+}
+
+/* =========================================
+3. 石頭文字導覽按鈕 (石頭為本體 + 圖片中的魔法粉紅光暈)
+========================================= */
+.stone-text-btn {
     position: absolute;
-    left: 20px;
-    top: 15vh; 
+    /* 🌟 結合位置偏移與自訂的傾斜角度(--tilt)，預設0度 */
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
+    pointer-events: auto;
+    cursor: pointer;
+    
+    /* 🌟 改用 Flexbox 讓 Icon 和文字「上下置中排列」 */
     display: flex;
     flex-direction: column;
-    gap: 15px;
-    z-index: 100;
-}
-
-/* 半透明膠囊按鈕設計 (加大版) */
-.menu-item {
-    display: flex;
     align-items: center;
-    gap: 12px;
-    background: rgba(255, 255, 255, 0.6);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 2px solid #ffb7c5;
-    border-radius: 25px;
-    padding: 12px 25px;
-    font-size: 1.15rem;
-    font-weight: bold;
-    color: #d81b60;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(255, 183, 197, 0.3);
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    width: fit-content;
+    justify-content: center;
+    gap: 2px; /* 圖示與文字的間距 */
+    
+    background: transparent;
+    border: none;
     white-space: nowrap;
-    text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
+    
+    /* 🌟 縮小 padding，避免按鈕感應範圍互相重疊干擾 */
+    padding: 15px 20px; 
+    border-radius: 50%;
+    
+    /* 模擬圖片中常駐的微弱粉紅底光 */
+    background: radial-gradient(circle, rgba(255, 183, 197, 0.15) 0%, rgba(255, 183, 197, 0) 60%);
+    
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* 櫻花花瓣圖示 (加大版) */
-.petal-icon {
-    width: 18px;
-    height: 18px;
-    background: linear-gradient(135deg, #ffdde1, #ff9a9e);
-    border-radius: 0 50% 50% 50%;
-    transform: rotate(45deg);
-    box-shadow: 2px 2px 5px rgba(255, 154, 158, 0.6);
-    transition: all 0.3s ease;
+/* 🌟 新增：針對 Icon 放大，凸顯視覺重點 */
+.btn-icon {
+    font-size: 1.5rem;
+    filter: drop-shadow(1px 1px 0px rgba(255,255,255,0.3)) drop-shadow(-1px -1px 0px rgba(0,0,0,0.4));
+    transition: transform 0.3s;
 }
 
-/* Hover 特效：按鈕變色、右移、花瓣變白 */
-.menu-item:hover {
-    background: linear-gradient(135deg, #ffb7c5, #ff69b4);
-    color: white;
-    border-color: transparent;
-    transform: translateX(10px);
-    box-shadow: 0 6px 15px rgba(255, 105, 180, 0.5);
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+/* 🌟 新增：針對文字縮小，加強陰刻效果 */
+.btn-text {
+    font-size: 0.95rem; /* 字體稍微縮小，確保在石頭內 */
+    font-weight: 900;
+    color: rgba(78, 52, 46, 0.9);
+    letter-spacing: 1px;
+    /* 更逼真的陰刻(凹陷)效果：上方暗邊、下方亮邊 */
+    text-shadow: 
+        -1px -1px 1px rgba(0, 0, 0, 0.5),  
+        1px 1px 1px rgba(255, 255, 255, 0.4);
 }
 
-.menu-item:hover .petal-icon {
-    transform: rotate(30deg) scale(1.2);
-    background: #fff;
-    box-shadow: 0 0 5px rgba(255,255,255,0.8);
+/* Hover 特效：發光並稍微往上浮起 */
+.stone-text-btn:hover {
+    /* 🌟 往上浮起(-55%) 並保持旋轉角度，放大一點點 */
+    transform: translate(-50%, -55%) rotate(var(--tilt, 0deg)) scale(1.1);
+    background: radial-gradient(circle, rgba(255, 105, 180, 0.6) 0%, rgba(255, 183, 197, 0.3) 40%, rgba(255, 255, 255, 0) 70%);
 }
 
-/* 登出按鈕特殊配色 */
-.menu-item.logout {
-    margin-top: 10px;
-    border-color: #ff9999;
-    color: #c62828;
-}
-.menu-item.logout .petal-icon {
-    background: linear-gradient(135deg, #ffcccb, #e53935);
-}
-.menu-item.logout:hover {
-    background: linear-gradient(135deg, #ff9999, #e53935);
-    color: white;
-    border-color: transparent;
-}
-.menu-item.logout:hover .petal-icon {
-    background: #fff;
+.stone-text-btn:hover .btn-text {
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px #d81b60;
 }
 
-/* 樹苗互動彈出視窗 */
+.stone-text-btn:hover .btn-icon {
+    transform: scale(1.1); /* 滑過時圖示微幅放大 */
+}
+
+/* 🌟 關鍵新增：點擊瞬間的物理下壓回饋 (遊戲感倍增) */
+.stone-text-btn:active {
+    transform: translate(-50%, -45%) rotate(var(--tilt, 0deg)) scale(0.95);
+    transition: all 0.1s; /* 按下去的反應要快 */
+}
+
+/* =========================================
+4. 物件層與主角樹苗
+========================================= */
+.objects-container {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.sapling-container {
+    position: absolute;
+    left: 50%;
+    /* 🌟 將原本的 73% 改為 67%，讓樹苗往畫面的深處（上方）移動，看起來更像種在土裡 */
+    top: 67%; 
+    transform: translate(-50%, -100%);
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: filter 0.3s;
+}
+
+.sapling-container:hover {
+    filter: drop-shadow(0 0 15px rgba(139, 195, 74, 0.9));
+}
+
+.sapling-glow {
+    position: absolute;
+    bottom: 0;
+    width: 140px;
+    height: 35px;
+    background: radial-gradient(ellipse, rgba(255, 235, 59, 0.8) 0%, rgba(139, 195, 74, 0.4) 40%, rgba(255, 255, 255, 0) 70%);
+    border-radius: 50%;
+    animation: pulseGlow 2.5s infinite alternate;
+    box-shadow: 0 0 20px rgba(255, 235, 59, 0.4);
+}
+
+@keyframes pulseGlow {
+    from { transform: scale(0.9); opacity: 0.7; }
+    to { transform: scale(1.2); opacity: 1; }
+}
+
+.sapling {
+    width: 120px;
+    height: 140px;
+    z-index: 2;
+    filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
+    animation: breathe 4s ease-in-out infinite;
+    transform-origin: bottom center;
+    user-select: none;
+    margin-bottom: -5px;
+}
+
+@keyframes breathe {
+    0%, 100% { transform: scaleY(1) rotate(0deg); }
+    50% { transform: scaleY(1.03) rotate(2deg); }
+}
+
+/* 動態飛舞蝴蝶 */
+.butterfly-wrapper {
+    position: absolute;
+    top: 70%; left: 35%;
+    z-index: 4;
+    animation: flutterMove 15s ease-in-out infinite;
+}
+.butterfly {
+    width: 16px; height: 16px;
+    position: relative; transform-style: preserve-3d; animation: flutterBob 3s ease-in-out infinite;
+}
+.wing {
+    position: absolute; top: 0; width: 10px; height: 15px;
+    background: #FFB74D; border-radius: 50% 50% 0 50%; transform-origin: right center; opacity: 0.9;
+}
+.wing.right {
+    left: 10px; border-radius: 50% 50% 50% 0; transform-origin: left center; background: #FF9800; animation: flapRight 0.12s infinite alternate;
+}
+.wing.left { left: 0; animation: flapLeft 0.12s infinite alternate; }
+@keyframes flapLeft { from { transform: rotateY(0deg); } to { transform: rotateY(70deg); } }
+@keyframes flapRight { from { transform: rotateY(0deg); } to { transform: rotateY(-70deg); } }
+@keyframes flutterMove {
+    0% { transform: translate(0, 0) rotate(10deg); } 25% { transform: translate(60px, -60px) rotate(-10deg); }
+    50% { transform: translate(120px, -20px) rotate(20deg); } 75% { transform: translate(40px, -80px) rotate(-15deg); }
+    100% { transform: translate(0, 0) rotate(10deg); }
+}
+@keyframes flutterBob {
+    0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); }
+}
+
+/* =========================================
+5. 互動關卡區 (告示牌、地洞) - 保留關卡木牌
+========================================= */
+.level-zone {
+    position: absolute;
+    left: 78%; /* 讓地洞往左移回畫面內 */
+    top: 88%;  /* 對齊底部的草地 */
+    transform: translate(-50%, -50%);
+    width: 120px;
+    height: 100px;
+    pointer-events: auto;
+}
+
+.signpost {
+    position: absolute;
+    /* 🌟 修改：數學算出的水平正中間 */
+    left: 55px; 
+    /* 🌟 修改：數學算出的垂直正中間 */
+    bottom: 9px; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.2));
+    /* 🌟 關鍵修改：加上 translateX(-50%)，讓告示牌本身的中心點，精準對齊到 left: 55px 的位置 */
+    transform: translateX(-50%) scale(1.0); 
+    transform-origin: bottom center; /* 🌟 確保旋轉中心在底部，才會像插在土裡 */
+    animation: signHover 2s ease-in-out infinite alternate, glowPulse 2s infinite alternate;
+    z-index: 10;
+    
+    /* 🌟 關鍵修改：將 cursor: pointer; 改成 pointer-events: none; 
+       這樣滑鼠移過去不會有反應，且點擊會直接穿透牌子，觸發後方地洞的進入事件 */
+    pointer-events: none; 
+}
+
+@keyframes signHover {
+    /* 🌟 修改：因為上面加了 translateX(-50%)，這裡的動畫也要同步加上，才不會在晃動時突然閃現跑位 */
+    /* 🌟 拿掉 translateY (上下浮動)，只保留左右輕微搖晃，看起來像被風吹 */
+    from { transform: translateX(-50%) scale(1.0) rotate(-3deg); }
+    to { transform: translateX(-50%) scale(1.0) rotate(3deg); }
+}
+
+@keyframes glowPulse {
+    from { filter: drop-shadow(0 0 5px rgba(255, 183, 197, 0.4)); }
+    to { filter: drop-shadow(0 0 15px rgba(255, 183, 197, 1)); }
+}
+
+/* 🌟 修改：將原本的 hover 特效註解掉，避免產生誤導性的互動感 */
+/*
+.signpost:hover {
+    animation: none;
+    transform: translateX(-50%) scale(1.15);
+    transition: transform 0.2s ease;
+}
+*/
+
+.signpost:hover {
+    animation: none;
+    /* 🌟 修改：Hover 狀態也要同步加上 translateX(-50%) */
+    /* 🌟 拿掉滑鼠移上去時的 translateY，讓它乖乖待在洞裡，只做放大效果 */
+    transform: translateX(-50%) scale(1.15);
+    transition: transform 0.2s ease;
+}
+
+/* 以下 .signpost .board, .signpost .pole, .hole 等設定保持你原本的不用動 */
+.signpost .board {
+    background: #ffcff5; 
+    border: 3px solid #4e342e; /* 🌟 深色邊框 */
+    border-radius: 10px; /* 🌟 圓角 */
+    padding: 8px 20px;
+    color: #4e342e; /* 🌟 深色文字 */
+    font-weight: 900;
+    font-size: 18px;
+    z-index: 2;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.signpost .pole {
+    width: 12px;
+    height: 35px;
+    background: #8b5a2b;
+    border: 2px solid #5D4037;
+    border-top: none;
+    z-index: 1;
+    margin-top: -3px;
+}
+
+.hole {
+    position: absolute;
+    left: 10px;
+    bottom: -5px;
+    width: 90px;
+    height: 28px;
+    background: #1F100A;
+    border-radius: 50%;
+    border: 3px solid #5D4037; /* 加入邊框與立體感 */
+    box-shadow:
+        inset 0 8px 15px rgba(0, 0, 0, 0.7),
+        0 2px 0 rgba(255,255,255,0.2);
+    cursor: pointer;
+    transition: all 0.2s;
+    z-index: 1;
+}
+
+.hole:hover {
+    transform: scale(1.05);
+    box-shadow:
+        inset 0 8px 15px rgba(0, 0, 0, 0.8),
+        0 0 15px rgba(252, 211, 77, 0.6);
+}
+
+/* 魔法特效 */
+.magic-particle {
+    position: absolute; background: white; border-radius: 50%;
+    pointer-events: none; opacity: 0; animation: floatUp 2s ease-in forwards;
+}
+@keyframes floatUp {
+    0% { transform: translateY(0) scale(0); opacity: 0; }
+    20% { opacity: 0.8; }
+    100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+}
+
+/* =========================================
+6. 樹苗互動彈出視窗
+========================================= */
 .modal-overlay {
     position: fixed;
     top: 0; left: 0; width: 100vw; height: 100vh;
@@ -212,7 +375,6 @@ body {
     color: #ff69b4;
 }
 
-/* 樹苗互動彈出視窗進度條 (新增 wrapper 與刻度樣式) */
 .progress-wrapper {
     position: relative;
     width: 100%;
@@ -236,7 +398,6 @@ body {
     transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* 切分進度條的「坎」(分隔線) */
 .milestone-marker {
     position: absolute;
     top: 0;
@@ -248,7 +409,6 @@ body {
     transform: translateX(-50%);
 }
 
-/* 標示對應數值的標籤 */
 .progress-labels {
     position: relative;
     width: 100%;
@@ -304,274 +464,22 @@ body {
 }
 
 /* =========================================
-標題設計
+7. 櫻花飄落動態特效
 ========================================= */
-.title {
+.sakura-petal {
     position: absolute;
-    top: 4vh;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 90vw;
-    text-align: center;
-    font-size: clamp(1.2rem, 3.2vw, 2.5rem); 
-    line-height: 1.3;
-    font-weight: bold;
-    margin: 0;
-    letter-spacing: 2px;
-    z-index: 10;
-    color: #da70c1; /* 改成與商店相同的深灰色 */
-    animation: titleFloat 3s ease-in-out infinite alternate; /* 保留原本的漂浮動畫 */
-}
-
-@keyframes titleFloat {
-    from { transform: translateX(-50%) translateY(0) rotate(-1deg); }
-    to { transform: translateX(-50%) translateY(-10px) rotate(1deg); }
-}
-
-.scene {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    z-index: 1;
-}
-
-/* =========================================
-3. 厚實草皮與泥土地層
-========================================= */
-.ground-3d {
-    position: absolute;
-    bottom: 0;
-    width: 100vw;
-    height: 22vh;
-    background: linear-gradient(to bottom, #5D4037 0%, #4E342E 30%, #3E2723 70%, #2D1A16 100%);
-    border-top: 32px solid #81C784;
-    box-shadow: inset 0 25px 30px -15px rgba(0,0,0,0.6), 
-                0 -8px 20px rgba(129, 199, 132, 0.5);
-    z-index: 1;
-}
-
-.ground-3d::before {
-    content: '';
-    position: absolute;
-    top: -32px; left: 0; width: 100%; height: 8px;
-    background: rgba(255,255,255,0.2);
-    border-radius: 50% 50% 0 0;
-}
-
-.ground-texture {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.4'/%3E%3C/svg%3E");
-    mix-blend-mode: overlay;
-    opacity: 0.6;
+    background: linear-gradient(135deg, #ffb7c5, #ffc0cb);
+    border-radius: 15px 0 15px 0; /* 模擬花瓣形狀 */
     pointer-events: none;
-    z-index: 1;
+    z-index: 3;
+    opacity: 0.8;
+    box-shadow: 0 0 4px rgba(255, 183, 197, 0.6);
+    animation: sakuraFall linear forwards;
 }
 
-.buried-rock {
-    position: absolute;
-    background: linear-gradient(135deg, #6D4C41, #4E342E);
-    border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%;
-    box-shadow: inset -3px -3px 8px rgba(0,0,0,0.6), inset 2px 2px 5px rgba(255,255,255,0.1);
-}
-.rock-1 { width: 45px; height: 30px; top: 25%; left: 22%; transform: rotate(15deg); }
-.rock-2 { width: 65px; height: 40px; top: 55%; left: 75%; transform: rotate(-10deg); }
-
-/* =========================================
-4. 物件層與主角樹苗
-========================================= */
-.objects-container {
-    position: absolute;
-    bottom: 22vh;
-    width: 100vw;
-    height: 150px;
-    z-index: 2;
-}
-
-.sapling-container {
-    position: absolute;
-    left: 50%;
-    bottom: -15px;
-    transform: translateX(-50%);
-    display: flex;
-    justify-content: center;
-    align-items: flex-end;
-    cursor: pointer;
-    transition: filter 0.3s;
-}
-
-.sapling-container:hover {
-    filter: drop-shadow(0 0 15px rgba(139, 195, 74, 0.9));
-}
-
-.sapling-glow {
-    position: absolute;
-    bottom: 0;
-    width: 140px;
-    height: 35px;
-    background: radial-gradient(ellipse, rgba(255, 235, 59, 0.8) 0%, rgba(139, 195, 74, 0.4) 40%, rgba(255, 255, 255, 0) 70%);
-    border-radius: 50%;
-    animation: pulseGlow 2.5s infinite alternate;
-    box-shadow: 0 0 20px rgba(255, 235, 59, 0.4);
-}
-
-@keyframes pulseGlow {
-    from { transform: scale(0.9); opacity: 0.7; }
-    to { transform: scale(1.2); opacity: 1; }
-}
-
-.sapling {
-    width: 120px; 
-    height: 140px;
-    z-index: 2;
-    filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
-    animation: breathe 4s ease-in-out infinite;
-    transform-origin: bottom center;
-    user-select: none;
-    margin-bottom: -5px;
-}
-
-@keyframes breathe {
-    0%, 100% { transform: scaleY(1) rotate(0deg); }
-    50% { transform: scaleY(1.03) rotate(2deg); }
-}
-
-/* 動態飛舞蝴蝶 */
-.butterfly-wrapper {
-    position: absolute;
-    bottom: 20%; left: 35%;
-    z-index: 4;
-    animation: flutterMove 15s ease-in-out infinite;
-}
-.butterfly {
-    width: 16px; height: 16px;
-    position: relative;
-    transform-style: preserve-3d;
-    animation: flutterBob 3s ease-in-out infinite;
-}
-.wing {
-    position: absolute;
-    top: 0;
-    width: 10px; height: 15px;
-    background: #FFB74D;
-    border-radius: 50% 50% 0 50%;
-    transform-origin: right center;
-    opacity: 0.9;
-}
-.wing.right {
-    left: 10px;
-    border-radius: 50% 50% 50% 0;
-    transform-origin: left center;
-    background: #FF9800;
-    animation: flapRight 0.12s infinite alternate;
-}
-.wing.left {
-    left: 0;
-    animation: flapLeft 0.12s infinite alternate;
-}
-@keyframes flapLeft { from { transform: rotateY(0deg); } to { transform: rotateY(70deg); } }
-@keyframes flapRight { from { transform: rotateY(0deg); } to { transform: rotateY(-70deg); } }
-@keyframes flutterMove {
-    0% { transform: translate(0, 0) rotate(10deg); }
-    25% { transform: translate(60px, -60px) rotate(-10deg); }
-    50% { transform: translate(120px, -20px) rotate(20deg); }
-    75% { transform: translate(40px, -80px) rotate(-15deg); }
-    100% { transform: translate(0, 0) rotate(10deg); }
-}
-@keyframes flutterBob {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-15px); }
-}
-
-/* =========================================
-5. 互動關卡區 (告示牌、地洞)
-========================================= */
-.level-zone {
-    position: absolute;
-    left: calc(50% + 180px); 
-    bottom: 0;
-    width: 250px;
-    height: 100px;
-}
-
-.signpost {
-    position: absolute;
-    left: 20px;
-    bottom: 25px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    filter: drop-shadow(4px 8px 4px rgba(0,0,0,0.3));
-    animation: signHover 3s ease-in-out infinite alternate;
-}
-
-@keyframes signHover {
-    from { transform: translateY(0) rotate(-2deg); }
-    to { transform: translateY(-3px) rotate(1deg); }
-}
-
-.signpost .board {
-    background: linear-gradient(to bottom, #fde68a, #f59e0b);
-    border: 3px solid #78350f;
-    border-radius: 8px;
-    padding: 8px 18px;
-    color: #451a03;
-    font-weight: 900;
-    font-size: 18px;
-    z-index: 2;
-    box-shadow: inset 0 2px 5px rgba(255,255,255,0.6);
-    cursor: default;
-}
-
-.signpost .pole {
-    width: 12px;
-    height: 40px;
-    background: linear-gradient(to right, #92400e, #451a03);
-    border-radius: 0 0 5px 5px;
-    z-index: 1;
-    margin-top: -2px;
-}
-
-.hole {
-    position: absolute;
-    left: -15px;
-    bottom: 4px;
-    width: 100px;
-    height: 32px;
-    background: radial-gradient(ellipse at 50% 40%, #5D4037 0%, #3E2723 50%, #1F100A 100%); 
-    border-radius: 50%;
-    box-shadow: 
-        inset 0 8px 15px rgba(20, 10, 5, 0.7), 
-        inset 0 -2px 5px rgba(93, 64, 55, 0.5),
-        0 2px 3px rgba(0,0,0,0.3),
-        0 0 0 3px #558B2F;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    z-index: 1;
-}
-
-.hole:hover {
-    transform: scale(1.1);
-    box-shadow: 
-        inset 0 8px 15px rgba(20, 10, 5, 0.8), 
-        inset 0 -2px 5px rgba(93, 64, 55, 0.5),
-        0 4px 8px rgba(0,0,0,0.4),
-        0 0 0 3px #558B2F,
-        0 0 20px rgba(252, 211, 77, 0.6);
-}
-
-/* 魔法特效 */
-.magic-particle {
-    position: absolute;
-    background: white;
-    border-radius: 50%;
-    pointer-events: none;
-    opacity: 0;
-    animation: floatUp 2s ease-in forwards;
-}
-
-@keyframes floatUp {
-    0% { transform: translateY(0) scale(0); opacity: 0; }
-    20% { opacity: 0.8; }
-    100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+@keyframes sakuraFall {
+    0% { transform: translate(0, -20px) rotate(0deg); opacity: 0; }
+    10% { opacity: 0.9; }
+    80% { opacity: 0.7; }
+    100% { transform: translate(var(--end-x), 100vh) rotate(var(--end-rotation)); opacity: 0; }
 }
