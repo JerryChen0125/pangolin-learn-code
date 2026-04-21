@@ -30,50 +30,71 @@ body {
 ========================================= */
 .stone-text-btn {
     position: absolute;
-    transform: translate(-50%, -50%);
+    /* 🌟 結合位置偏移與自訂的傾斜角度(--tilt)，預設0度 */
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
     pointer-events: auto;
     cursor: pointer;
     
-    /* 🌟 微調：稍微縮小字體與粗細，讓字體在石頭上有呼吸空間，不會太像貼紙 */
-    font-size: 1.2rem;
-    font-weight: 800;
+    /* 🌟 改用 Flexbox 讓 Icon 和文字「上下置中排列」 */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px; /* 圖示與文字的間距 */
     
-    /* 🌟 恢復全透明背景！讓背景圖原本畫好的石頭透出來 */
     background: transparent;
     border: none;
-    
-    /* 🌟 關鍵調整：讓顏色與環境融合 */
-    /* 1. 把死黑色換成帶有環境色(樹幹/泥土)的深咖啡色，並加上一點點透明度(0.85)，讓它透出底下的石頭紋理 */
-    color: rgba(78, 52, 46, 0.85); 
-    
-    /* 2. 讓陰影變得更細緻、不那麼銳利。減少偏移量，上方用較淡的陰影，下方用柔和的微光 */
-    text-shadow: 
-        -1px -1px 0px rgba(0, 0, 0, 0.3),  
-        1px 1px 0px rgba(255, 255, 255, 0.3);
-    
-    letter-spacing: 2px;
     white-space: nowrap;
     
-    /* 🌟 加大 padding 範圍，確保游標碰到石頭邊緣就能點擊 */
-    padding: 25px 40px; 
-    border-radius: 50%; /* 讓光暈呈現自然的橢圓/圓形 */
+    /* 🌟 縮小 padding，避免按鈕感應範圍互相重疊干擾 */
+    padding: 15px 20px; 
+    border-radius: 50%;
     
-    /* 🌟 模擬圖片中常駐的微弱粉紅底光，且不遮擋原圖石頭 */
+    /* 模擬圖片中常駐的微弱粉紅底光 */
     background: radial-gradient(circle, rgba(255, 183, 197, 0.15) 0%, rgba(255, 183, 197, 0) 60%);
     
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-/* 滑鼠移上去時，完美重現圖片中的強烈粉紅魔法光芒 */
-.stone-text-btn:hover {
-    transform: translate(-50%, -50%) scale(1.15);
-    /* 發光時字體亮起，蓋掉原本的刻痕感 */
-    color: #fff;
-    /* 🌟 圖片中的粉紅發光特效 */
-    background: radial-gradient(circle, rgba(255, 105, 180, 0.6) 0%, rgba(255, 183, 197, 0.3) 40%, rgba(255, 255, 255, 0) 70%);
+/* 🌟 新增：針對 Icon 放大，凸顯視覺重點 */
+.btn-icon {
+    font-size: 1.5rem;
+    filter: drop-shadow(1px 1px 0px rgba(255,255,255,0.3)) drop-shadow(-1px -1px 0px rgba(0,0,0,0.4));
+    transition: transform 0.3s;
+}
+
+/* 🌟 新增：針對文字縮小，加強陰刻效果 */
+.btn-text {
+    font-size: 0.95rem; /* 字體稍微縮小，確保在石頭內 */
+    font-weight: 900;
+    color: rgba(78, 52, 46, 0.9);
+    letter-spacing: 1px;
+    /* 更逼真的陰刻(凹陷)效果：上方暗邊、下方亮邊 */
     text-shadow: 
-        0 0 8px rgba(255, 255, 255, 0.9),
-        0 0 15px #d81b60;
+        -1px -1px 1px rgba(0, 0, 0, 0.5),  
+        1px 1px 1px rgba(255, 255, 255, 0.4);
+}
+
+/* Hover 特效：發光並稍微往上浮起 */
+.stone-text-btn:hover {
+    /* 🌟 往上浮起(-55%) 並保持旋轉角度，放大一點點 */
+    transform: translate(-50%, -55%) rotate(var(--tilt, 0deg)) scale(1.1);
+    background: radial-gradient(circle, rgba(255, 105, 180, 0.6) 0%, rgba(255, 183, 197, 0.3) 40%, rgba(255, 255, 255, 0) 70%);
+}
+
+.stone-text-btn:hover .btn-text {
+    color: #fff;
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px #d81b60;
+}
+
+.stone-text-btn:hover .btn-icon {
+    transform: scale(1.1); /* 滑過時圖示微幅放大 */
+}
+
+/* 🌟 關鍵新增：點擊瞬間的物理下壓回饋 (遊戲感倍增) */
+.stone-text-btn:active {
+    transform: translate(-50%, -45%) rotate(var(--tilt, 0deg)) scale(0.95);
+    transition: all 0.1s; /* 按下去的反應要快 */
 }
 
 /* =========================================
