@@ -147,26 +147,53 @@ async def ai_detect_endpoint(req: AIDetectRequest):
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    prompt = ( 
-        "你是極度精簡且專業的 C 語言程式審核助手。\n"
-        "會給你一串 C 語言程式碼，幫我分析此程式碼是否有問題。\n"
-        "用繁體中文回答。\n"
-        "格式請嚴格遵守以下排列，且不印出[]，也不讀取註解：\n"
-        "1.問題種類：[種類(但不包含安全性問題、緩衝區溢位問題)]\n"
-        "2.問題程式：[有問題的程式碼(可以以...做範圍省略，直接接在冒號後)]\n"
-        "3.問題原因：[原因]\n"
-        "4.建議修改方式：[用引導的，不要直接給要改什麼]\n"
-        "5.信心程度：[代表你對此判斷的信心，用 % 數表示]\n"
-        "分隔線:[_____________________________]\n"
-    )
+    # 🌟 升級 1：使用 JSON Schema 強制規範 AI 的大腦結構
+    prompt = """
+    你是極度精簡且專業的 C 語言程式審核助手。
+    請分析以下 C 語言程式碼是否有邏輯、語法或結構上的問題（忽略單純的安全警告如 scanf 的使用）。
+    
+    請嚴格遵守以下規則：
+    1. 不要直接給出正確的程式碼解答，必須以「引導式」的提示讓學生自己思考。
+    2. 必須以 JSON 格式回傳結果。
+    
+    回傳的 JSON 格式必須完全符合以下結構：
+    {
+        "has_issue": true 或 false (代表程式碼是否有問題),
+        "issues": [
+            {
+                "issue_type": "問題種類 (例如: 邏輯條件錯誤、語法錯誤)",
+                "code_snippet": "有問題的具體程式碼片段",
+                "reason": "造成問題的原因解釋",
+                "hint": "給學生的引導式修改建議",
+                "confidence": 95 (0-100的數字，代表你的信心程度)
+            }
+        ],
+        "praise": "如果 has_issue 為 false，給予學生一句簡短的鼓勵"
+    }
+    """
+    
     try:
+        # 🌟 升級 2：改用 gpt-4o-mini (速度快 3 倍，價格便宜 1/10，且非常擅長輸出 JSON)
         response = await client.chat.completions.create(
-            model="gpt-4o",
-            messages=[{"role": "system", "content": prompt}, {"role": "user", "content": code}],
-            max_tokens=300,
-            temperature=0
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "system", "content": prompt}, 
+                {"role": "user", "content": code}
+            ],
+            max_tokens=400,
+            temperature=0.2, # 降低溫度讓輸出更穩定
+            response_format={"type": "json_object"} # 🌟 升級 3：鎖死 JSON 模式
         )
-        return {"ok": True, "ai": response.choices[0].message.content}
+        
+        # 取得 AI 回傳的 JSON 字串，並轉換為 Python 字典
+        raw_content = response.choices[0].message.content
+        ai_result = json.loads(raw_content)
+        
+        return {
+            "ok": True, 
+            "data": ai_result  # 直接回傳結構化的物件給前端
+        }
     except Exception as e:
         print("❌ ai-detect 錯誤：", str(e))
         return {"ok": False, "error": "伺服器內部錯誤，請稍後重試"}
+    

@@ -102,23 +102,38 @@ function triggerProactiveHelp(aiData) {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
         resetIdleTimer();
         
-        editor.getSession().clearAnnotations();
-        currentMarkers.forEach(m => editor.getSession().removeMarker(m));
-        currentMarkers = [];
-
+        // 🌟 交給 updateEditorDiagnostics 統一處理清空，避免畫面閃爍
         clearTimeout(lintTimeout);
         
-        // 🌟 防抖時間稍微拉長到 1.5 秒，避免學生只是稍微停頓就浪費 Token
+        // 🌟 防抖時間 1.5 秒
         lintTimeout = setTimeout(() => {
             const code = editor.getValue();
             if (!code || isLevelPassed) return;
 
-            // 判斷開關狀態
+            // 🌟 核心 1：無論 AI 開關是否開啟，永遠在背景執行 GCC 檢測以畫出紅線 (VS Code 風格)
+            fetch('http://localhost:5000/api/lint', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code: code })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'error' && data.error_message) {
+                    updateEditorDiagnostics(data.error_message);
+                } else {
+                    updateEditorDiagnostics(""); // 沒錯誤就清空紅線
+                }
+            })
+            .catch(err => console.log("GCC 檢測連線中...", err));
+
+            // 🌟 核心 2：判斷 AI 開關狀態，執行深度偵測
             if (aiDetectSwitch && aiDetectSwitch.checked) {
-                // 🛑 開關 ON：呼叫 AI 偵測
                 const detectBox = document.getElementById('tab-detect');
-                if (detectBox) detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>🤖 AI 大腦正在掃描程式碼...</p>";
-                
+                if (!detectBox) return;
+
+                // 顯示載入中狀態
+                detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>🤖 穿山甲大腦正在掃描程式碼...</p>";
+
                 fetch('http://localhost:5000/api/ai-detect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -127,27 +142,64 @@ function triggerProactiveHelp(aiData) {
                 .then(res => res.json())
                 .then(data => {
                     if (data.ok) {
-                        // 將 AI 的文字格式化並顯示在偵測面板
-                        if (detectBox) detectBox.innerHTML = `<pre style="white-space: pre-wrap; font-family: inherit; padding: 15px; color: #3b82f6; line-height: 1.6;">${escapeHTML(data.ai)}</pre>`;
-                    }
-                })
-                .catch(err => console.log("AI 偵測失敗:", err));
+                        const aiData = data.data;
 
-            } else {
-                // 🟢 開關 OFF：使用免費極速的 GCC 語法檢測
-                fetch('http://localhost:5000/api/lint', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ code: code })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.status === 'error' && data.error_message) {
-                        updateEditorDiagnostics(data.error_message);
+                        if (!aiData.has_issue) {
+                            // 🟢 邏輯完美！顯示綠色鼓勵框
+                            detectBox.innerHTML = `
+                                <div style="padding: 15px; border-radius: 10px; background-color: #f0fdf4; border: 1px solid #bbf7d0; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                                    <h4 style="color: #166534; margin-bottom: 8px; font-size: 1.1rem;">✨ 邏輯完美！</h4>
+                                    <p style="color: #15803d; margin: 0; line-height: 1.5;">${escapeHTML(aiData.praise)}</p>
+                                </div>`;
+                        } else {
+                            // 🔴 邏輯有洞，渲染精美卡片！
+                            let issuesHtml = aiData.issues.map(issue => `
+                                <div style="padding: 15px; border-radius: 10px; background-color: #fff1f2; border: 1px solid #fecdd3; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                                    
+                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                        <span style="background: #e11d48; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; letter-spacing: 0.5px;">
+                                            ${escapeHTML(issue.issue_type)}
+                                        </span>
+                                        <span style="font-size: 0.8rem; color: #9f1239; font-weight: bold; opacity: 0.8;">
+                                            信心度: ${issue.confidence}%
+                                        </span>
+                                    </div>
+                                    
+                                    <pre style="background: #ffe4e6; color: #be123c; padding: 10px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.95rem; overflow-x: auto; margin-bottom: 12px; border-left: 4px solid #fb7185;">${escapeHTML(issue.code_snippet)}</pre>
+                                    
+                                    <p style="color: #881337; font-size: 0.95rem; margin-bottom: 12px; line-height: 1.6;">
+                                        <strong>🔍 發生了什麼事：</strong><br>
+                                        ${escapeHTML(issue.reason)}
+                                    </p>
+                                    
+                                    <div style="background: white; border-left: 4px solid #f43f5e; padding: 12px; border-radius: 4px; box-shadow: 0 2px 4px rgba(225, 29, 72, 0.1);">
+                                        <p style="color: #e11d48; font-size: 0.95rem; margin: 0; line-height: 1.6;">
+                                            <strong>💡 穿山甲的提示：</strong><br>
+                                            ${escapeHTML(issue.hint)}
+                                        </p>
+                                    </div>
+                                </div>
+                            `).join('');
+
+                            detectBox.innerHTML = `
+                                <div style="padding-top: 10px;">
+                                    <p style="color: #64748b; font-size: 0.95rem; margin: 0 15px; font-weight: bold;">
+                                        🤖 掃描完畢，發現了 ${aiData.issues.length} 個可以改進的地方：
+                                    </p>
+                                    ${issuesHtml}
+                                </div>
+                            `;
+                        }
+                    } else if (data.error) {
+                        detectBox.innerHTML = `<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ ${escapeHTML(data.error)}</p>`;
                     }
                 })
-                .catch(err => console.log("GCC 檢測連線中...", err));
-            }
+                .catch(err => {
+                    console.log("偵測流程發生錯誤:", err);
+                    detectBox.innerHTML = "<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ 伺服器連線失敗，請確認後端已啟動。</p>";
+                });
+            } 
+            // 如果開關 OFF，我們不用做任何事，因為 fetch('/api/lint') 已經確保紅線會出現了
         }, 1500); 
     });
 
@@ -162,7 +214,8 @@ function triggerProactiveHelp(aiData) {
 
         if (!rawError) return;
 
-        const errorPattern = /main\.c:(\d+):(\d+):\s+(error|warning):\s+(.*)/g;
+        // 🌟 修正 2：放寬正則表達式，不再鎖死 main.c，只要有「行號:列號: error」就抓！
+        const errorPattern = /.*?:(\d+):(\d+):\s+(error|warning):\s+(.*)/g;
         let match;
         const annotations = [];
         const Range = ace.require("ace/range").Range;
