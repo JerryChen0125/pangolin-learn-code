@@ -226,6 +226,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const res = await fetch('http://localhost:5000/api/logout', { method: 'POST' });
                 if (res.ok) {
                     sessionStorage.removeItem('userData'); // 清除前端儲存的登入資訊
+                    localStorage.removeItem('user_id');    // 🌟 一併清除 localStorage
                     window.location.href = 'index.html';   // 跳轉回首頁
                 } else {
                     alert('登出失敗，請稍後再試');
@@ -233,6 +234,7 @@ document.addEventListener("DOMContentLoaded", () => {
             } catch (error) {
                 console.error('登出發生錯誤:', error);
                 sessionStorage.removeItem('userData');
+                localStorage.removeItem('user_id');
                 window.location.href = 'index.html'; // 就算斷線，也強制讓前端跳回首頁
             }
         });

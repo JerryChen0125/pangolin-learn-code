@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded', () => {
               alert('登入成功！');
               if(data.user) {
                   sessionStorage.setItem('userData', JSON.stringify(data.user));
+                  // 🌟 遵循架構：在後端確認成功後，才在 JS 寫入 localStorage 登入狀態
+                  localStorage.setItem('user_id', data.user.user_id);
               }
               // 登入成功後跳轉至關卡選擇頁面
               location.href = data.redirect || 'levels.html';
