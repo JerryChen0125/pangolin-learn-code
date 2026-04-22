@@ -12,8 +12,9 @@ document.addEventListener("DOMContentLoaded", () => {
     async function fetchUserProfile() {
         try {
             // 🌟 參考 level_under.js，將路徑改為 http://localhost:5000 開頭
-            const response = await fetch('http://localhost:5000/api/user/profile');
-            
+            const response = await fetch('http://localhost:5000/api/user/profile', {
+                credentials: 'include' 
+            });
             if (!response.ok) throw new Error('API 連線失敗');
             
             const data = await response.json();

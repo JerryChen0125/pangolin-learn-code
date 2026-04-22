@@ -32,8 +32,14 @@ async def startup_event():
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    # 🌟 關鍵修復：把 ["*"] 換成明確的前端網址清單
+    allow_origins=[
+        "http://localhost:9000",
+        "http://127.0.0.1:9000",
+        "http://localhost:5500",  # 預留 VS Code Live Server 預設的 port
+        "http://127.0.0.1:5500"
+    ],
+    allow_credentials=True,  # 這個必須是 True (你原本應該就是 True 了)
     allow_methods=["*"],
     allow_headers=["*"],
 )

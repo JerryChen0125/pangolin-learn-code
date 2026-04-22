@@ -151,7 +151,16 @@ async def login_user(request: Request):
                 "redirect": "/levels.html",
                 "user": dict(user)
             })
-            response.set_cookie(key="user_id", value=str(user["user_id"]), path="/", max_age=7*24*3600)
+            
+            # 🌟 關鍵修復：加上 samesite 與 httponly 屬性
+            response.set_cookie(
+                key="user_id", 
+                value=str(user["user_id"]), 
+                path="/", 
+                max_age=7*24*3600,
+                httponly=False,  # 讓 Cookie 行為在開發環境更寬鬆
+                samesite="lax"   # 允許在 localhost 不同的 Port 之間傳遞 Cookie
+            )
             return response
         else:
             raise HTTPException(status_code=401, detail="帳號、信箱或密碼錯誤")
@@ -166,7 +175,14 @@ async def logout_user():
     # 🌟 清除全域登入狀態與 Cookie
     db.CURRENT_LOGGED_IN_USER = None
     response = JSONResponse(content={"success": True, "message": "登出成功！", "redirect": "/index.html"})
-    response.delete_cookie(key="user_id", path="/")
+    
+    # 🌟 登出清除 Cookie 時，屬性要跟設定時一致才能成功刪除
+    response.delete_cookie(
+        key="user_id", 
+        path="/",
+        samesite="lax",
+        httponly=False
+    )
     return response
 
 @router.get("/api/user/profile")

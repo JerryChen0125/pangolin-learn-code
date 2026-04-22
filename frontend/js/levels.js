@@ -84,7 +84,9 @@ document.addEventListener("DOMContentLoaded", () => {
     async function fetchTreeData() {
         try {
             // 注意：請確認你的後端是跑在 5000 還是 8000，如果有換請改這邊
-            const response = await fetch('http://localhost:5000/api/user/profile');
+            const response = await fetch('http://localhost:5000/api/levels', {
+                credentials: 'include' // 🌟 記得加
+            });
             if (response.ok) {
                 const data = await response.json();
                 currentExp = data.tree_growing || 0;
@@ -223,7 +225,10 @@ document.addEventListener("DOMContentLoaded", () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
-                const res = await fetch('http://localhost:5000/api/logout', { method: 'POST' });
+                const res = await fetch('http://localhost:5000/api/logout', { 
+                    method: 'POST',
+                    credentials: 'include' // 🌟 登出也必須帶上 Cookie，後端才知道要清掉誰的登入狀態
+                });
                 if (res.ok) {
                     sessionStorage.removeItem('userData'); // 清除前端儲存的登入資訊
                     localStorage.removeItem('user_id');    // 🌟 一併清除 localStorage

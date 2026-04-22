@@ -1,3 +1,4 @@
+// analysis.js
 let radarChartInstance = null;
 let doughnutChartInstance = null;
 
@@ -7,13 +8,27 @@ document.addEventListener("DOMContentLoaded", async () => {
     const linksContainer = document.getElementById('links-container');
     const chartsWrapper = document.querySelector('.charts-wrapper');
 
+    // =========================================
+    // 🌟 1. 初始化下拉選單 (修正認證)
+    // =========================================
     async function initDropdown() {
         try {
-            const res = await fetch('http://localhost:5000/api/levels');
+            const res = await fetch('http://localhost:5000/api/levels', {
+                credentials: 'include' // 🔑 必須加上身分驗證
+            });
+
+            if (res.status === 401) {
+                window.location.replace("login.html");
+                return;
+            }
+
             const data = await res.json();
             
+            // 防呆：確保 data.levels 存在
+            const levels = data.levels || [];
+            
             levelSelect.innerHTML = ''; 
-            data.levels.forEach(lvl => {
+            levels.forEach(lvl => {
                 const opt = document.createElement('option');
                 opt.value = lvl.id;
                 opt.textContent = `第 ${lvl.id} 關：${lvl.title}`;
@@ -21,10 +36,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
 
             const urlParams = new URLSearchParams(window.location.search);
-            const initialLevel = urlParams.get('level') || (data.levels.length > 0 ? data.levels[0].id : 1);
+            const initialLevel = urlParams.get('level') || (levels.length > 0 ? levels[0].id : 1);
             levelSelect.value = initialLevel;
 
+            // 同步啟動：分析圖表 + 錯誤時光機
             fetchAndRenderAnalysis(initialLevel);
+            fetchAndRenderTimeline(initialLevel); 
         } catch (error) {
             console.error("載入關卡列表失敗", error);
             levelSelect.innerHTML = '<option value="">關卡讀取失敗</option>';
@@ -35,28 +52,95 @@ document.addEventListener("DOMContentLoaded", async () => {
         const selectedLevel = e.target.value;
         window.history.pushState({}, '', `?level=${selectedLevel}`);
         fetchAndRenderAnalysis(selectedLevel);
+        fetchAndRenderTimeline(selectedLevel);
     });
 
-    async function fetchAndRenderAnalysis(levelId) {
-        summaryEl.innerText = `🔍 正在請 AI 大腦分析第 ${levelId} 關的數據，請稍候...`;
-        if(chartsWrapper) chartsWrapper.style.opacity = '0.3'; 
-        if(linksContainer) linksContainer.innerHTML = '<p style="color: #888;">分析中...</p>';
+    // =========================================
+    // 🌟 2. 錯誤時光機渲染邏輯
+    // =========================================
+    async function fetchAndRenderTimeline(levelId) {
+        const listEl = document.getElementById('timeline-list');
+        const viewerCode = document.getElementById('viewer-code-content');
+        const viewerTime = document.getElementById('viewer-time');
+        const viewerStatusTag = document.getElementById('viewer-status-tag');
+        const viewerError = document.getElementById('viewer-error-msg');
 
-        let isTextRendered = false; // 🌟 存檔點：用來記錄文字是否已經成功顯示
+        if (!listEl) return;
+        listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#a88d6c;">啟動時光機中...</div>';
 
         try {
-            const res = await fetch(`http://localhost:5000/api/user/analysis/${levelId}`);
+            const res = await fetch(`http://localhost:5000/api/user/timeline/${levelId}`, {
+                method: 'GET', // 或依照你的後端設定
+                credentials: 'include' // 🌟 關鍵修正：時光機請求也必須帶上 Cookie
+            });
+            const data = await res.json();
+
+            listEl.innerHTML = '';
+            if (!data.timeline || data.timeline.length === 0) {
+                listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#a88d6c;">目前尚無挑戰紀錄。</div>';
+                return;
+            }
+
+            data.timeline.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = `timeline-item ${item.status}`;
+                div.innerHTML = `<strong>#${index + 1} 提交</strong><br><small>${item.time}</small>`;
+
+                div.onclick = () => {
+                    document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+                    div.classList.add('active');
+
+                    viewerTime.innerText = item.time;
+                    viewerCode.innerText = item.code || '// 無程式碼紀錄';
+
+                    if (item.status === 'success') {
+                        viewerStatusTag.innerText = '✅ 通關成功';
+                        viewerStatusTag.style.color = '#388e3c';
+                        viewerStatusTag.style.background = '#e8f5e9';
+                        viewerError.style.display = 'none';
+                    } else {
+                        viewerStatusTag.innerText = '❌ 發生錯誤';
+                        viewerStatusTag.style.color = '#c53030';
+                        viewerStatusTag.style.background = '#fff5f5';
+                        viewerError.style.display = 'block';
+                        viewerError.innerText = item.error || '未知錯誤';
+                    }
+                };
+                listEl.appendChild(div);
+            });
+
+            // 預設選中最後一筆最新紀錄
+            if (listEl.lastChild) {
+                listEl.lastChild.click();
+                setTimeout(() => { listEl.scrollTop = listEl.scrollHeight; }, 100);
+            }
+        } catch (error) {
+            console.error("時光機載入失敗", error);
+        }
+    }
+
+    // =========================================
+    // 🌟 3. AI 診斷圖表渲染 (修正認證與銷毀邏輯)
+    // =========================================
+    async function fetchAndRenderAnalysis(levelId) {
+        summaryEl.innerText = `🔍 正在分析第 ${levelId} 關的數據...`;
+        if(chartsWrapper) chartsWrapper.style.opacity = '0.3'; 
+
+        let isTextRendered = false;
+
+        try {
+            const res = await fetch(`http://localhost:5000/api/user/analysis/${levelId}`, {
+                credentials: 'include'
+            });
             if (!res.ok) throw new Error('API 請求失敗');
             const data = await res.json();
 
             if (data.status === "no_data") {
                 summaryEl.innerText = data.message;
-                if(linksContainer) linksContainer.innerHTML = "<p style='color: #888;'>完美通關，不需補救！🎉</p>";
                 if(chartsWrapper) chartsWrapper.style.display = 'none'; 
                 return;
             }
 
-            // 🌟 1. 成功顯示文字，並紀錄存檔點
             if(chartsWrapper) {
                 chartsWrapper.style.display = 'flex'; 
                 chartsWrapper.style.opacity = '1';    
@@ -64,21 +148,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             summaryEl.innerText = data.summary;
             isTextRendered = true;
 
-            // ==========================================
-            // 🌟 終極殺手鐧：尋找並銷毀殘留的圖表
-            // ==========================================
-            let existingRadar = Chart.getChart("radarChart"); // 取得畫布上的舊雷達圖
-            if (existingRadar) existingRadar.destroy();       // 無情銷毀
+            // 銷毀舊圖表防止重疊
+            let existingRadar = Chart.getChart("radarChart");
+            if (existingRadar) existingRadar.destroy();
 
-            let existingDoughnut = Chart.getChart("doughnutChart"); // 取得舊甜甜圈圖
-            if (existingDoughnut) existingDoughnut.destroy();       // 無情銷毀
+            let existingDoughnut = Chart.getChart("doughnutChart");
+            if (existingDoughnut) existingDoughnut.destroy();
 
-            // ==========================================
-            // 2. 畫新的雷達圖
-            // ==========================================
+            // 繪製雷達圖
             const radarCtx = document.getElementById('radarChart');
             if (radarCtx) {
-                // 這裡不用再存進 radarChartInstance 了，直接 new
                 new Chart(radarCtx.getContext('2d'), {
                     type: 'radar',
                     data: {
@@ -88,70 +167,39 @@ document.addEventListener("DOMContentLoaded", async () => {
                             data: Object.values(data.radar_skills),
                             backgroundColor: 'rgba(244, 114, 182, 0.4)',
                             borderColor: '#f472b6',
-                            pointBackgroundColor: '#d81b60',
-                            borderWidth: 3, pointHoverRadius: 6
+                            borderWidth: 3
                         }]
                     },
-                    options: { scales: { r: { suggestedMin: 0, suggestedMax: 100 } }, plugins: { legend: { display: false } } }
+                    options: { scales: { r: { suggestedMin: 0, suggestedMax: 100 } } }
                 });
             }
 
-            // ==========================================
-            // 3. 畫新的甜甜圈圖
-            // ==========================================
+            // 繪製甜甜圈圖
             const doughnutCtx = document.getElementById('doughnutChart');
             if (doughnutCtx) {
-                doughnutChartInstance = new Chart(doughnutCtx.getContext('2d'), {
+                new Chart(doughnutCtx.getContext('2d'), {
                     type: 'doughnut',
                     data: {
                         labels: Object.keys(data.error_distribution),
                         datasets: [{
                             data: Object.values(data.error_distribution),
-                            backgroundColor: ['#ff9a9e', '#a8ff78', '#fcd34d', '#93c5fd', '#c084fc'],
-                            borderWidth: 2,
-                            borderColor: '#fff',
-                            hoverOffset: 10
+                            backgroundColor: ['#ff9a9e', '#a8ff78', '#fcd34d', '#93c5fd', '#c084fc']
                         }]
                     },
-                    options: {
-                        plugins: {
-                            legend: { position: 'bottom' },
-                            // 🌟 核心修正：讓提示框顯示百分比
-                            tooltip: {
-                                callbacks: {
-                                    label: function(context) {
-                                        let label = context.label || '';
-                                        let value = context.parsed || 0;
-                                        return `${label}: ${value}%`; // 加上 % 符號
-                                    }
-                                }
-                            }
-                        },
-                        cutout: '60%'
-                    }
+                    options: { cutout: '60%' }
                 });
             }
 
-            // 4. 生成教學連結
+            // 教學連結
             if (linksContainer) {
-                linksContainer.innerHTML = '';
-                if (data.trusted_links && Array.isArray(data.trusted_links) && data.trusted_links.length > 0) {
-                    data.trusted_links.forEach(link => {
-                        linksContainer.innerHTML += `<a href="${link.url}" target="_blank" class="trusted-link">📖 ${link.title}</a>`;
-                    });
-                } else {
-                    linksContainer.innerHTML = "<p style='color: #888;'>無特定的補救推薦。</p>";
-                }
+                linksContainer.innerHTML = (data.trusted_links || []).map(link => 
+                    `<a href="${link.url}" target="_blank" class="trusted-link">📖 ${link.title}</a>`
+                ).join('') || "<p style='color: #888;'>無特定補救推薦。</p>";
             }
 
         } catch (error) {
-            console.error("❌ 發生隱藏錯誤，請查看詳細原因:", error);
-            if(chartsWrapper) chartsWrapper.style.opacity = '1';
-            
-            // 🌟 核心防護：如果文字還沒顯示（代表連線真的失敗），才顯示警告
-            if (!isTextRendered) {
-                summaryEl.innerText = "連線到大腦分析中心失敗，請確認後端是否已經啟動！";
-            }
+            console.error("❌ 分析錯誤:", error);
+            if (!isTextRendered) summaryEl.innerText = "無法連線至分析中心，請檢查登入狀態。";
         }
     }
 

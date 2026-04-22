@@ -83,7 +83,9 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchUserPetals() {
     try {
         // 🌟 改為相對路徑，避免跨域連線失敗
-        const response = await fetch('/api/user/petals', { credentials: 'include' });
+        const response = await fetch('http://localhost:5000/api/user/petals', {
+                credentials: 'include' // 🌟 加上這行
+            });
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         
