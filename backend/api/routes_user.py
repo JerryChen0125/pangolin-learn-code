@@ -158,8 +158,10 @@ async def login_user(request: Request):
                 value=str(user["user_id"]), 
                 path="/", 
                 max_age=7*24*3600,
-                httponly=False,  # 讓 Cookie 行為在開發環境更寬鬆
-                samesite="lax"   # 允許在 localhost 不同的 Port 之間傳遞 Cookie
+                # 🌟 開發環境關鍵修正：
+                httponly=True,   # 建議設為 True 增加安全性，後端依然讀得到
+                samesite="lax",  # 在 localhost 環境下，Lax 通常比 None 穩定
+                secure=False     # 因為你目前沒有 SSL (https)，這裡必須是 False
             )
             return response
         else:
@@ -187,37 +189,30 @@ async def logout_user():
 
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: int = Depends(get_current_user)):
-    conn = db.get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
+    db_url = os.getenv("DATABASE_URL")
+    # 🌟 建議統一使用 asyncpg 以避免同步/非同步混用造成連線卡住
     try:
-        uid = user_id
-        cur.execute("SELECT username, created_at, total_petals, fertilizer FROM users WHERE user_id = %s;", (uid,))
-        row = cur.fetchone()
-
-        if row:
-            # 🌟 加上嚴格的型別安全檢查，防止資料庫返回 NULL 或字串導致當機
-            created_val = row.get("created_at")
-            if created_val:
-                if hasattr(created_val, "strftime"):
-                    created_time = created_val.strftime("%Y-%m-%d")
-                else:
-                    created_time = str(created_val).split()[0] # 若為字串則直接取日期部分
-            else:
-                created_time = "未知"
-                
-            return {
-                "username": row.get("username", "未知"),
-                "created": created_time,
-                "total_petals": row.get("total_petals") or 0,
-                "fertilizer": row.get("fertilizer") or 0
-            }
-        else:
-            raise HTTPException(status_code=404, detail="找不到使用者資料")
+        conn = await asyncpg.connect(db_url)
+        # 🌟 修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
+        query = """
+            SELECT username, email, total_petals, own_crystal, fertilizer, 
+                   created_at AS created 
+            FROM users 
+            WHERE user_id = $1
+        """
+        user_data = await conn.fetchrow(query, user_id)
+        await conn.close()
+        
+        if not user_data:
+            raise HTTPException(status_code=404, detail="找不到使用者")
+            
+        # 將 Record 物件轉換為字典回傳
+        return dict(user_data)
+        
     except Exception as e:
-        print(f"讀取帳號資訊錯誤: {e}")
-        raise HTTPException(status_code=500, detail="讀取資料失敗")
+        print(f"取得個人資料錯誤: {e}")
+        raise HTTPException(status_code=500, detail="伺服器連線失敗")
     finally:
-        cur.close()
         conn.close()
 
 @router.post("/api/user/fertilize")

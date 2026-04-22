@@ -32,16 +32,18 @@ async def startup_event():
 
 app.add_middleware(
     CORSMiddleware,
-    # 🌟 關鍵修復：把 ["*"] 換成明確的前端網址清單
     allow_origins=[
         "http://localhost:9000",
         "http://127.0.0.1:9000",
-        "http://localhost:5500",  # 預留 VS Code Live Server 預設的 port
+        "http://localhost:5500",
         "http://127.0.0.1:5500"
     ],
-    allow_credentials=True,  # 這個必須是 True (你原本應該就是 True 了)
+    allow_credentials=True, 
     allow_methods=["*"],
-    allow_headers=["*"],
+    # 🌟 建議明確列出常用 Header，有助於某些瀏覽器的穩定性
+    allow_headers=["Content-Type", "Set-Cookie", "Authorization", "Accept"],
+    # 🌟 新增：允許前端讀取 Set-Cookie 標頭
+    expose_headers=["Set-Cookie"],
 )
 
 # ==========================================
@@ -50,18 +52,20 @@ app.add_middleware(
 @app.middleware("http")
 async def check_login_middleware(request: Request, call_next):
     path = request.url.path
+    user_id = request.cookies.get("user_id")
 
-    # 只攔截 .html 結尾的靜態網頁，不影響 API 運作
+    # 🔍 偵錯用：在終端機印出目前的請求路徑與 Cookie 狀態
+    # 如果看到 user_id 是 None，代表瀏覽器根本沒把 Cookie 塞進這個請求
+    if "/api/" in path:
+        print(f"DEBUG: 收到 API 請求 {path}, Cookie 中的 user_id: {user_id}")
+
+    # 原有的 HTML 攔截邏輯保持不變 ...
     if path.endswith(".html"):
-        # 🌟 後端機制：設定「免登入白名單」，未在白名單內的 HTML 皆強制跳轉登入頁
         allowed_pages = ["/login.html", "/register.html", "/index.html", "/forgetpw.html", "/resetpw.html"]
-        user_id = request.cookies.get("user_id")
-        
         if not any(path.endswith(page) for page in allowed_pages):
             if not user_id:
                 return RedirectResponse(url="/login.html")
         else:
-            # 🌟 新增：如果已經登入，卻試圖訪問首頁或登入註冊頁面，強制導向關卡頁
             guest_only_pages = ["/login.html", "/register.html", "/index.html"]
             if user_id and any(path.endswith(page) for page in guest_only_pages):
                 return RedirectResponse(url="/levels.html")
