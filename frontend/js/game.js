@@ -713,6 +713,16 @@ function triggerProactiveHelp(aiData) {
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
 
+        // 🌟 新增：更新進度條寬度百分比
+        const progressBar = document.getElementById('vis-progress-bar');
+        if (progressBar && dynamicTraceData.length > 0) {
+            // 計算比例：(目前步數 / 總步數-1) * 100
+            const progressPercent = dynamicTraceData.length > 1 
+                ? (stepIndex / (dynamicTraceData.length - 1)) * 100 
+                : 100;
+            progressBar.style.width = `${progressPercent}%`;
+        }
+
         // 🌟 新增：同步更新終端機畫面 (加入可視化空白)
         const terminalEl = document.getElementById('vis-terminal-content');
         if (terminalEl) {
@@ -895,7 +905,34 @@ function triggerProactiveHelp(aiData) {
 
     // 🌟 綁定自動播放按鈕
     if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
-
+    // 🌟 新增：綁定進度條的點擊跳轉 (Seek) 功能
+    // ==========================================
+    const progressContainer = document.getElementById('vis-progress-container');
+    if (progressContainer) {
+        progressContainer.addEventListener('click', (e) => {
+            if (!dynamicTraceData || dynamicTraceData.length === 0) return;
+            
+            // 如果正在自動播放，先把它暫停
+            if (isVisPlaying) toggleVisPlay(); 
+            
+            // 取得進度條的位置與寬度
+            const rect = progressContainer.getBoundingClientRect();
+            // 計算滑鼠點擊的相對 X 座標
+            const clickX = e.clientX - rect.left; 
+            
+            // 計算點擊位置的百分比 (0.0 ~ 1.0)
+            let clickRatio = clickX / rect.width;
+            // 防呆：確保在 0 到 1 之間
+            clickRatio = Math.max(0, Math.min(1, clickRatio)); 
+            
+            // 換算成確切的步驟索引 (四捨五入)
+            const targetStep = Math.round(clickRatio * (dynamicTraceData.length - 1));
+            
+            // 跳轉並渲染
+            currentStep = targetStep;
+            renderStep(currentStep);
+        });
+    }
 
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
