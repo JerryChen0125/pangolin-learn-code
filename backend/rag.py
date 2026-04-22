@@ -1,100 +1,94 @@
 # backend/rag.py
 import os
-import pickle
-import numpy as np
-import re
-from openai import AsyncOpenAI
-from dotenv import load_dotenv
+import chromadb
+from chromadb.utils import embedding_functions
 
-load_dotenv()
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# 🌟 設定持久化路徑
+VDB_PATH = "/app/pangolin_vdb"
 
-if os.path.exists("/knowledge"):
-    BASE_DIR = "/app"
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 1. 初始化 ChromaDB 客戶端
+client = chromadb.PersistentClient(path=VDB_PATH)
 
-CACHE_FILE = os.path.join(BASE_DIR, "knowledge_cache.pkl")
+# 2. 設定 Embedding 模型 (與向量化時一致)
+emb_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+    model_name="paraphrase-multilingual-MiniLM-L12-v2"
+)
 
-KNOWLEDGE_CHUNKS = []
-KNOWLEDGE_EMBEDDINGS = []
+# 全域 Collection 變數
+collection = None
 
 async def init_knowledge_base():
-    global KNOWLEDGE_CHUNKS, KNOWLEDGE_EMBEDDINGS
-    if os.path.exists(CACHE_FILE):
-        with open(CACHE_FILE, "rb") as f:
-            cache_data = pickle.load(f)
-            KNOWLEDGE_CHUNKS = cache_data["chunks"]
-            KNOWLEDGE_EMBEDDINGS = cache_data["embeddings"]
-        print(f"⚡ 成功載入 {len(KNOWLEDGE_CHUNKS)} 個知識區塊！")
-    else:
-        print(f"⚠️ 找不到快取檔：{CACHE_FILE}")
-def cosine_similarity(v1, v2):
-    return np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2))
-
-# 🌟 底層核心搜尋函數 (加入 filter_type 篩選機制)
-async def _search_vectors(query: str, top_k: int, filter_type: str = None):
-    if not KNOWLEDGE_CHUNKS or not KNOWLEDGE_EMBEDDINGS:
-        return []
-
+    """
+    🌟 給 main.py 啟動時使用的初始化函式 
+    """
+    global collection
     try:
-        response = await client.embeddings.create(
-            input=query,
-            model="text-embedding-3-small"
+        collection = client.get_collection(
+            name="c_teaching_material", 
+            embedding_function=emb_fn
         )
-        query_embedding = np.array(response.data[0].embedding, dtype=np.float16)
-
-        scored_chunks = []
-        for i, chunk_emb in enumerate(KNOWLEDGE_EMBEDDINGS):
-            chunk_data = KNOWLEDGE_CHUNKS[i]
-            
-            # 如果有指定類別 (例如只找 'link')，就不符合的直接跳過
-            if filter_type and chunk_data.get("type") != filter_type:
-                continue
-                
-            score = cosine_similarity(query_embedding, chunk_emb)
-            scored_chunks.append((score, chunk_data))
-
-        scored_chunks.sort(key=lambda x: x[0], reverse=True)
-        return [chunk for score, chunk in scored_chunks[:top_k]]
+        print(f"✅ RAG 系統初始化成功！目前教材片段總數: {collection.count()}")
     except Exception as e:
-        print(f"檢索錯誤: {e}")
+        print(f"❌ 找不到向量資料庫，請確認是否已執行向量化腳本: {e}")
+        collection = None
+
+async def get_links_for_dashboard(query_text: str, n_results: int = 3):
+    """
+    儀表板推薦：只回傳有外部網站連結的教材
+    """
+    global collection
+    if collection is None: return []
+
+    # 針對 C 語言語法錯誤強化搜尋關鍵字
+    enhanced_query = f"{query_text} C語言 語法教學 範例"
+    
+    try:
+        results = collection.query(
+            query_texts=[enhanced_query], 
+            n_results=10, # 🌟 找多一點來篩選，確保能跳過沒有網址的片段
+            where={"doc_type": "textbook"} 
+        )
+        
+        formatted_links = []
+        seen_urls = set() # 避免重複推薦同一個網址
+
+        if results['documents']:
+            for i in range(len(results['documents'][0])):
+                metadata = results['metadatas'][0][i]
+                url = metadata.get("external_url", "")
+                source_file = metadata.get("source", "")
+                
+                # 🌟 只有當檔案內有外部網址時才推薦
+                if url and url not in seen_urls:
+                    formatted_links.append({
+                        "title": source_file.split('/')[-1].replace(".md", ""),
+                        "url": url, # 🌟 直接回傳外部網站網址
+                        "summary": results['documents'][0][i][:100].replace("\n", " ") + "..."
+                    })
+                    seen_urls.add(url)
+                
+                if len(formatted_links) >= n_results:
+                    break
+                    
+        return formatted_links
+    except Exception as e:
+        print(f"❌ 推薦連結檢索失敗: {e}")
         return []
 
-# ==========================================
-# 🚀 應用情境 1：儀表板專用 (抓取推薦連結)
-# ==========================================
-async def get_links_for_dashboard(error_summary: str):
-    """給儀表板用的：只去 'link' 區塊搜尋，並用正則表達式把網址挖出來"""
-    print(f"🔍 正在為儀表板搜尋相關連結...")
-    
-    # top_k=1 代表只拿最符合的那一個大分類
-    best_chunks = await _search_vectors(error_summary, top_k=1, filter_type="link")
-    
-    trusted_links = []
-    if best_chunks:
-        best_match = best_chunks[0]
-        # 用正則表達式把 Markdown 裡的網址抓出來
-        urls = re.findall(r'(https?://[^\s]+)', best_match["content"])
-        
-        # 組合成前端儀表板需要的格式 (最多拿前兩個)
-        if len(urls) >= 1:
-            trusted_links.append({"title": f"{best_match['title']} (W3Schools)", "url": urls[0]})
-        if len(urls) >= 2:
-            trusted_links.append({"title": f"{best_match['title']} (良葛格)", "url": urls[1]})
-            
-    return trusted_links
-
-# ==========================================
-# 🚀 應用情境 2：AI 家教專用 (抓取教材內文)
-# ==========================================
-async def get_context_for_tutor(student_query: str, top_k: int = 2) -> str:
-    """給 AI 助教用的：去 'tutor' 區塊搜尋，回傳完整的教材文字給 AI 參考"""
-    print(f"🔍 正在為 AI 家教搜尋相關教材...")
-    
-    best_chunks = await _search_vectors(student_query, top_k=top_k, filter_type="tutor")
-    
-    if not best_chunks:
-        return "⚠️ 查無相關教材。"
-        
-    return "\n\n---\n\n".join([c["content"] for c in best_chunks])
+async def get_context_for_tutor(query_text: str, n_results: int = 5):
+    """
+    AI 助教對話：依然使用 tutor 資料夾內的簡化教材作為背景知識
+    """
+    global collection
+    if collection is None: return ""
+    try:
+        results = collection.query(
+            query_texts=[query_text], 
+            n_results=n_results,
+            where={"doc_type": "tutor"} 
+        )
+        if results['documents']:
+            return "\n\n".join(results['documents'][0])
+        return ""
+    except:
+        return ""

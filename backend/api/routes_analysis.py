@@ -93,36 +93,64 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
 # ==========================================
 # 🌟 2. 錯誤時光機 API (已修正型別與欄位)
 # ==========================================
+ERROR_TRANSLATOR_PROMPT = """
+你是一位資深的 C 語言助教。請將下方的 GCC 編譯錯誤資訊轉化為結構化的 JSON 診斷報告。
+請注意：
+1. 分類必須為：語法錯誤、連結錯誤、語意錯誤、或執行期錯誤。
+2. 'simplified' 欄位請用白話文描述（例如：你忘記在行末加上分號）。
+3. 'hint' 提供一個具體的修正方向。
+
+輸出格式範例：
+{{
+  "category": "語法錯誤",
+  "simplified": "括號不匹配",
+  "hint": "檢查第 10 行的 printf 函數是否漏掉了右括號。"
+}}
+"""
+
 @router.get("/api/user/timeline/{level_id}")
 async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_user)):
     db_url = os.getenv("DATABASE_URL")
     conn = await asyncpg.connect(db_url)
     try:
-        # 🌟 修正：確保 uid 與 lid 均為整數，徹底解決 DataError [cite: 13]
-        uid = int(user_id)
-        lid = int(level_id)
-
-        # 🌟 修正：欄位名對齊 db.sql 結構 [cite: 11]
+        # 查詢 submission_logs 
         query = """
             SELECT submission_id, status, created_at as time, code, error_message 
             FROM submission_logs 
             WHERE user_id = $1 AND level_id = $2
-            ORDER BY created_at ASC;
+            ORDER BY created_at DESC LIMIT 10;
         """
-        rows = await conn.fetch(query, uid, lid)
+        rows = await conn.fetch(query, user_id, level_id)
 
         timeline = []
         for row in rows:
-            timeline.append({
-                "time": row["time"].strftime("%Y-%m-%d %H:%M:%S") if row["time"] else "未知時間",
+            item = {
+                "id": row["submission_id"],
+                "time": row["time"].strftime("%m/%d %H:%M"),
                 "status": row["status"],
                 "code": row["code"],
-                # 🌟 修正：對齊前端期待的 "error" 鍵值
-                "error": row["error_message"] if row["error_message"] else "無報錯"
-            })
+                "raw_error": row["error_message"] or ""
+            }
+
+            # 🌟 技術亮點：如果該筆紀錄是錯誤，我們進行「AI 轉譯」
+            if row["status"] == 'error' and row["error_message"]:
+                try:
+                    # 這裡可以選擇只對「最近一筆」進行 AI 處理以節省資源
+                    # 或是展示時由前端觸發。為了比賽效果，我們這裡演示直接處理：
+                    response = await client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[
+                            {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
+                            {"role": "user", "content": row["error_message"]}
+                        ],
+                        response_format={"type": "json_object"}
+                    )
+                    item["refined"] = json.loads(response.choices[0].message.content)
+                except:
+                    item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
+            
+            timeline.append(item)
+            
         return {"timeline": timeline}
-    except Exception as e:
-        print(f"時光機 API 錯誤: {e}")
-        return {"timeline": [], "message": "載入失敗"}
     finally:
         await conn.close()

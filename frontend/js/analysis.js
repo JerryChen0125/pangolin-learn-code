@@ -70,17 +70,24 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         try {
             const res = await fetch(`http://localhost:5000/api/user/timeline/${levelId}`, {
-                method: 'GET', // 或依照你的後端設定
-                credentials: 'include' // 🌟 關鍵修正：時光機請求也必須帶上 Cookie
+                credentials: 'include'
             });
             const data = await res.json();
 
             listEl.innerHTML = '';
             if (!data.timeline || data.timeline.length === 0) {
                 listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#a88d6c;">目前尚無挑戰紀錄。</div>';
+            
+                // 🌟 關鍵修正：清空右側顯示區
+                viewerTime.innerText = '--:--:--';
+                viewerCode.innerText = '// 目前尚無程式碼紀錄';
+                viewerStatusTag.innerText = '無紀錄';
+                viewerStatusTag.style.background = '#f3f4f6';
+                viewerStatusTag.style.color = '#9ca3af';
+                viewerError.innerHTML = '此關卡尚未有任何提交嘗試。';
+                viewerError.style.display = 'block';
                 return;
             }
-
             data.timeline.forEach((item, index) => {
                 const div = document.createElement('div');
                 div.className = `timeline-item ${item.status}`;
@@ -99,11 +106,22 @@ document.addEventListener("DOMContentLoaded", async () => {
                         viewerStatusTag.style.background = '#e8f5e9';
                         viewerError.style.display = 'none';
                     } else {
-                        viewerStatusTag.innerText = '❌ 發生錯誤';
-                        viewerStatusTag.style.color = '#c53030';
-                        viewerStatusTag.style.background = '#fff5f5';
+                        viewerStatusTag.innerHTML = `<span class="badge error">❌ 挑戰受挫</span>`;
+        
+                        // 🌟 核心：展示精緻化的錯誤資訊
+                        const ref = item.refined || {};
+                        viewerError.innerHTML = `
+                            <div class="diagnostic-card">
+                                <div class="diag-header">
+                                    <span class="diag-label">${ref.category || '錯誤'}</span>
+                                    <strong>${ref.simplified || '程式碼編譯失敗'}</strong>
+                                </div>
+                                <div class="diag-body">
+                                    <p>💡 <strong>修正建議：</strong>${ref.hint || '請檢查語句結束符號或語法規範。'}</p>
+                                </div>
+                                </div>
+                        `;
                         viewerError.style.display = 'block';
-                        viewerError.innerText = item.error || '未知錯誤';
                     }
                 };
                 listEl.appendChild(div);
@@ -123,21 +141,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 🌟 3. AI 診斷圖表渲染 (修正認證與銷毀邏輯)
     // =========================================
     async function fetchAndRenderAnalysis(levelId) {
-        summaryEl.innerText = `🔍 正在分析第 ${levelId} 關的數據...`;
-        if(chartsWrapper) chartsWrapper.style.opacity = '0.3'; 
-
-        let isTextRendered = false;
 
         try {
             const res = await fetch(`http://localhost:5000/api/user/analysis/${levelId}`, {
                 credentials: 'include'
             });
-            if (!res.ok) throw new Error('API 請求失敗');
             const data = await res.json();
 
             if (data.status === "no_data") {
                 summaryEl.innerText = data.message;
                 if(chartsWrapper) chartsWrapper.style.display = 'none'; 
+            
+                // 🌟 關鍵修正：清空補救教材區
+                if (linksContainer) {
+                    linksContainer.innerHTML = "<p style='color: #888;'>尚未產生失敗紀錄，無需補救教材。</p>";
+                }
                 return;
             }
 

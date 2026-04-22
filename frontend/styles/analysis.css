@@ -135,3 +135,73 @@ body {
 .links-grid { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .trusted-link { display: inline-block; padding: 10px 20px; background: white; border: 2px solid #fbbf24; border-radius: 30px; text-decoration: none; color: #b45309; font-weight: bold; transition: 0.2s; }
 .trusted-link:hover { background: #fbbf24; color: white; transform: translateY(-3px); }
+
+
+/* analysis.css */
+.diagnostic-card {
+    background: #fffafa;
+    border: 2px solid #ecd5d5;
+    border-left: 6px solid #e57373;
+    padding: 1.2rem;
+    border-radius: 12px;
+    margin-top: 20px; /* 與程式碼檢視器拉開距離 */
+    box-shadow: 0 4px 12px rgba(229, 115, 115, 0.1); /* 加入微弱的紅色光暈 */
+    animation: slideUp 0.3s ease-out; /* 點擊時有一個向上滑入的效果 */
+}
+
+@keyframes slideUp {
+    from { transform: translateY(10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.diag-header strong {
+    font-size: 1.1rem;
+    color: #444;
+    display: block;
+    margin-top: 8px;
+}
+
+.raw-details summary {
+    cursor: pointer;
+    color: #666;
+    font-size: 0.9rem;
+    outline: none;
+    user-select: none;
+    padding: 5px 0;
+}
+
+.raw-details summary:hover {
+    color: #e57373; /* 滑過時變色，增加互動感 */
+}
+
+.diag-label {
+    background: #e57373;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    margin-right: 10px;
+}
+
+.raw-details {
+    margin-top: 15px;
+    font-size: 0.8rem;
+    color: #888;
+}
+
+.raw-details pre {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 12px;
+    border-radius: 8px;
+    
+    /* 🌟 關鍵修復：防止寬度撐開導致位移 */
+    max-width: 100%;
+    overflow-x: auto;      /* 寬度不夠時顯示內部捲軸，而不是撐開外框 */
+    white-space: pre-wrap; /* 自動換行，避免橫向過長 */
+    word-break: break-all; /* 強制斷詞 */
+    
+    font-size: 0.85rem;
+    line-height: 1.5;
+    border: 1px solid #333;
+}
