@@ -185,39 +185,6 @@ body {
 }
 
 /* =========================================
-   天空與雲朵
-   ========================================= */
-.sky-background {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    z-index: -2;
-    pointer-events: none;
-}
-.sky-background::before {
-    content: '';
-    position: absolute;
-    top: -10%; left: 10%;
-    width: 300px; height: 300px;
-    background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0) 70%);
-    border-radius: 50%;
-    filter: blur(20px);
-}
-.cloud {
-    position: absolute; opacity: 0.85;
-    animation: floatCloud linear infinite;
-    filter: drop-shadow(0 10px 10px rgba(255, 255, 255, 0.5));
-    user-select: none;
-}
-.cloud-1 { top: 10%; left: -10%; animation-duration: 45s; font-size: 80px; filter: blur(1px); }
-.cloud-2 { top: 25%; left: -20%; animation-duration: 60s; font-size: 55px; opacity: 0.6; filter: blur(2px); }
-.cloud-3 { top: 15%; left: -15%; animation-duration: 80s; font-size: 110px; opacity: 0.95; }
-@keyframes floatCloud {
-    from { transform: translateX(-15vw) translateY(0); }
-    50%  { transform: translateX(50vw) translateY(-10px); }
-    to   { transform: translateX(115vw) translateY(0); }
-}
-
-/* =========================================
    地面與物件場景
    ========================================= */
 .scene {
