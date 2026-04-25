@@ -1016,4 +1016,63 @@ function triggerProactiveHelp(aiData) {
             }
         }
     });
+
+    // ==========================================
+    // 🌟 9. 視覺化視窗：三個區塊的拖曳縮放功能
+    // ==========================================
+    const visResX = document.getElementById('vis-resizer-x');
+    const visCodePanel = document.getElementById('vis-code-panel');
+    const visRightCol = document.getElementById('vis-right-column');
+
+    const visResY = document.getElementById('vis-resizer-y');
+    const visAnimPanel = document.getElementById('vis-anim-panel');
+    const visTermPanel = document.getElementById('vis-term-panel');
+
+    let isVisResizingX = false;
+    let isVisResizingY = false;
+
+    visResX?.addEventListener('mousedown', (e) => { e.preventDefault(); isVisResizingX = true; });
+    visResY?.addEventListener('mousedown', (e) => { e.preventDefault(); isVisResizingY = true; });
+
+    document.addEventListener('mousemove', (e) => {
+        // 處理左右拖曳 (程式碼區 vs 右側動畫/終端機)
+        if (isVisResizingX && visCodePanel && visRightCol) {
+            const containerWidth = visCodePanel.parentElement.offsetWidth;
+            const containerLeft = visCodePanel.parentElement.getBoundingClientRect().left;
+            let ratio = (e.clientX - containerLeft) / containerWidth;
+            
+            // 🌟 修改這裡：最大比例鎖死在 0.375 (初始的 3:5 比例)，這樣就只能往左縮小了！
+            if (ratio > 0.15 && ratio <= 0.375) {
+                visCodePanel.style.flex = ratio * 10;
+                visRightCol.style.flex = (1 - ratio) * 10;
+                // 通知 Ace Editor 重新計算大小，避免字體破圖
+                if (visualizerEditor) visualizerEditor.resize(); 
+            } else if (ratio > 0.375) {
+                // 如果滑鼠硬是往右拉，強制把比例鎖在最大值
+                visCodePanel.style.flex = 3.75;
+                visRightCol.style.flex = 6.25;
+                if (visualizerEditor) visualizerEditor.resize(); 
+            }
+        }
+
+        // 處理上下拖曳 (動畫區 vs 終端機區)
+        if (isVisResizingY && visAnimPanel && visTermPanel) {
+            const colTop = visAnimPanel.getBoundingClientRect().top;
+            // 扣掉底部進度條與控制列的高度 (約 80px) 來估算可用空間
+            const usableHeight = visRightCol.offsetHeight - 80; 
+            let ratio = (e.clientY - colTop) / usableHeight;
+
+            // 限制縮放範圍 (保留 20% 到 80%)
+            if (ratio > 0.2 && ratio < 0.8) {
+                visAnimPanel.style.flex = ratio * 5;
+                visTermPanel.style.flex = (1 - ratio) * 5;
+            }
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isVisResizingX = false;
+        isVisResizingY = false;
+    });
+    
 });
