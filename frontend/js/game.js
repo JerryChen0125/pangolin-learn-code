@@ -730,17 +730,28 @@ function triggerProactiveHelp(aiData) {
                     let newVal = currState[key];
                     if (oldVal !== newVal && newVal !== "") {
                         let displayOld = oldVal === "" ? "?" : oldVal;
-                        changes.push(`<span style="color:#d81b60; font-weight:900;">${key}</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                        if (typeof newVal === 'string' && newVal.startsWith('0x')) {
+                            changes.push(`<span style="color:#8b5cf6; font-weight:900;">指標 ${key}</span> 改變了指向位置`);
+                        } else {
+                            changes.push(`<span style="color:#d81b60; font-weight:900;">${key}</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                        }
                     }
                 }
             }
 
             // --- 3. 決定顯示內容的優先權 ---
             if (newOutput !== "") {
-                // 如果有印出東西，優先顯示輸出內容
-                // 將換行符號轉為可視化的 \n
-                const safeOutput = escapeHTML(newOutput).replace(/\n/g, "\\n");
-                indicatorText = `📤 印出內容：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0;">"${safeOutput}"</span>`;
+                if (newOutput === "\n") {
+                    indicatorText = `📤 執行了換行`;
+                } else {
+                    // 將換行符號轉為真實的 <br> 換行，並移除雙引號
+                    const safeOutput = escapeHTML(newOutput).replace(/\n/g, "<br>");
+                    
+                    // 如果輸出包含空白，將其替換為可視化的中點，讓學生清楚看到印了幾個空白
+                    const visualOutput = safeOutput.replace(/ /g, '<span style="opacity: 0.4;">·</span>');
+                    
+                    indicatorText = `📤 印出：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; display: inline-block; vertical-align: top;">${visualOutput}</span>`;
+                }
             } else if (changes.length > 0) {
                 // 如果沒印東西但變數有變，顯示變數變化
                 indicatorText = `✨ ${changes.join('，')}`;
@@ -817,12 +828,27 @@ function triggerProactiveHelp(aiData) {
                         </div>
                     `;
                 } else {
-                    scalarsHtml += `
-                        <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
-                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
-                            <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
-                        </div>
-                    `;
+                    // 🌟 新增：判斷是否為指標 (簡單判斷：值是否以 0x 開頭的十六進位字串)
+                    const isPointer = typeof val === 'string' && val.startsWith('0x');
+                    
+                    if (isPointer) {
+                        // --- 指標變數的專屬樣式 ---
+                        scalarsHtml += `
+                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 120px; max-width: 250px; margin: 10px; border: 3px solid #8b5cf6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
+                                <div style="background: #8b5cf6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🎯 *${key} (指標)</div>
+                                <div style="text-align: center; font-size: 1rem; font-weight: normal; color: #6b7280; padding: 8px 4px 0 4px; word-break: break-all; font-family: monospace;">${val}</div>
+                                <div style="text-align: center; font-size: 0.85rem; color: #8b5cf6; padding: 4px 4px 8px 4px; font-weight: bold;">(指向某個位址)</div>
+                            </div>
+                        `;
+                    } else {
+                        // --- 一般變數的樣式 (保持原本的藍色風格) ---
+                        scalarsHtml += `
+                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
+                                <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
+                                <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
+                            </div>
+                        `;
+                    }
                 }
             });
 
