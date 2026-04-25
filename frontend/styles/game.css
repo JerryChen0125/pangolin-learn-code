@@ -688,12 +688,12 @@ body.theme-dark .play-btn {
 
 /* 1. 擴張動畫舞台範圍 */
 .vis-anim-stage {
-    flex: 1; /* 讓他自動往上下撐開 */
-    border: 2px dashed #d4c0a8; /* 稍微深一點的虛線 */
-    border-radius: 12px;
+    flex: 1; 
+    border: none !important; /* 🌟 移除原本的虛線邊框 */
+    border-radius: 0;        /* 不需要圓角，因為它現在貼著標題列 */
     background: #fdfaf7;
-    margin-bottom: 5px; /* 縮小與控制列的間距 */
-    overflow: hidden; /* 隱藏外溢，由內部的 dynamic-content 負責滾動 */
+    margin-bottom: 0; 
+    overflow: hidden; 
     position: relative;
 }
 

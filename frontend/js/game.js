@@ -692,6 +692,7 @@ function triggerProactiveHelp(aiData) {
 
         const stepData = dynamicTraceData[stepIndex];
 
+        // 預設提示（準備執行時）
         let activeLine = stepData.line || 1;
         let indicatorText = `📍 準備開始執行第 ${activeLine} 行`;
         let targetRow = activeLine - 1;
@@ -699,31 +700,34 @@ function triggerProactiveHelp(aiData) {
         if (stepIndex > 0) {
             const prevStepData = dynamicTraceData[stepIndex - 1];
             activeLine = prevStepData.line || 1;
-            targetRow = activeLine - 1; // 高亮停在上一步的行號
+            targetRow = activeLine - 1; // 高亮停在上一步
 
-            // 🌟 核心修改：比較前後狀態，找出是哪個變數改變了！
+            // --- 1. 偵測輸出變化 (PRINT) ---
+            const prevStdout = prevStepData.stdout || "";
+            const currStdout = stepData.stdout || "";
+            let newOutput = "";
+            if (currStdout.length > prevStdout.length) {
+                newOutput = currStdout.substring(prevStdout.length);
+            }
+
+            // --- 2. 偵測記憶體變化 ---
             const prevState = prevStepData.state || {};
             const currState = stepData.state || {};
             let changes = [];
 
             for (const key in currState) {
                 if (Array.isArray(currState[key])) {
-                    // 檢查陣列裡面的每一個格子
                     for (let i = 0; i < currState[key].length; i++) {
                         let oldVal = prevState[key] ? prevState[key][i] : "";
                         let newVal = currState[key][i];
-                        
-                        // 確保值有改變，且不是剛好變成空值
                         if (oldVal !== newVal && newVal !== "") {
                             let displayOld = oldVal === "" ? "?" : oldVal;
                             changes.push(`陣列 <span style="color:#d81b60; font-weight:900;">${key}[${i}]</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
                         }
                     }
                 } else {
-                    // 檢查一般純量變數
                     let oldVal = prevState[key] !== undefined ? prevState[key] : "";
                     let newVal = currState[key];
-                    
                     if (oldVal !== newVal && newVal !== "") {
                         let displayOld = oldVal === "" ? "?" : oldVal;
                         changes.push(`<span style="color:#d81b60; font-weight:900;">${key}</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
@@ -731,12 +735,25 @@ function triggerProactiveHelp(aiData) {
                 }
             }
 
-            // 如果有找到變數變化，就顯示變化；如果沒有變化（例如純粹印出字串），就保留原來的提示
-            if (changes.length > 0) {
+            // --- 3. 決定顯示內容的優先權 ---
+            if (newOutput !== "") {
+                // 如果有印出東西，優先顯示輸出內容
+                // 將換行符號轉為可視化的 \n
+                const safeOutput = escapeHTML(newOutput).replace(/\n/g, "\\n");
+                indicatorText = `📤 印出內容：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0;">"${safeOutput}"</span>`;
+            } else if (changes.length > 0) {
+                // 如果沒印東西但變數有變，顯示變數變化
                 indicatorText = `✨ ${changes.join('，')}`;
             } else {
+                // 兩者皆無，顯示執行行號
                 indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
             }
+        }
+
+        // 更新 UI 文字
+        const lineIndicator = document.getElementById('vis-line-indicator');
+        if (lineIndicator) {
+            lineIndicator.innerHTML = indicatorText;
         }
 
         // 1. 更新按鈕與文字
