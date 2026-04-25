@@ -692,9 +692,6 @@ function triggerProactiveHelp(aiData) {
 
         const stepData = dynamicTraceData[stepIndex];
 
-        // 🌟 核心修正：讓高亮與動畫完美同步
-        // 如果是第 0 步，高亮「準備執行」的第一行
-        // 如果是大於 0 步，高亮「剛剛執行完」的那一行（因為這才是產生當前動畫結果的兇手！）
         let activeLine = stepData.line || 1;
         let indicatorText = `📍 準備開始執行第 ${activeLine} 行`;
         let targetRow = activeLine - 1;
@@ -702,8 +699,44 @@ function triggerProactiveHelp(aiData) {
         if (stepIndex > 0) {
             const prevStepData = dynamicTraceData[stepIndex - 1];
             activeLine = prevStepData.line || 1;
-            indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
             targetRow = activeLine - 1; // 高亮停在上一步的行號
+
+            // 🌟 核心修改：比較前後狀態，找出是哪個變數改變了！
+            const prevState = prevStepData.state || {};
+            const currState = stepData.state || {};
+            let changes = [];
+
+            for (const key in currState) {
+                if (Array.isArray(currState[key])) {
+                    // 檢查陣列裡面的每一個格子
+                    for (let i = 0; i < currState[key].length; i++) {
+                        let oldVal = prevState[key] ? prevState[key][i] : "";
+                        let newVal = currState[key][i];
+                        
+                        // 確保值有改變，且不是剛好變成空值
+                        if (oldVal !== newVal && newVal !== "") {
+                            let displayOld = oldVal === "" ? "?" : oldVal;
+                            changes.push(`陣列 <span style="color:#d81b60; font-weight:900;">${key}[${i}]</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                        }
+                    }
+                } else {
+                    // 檢查一般純量變數
+                    let oldVal = prevState[key] !== undefined ? prevState[key] : "";
+                    let newVal = currState[key];
+                    
+                    if (oldVal !== newVal && newVal !== "") {
+                        let displayOld = oldVal === "" ? "?" : oldVal;
+                        changes.push(`<span style="color:#d81b60; font-weight:900;">${key}</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                    }
+                }
+            }
+
+            // 如果有找到變數變化，就顯示變化；如果沒有變化（例如純粹印出字串），就保留原來的提示
+            if (changes.length > 0) {
+                indicatorText = `✨ ${changes.join('，')}`;
+            } else {
+                indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
+            }
         }
 
         // 1. 更新按鈕與文字
