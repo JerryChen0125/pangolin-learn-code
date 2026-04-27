@@ -12,13 +12,15 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+    <div class="bg-overlay"></div>
+
     <div class="dashboard-container">
-        <div class="header-box">
-            <a href="levels.html" class="back-btn" style="position: absolute; left: 20px; text-decoration: none; font-size: 1.5rem; color: #f472b6;">❮</a>
-            <h1 style="margin: 0;">📊 個人化學習診斷報告</h1>
-            <p style="margin-top: 10px; opacity: 0.8;">系統已為你分析第 <span id="display-level-id">--</span> 關的表現</p>
+        <div class="glass-card header-box">
+            <a href="levels.html" class="stone-back-btn" title="返回關卡">❮</a>
+            <h1 class="magic-title">🌸 學習診斷報告 🌸</h1>
+            <p class="subtitle">系統已為你分析第 <span id="display-level-id" style="color: #f472b6; font-weight: bold;">--</span> 關的表現</p>
             
-            <div style="margin-top: 15px;">
+            <div class="level-selector-wrapper">
                 <label for="level-select">切換關卡：</label>
                 <select id="level-select" class="level-dropdown">
                     <option value="">載入中...</option>
@@ -26,49 +28,48 @@
             </div>
         </div>
 
-        <div class="header-box" style="text-align: left; border-color: #fbbf24;">
-            <h3 style="color: #d97706; margin-top: 0;">💡 穿山甲助教的溫馨建議</h3>
+        <div class="glass-card ai-summary-box">
+            <h3 class="box-title">💡 穿山甲助教的溫馨建議</h3>
             <div id="ai-summary" class="ai-text">大腦正在回憶你的解題過程...</div>
-            
-            <div id="tags-container" style="margin-top: 10px;"></div>
+            <div id="tags-container" class="tags-container"></div>
         </div>
 
         <div class="charts-wrapper">
-            <div class="chart-card">
-                <h3>🕸️ 程式能力分佈 (Radar)</h3>
+            <div class="glass-card chart-card">
+                <h3 class="box-title">🕸️ 程式能力分佈</h3>
                 <canvas id="radarChart"></canvas>
             </div>
-            <div class="chart-card">
-                <h3>🍩 報錯類型分佈</h3>
+            <div class="glass-card chart-card">
+                <h3 class="box-title">🍩 報錯類型分佈</h3>
                 <canvas id="doughnutChart"></canvas>
             </div>
         </div>
 
-        <div class="header-box" style="margin-top: 30px;">
-            <h2 style="margin: 0; color: #8b6d51;">🚀 錯誤時光機：挑戰軌跡全紀錄</h2>
-            <p style="font-size: 0.9rem; color: #a88d6c;">點擊時間節點，回溯當時的邏輯盲點</p>
-        </div>
+        <div class="glass-card time-machine-wrapper">
+            <div class="tm-header">
+                <h2 class="box-title">🚀 錯誤時光機：挑戰軌跡</h2>
+                <p class="subtitle">點擊時間節點，回溯當時的邏輯盲點</p>
+            </div>
 
-        <div class="time-machine-wrapper">
             <div class="timeline-container" id="timeline-list">
                 </div>
 
             <div class="code-viewer-card">
                 <div class="viewer-header">
-                    <span id="viewer-time" style="font-weight: bold; color: #8b6d51;">--:--:--</span>
+                    <span id="viewer-time" class="time-badge">--:--:--</span>
                     <span id="viewer-status-tag" class="status-tag">等待選取</span>
                 </div>
                 <div id="viewer-code-display" class="viewer-code-box">
                     <pre id="viewer-code-content"></pre>
                 </div>
-                <div id="viewer-error-msg" class="viewer-error-box">請選取左側提交紀錄以查看詳情。</div>
+                <div id="viewer-error-msg" class="viewer-error-box">請選取上方的提交紀錄以查看詳情。</div>
             </div>
         </div>
 
-        <div class="header-box" style="margin-top: 30px; background: #fffbeb;">
-            <h3 style="margin-top: 0;">📖 專屬你的補救推薦</h3>
+        <div class="glass-card links-box">
+            <h3 class="box-title">📖 專屬你的補救推薦</h3>
             <div id="links-container" class="links-grid">
-                </div>
+            </div>
         </div>
     </div>
 

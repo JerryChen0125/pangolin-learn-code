@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     viewerTime.innerText = item.time;
                     viewerCode.innerText = item.code || '// 無程式碼紀錄';
 
-                    if (item.status === 'success') {
+                    if (item.status === 'correct') {
                         viewerStatusTag.innerText = '✅ 通關成功';
                         viewerStatusTag.style.color = '#388e3c';
                         viewerStatusTag.style.background = '#e8f5e9';
