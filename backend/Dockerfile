@@ -4,10 +4,6 @@ FROM python:3.10-slim
 # 設定工作目錄
 WORKDIR /app
 
-RUN apt-get update && \
-    apt-get install -y gcc libc-dev gdb && \
-    rm -rf /var/lib/apt/lists/*
-
 # 先複製 requirements.txt 以利用 Docker 快取機制
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt

@@ -15,6 +15,8 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./db_init:/docker-entrypoint-initdb.d
+    networks:
+      - public_net
 
   # 🌟 2. 資料庫管理介面 (pgAdmin) - 新增
   pgadmin:
@@ -29,8 +31,10 @@ services:
       - "5050:80"
     depends_on:
       - db
+    networks:
+      - public_net
 
-  # 3. Python 後端服務
+  # 3. Python 後端服務(AI叫他主堡==)
   backend:
     build:
       context: ./backend
@@ -42,14 +46,33 @@ services:
       # 🌟 這裡根據你的 db 服務設定進行了對齊
       - DATABASE_URL=postgresql://root:123321@db:5432/db
       - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - JUDGE_URL=http://judge_worker:5001  # 🌟 新增：告訴主堡判題機在哪裡
     depends_on:
       - db
+      - judge_worker # 🌟 新增：確保判題機先啟動
     volumes:
       - ./backend:/app
       - ./knowledge:/knowledge
       - ./pangolin_vdb:/app/pangolin_vdb
+    networks:
+      - public_net    # 主堡需要連接外部與前端
+      - judge_net     # 主堡也需要連接判題內網來下指令
+  # 🌟 4. 新增：判題機 (前線坦克)
+  judge_worker:
+    build:
+      context: ./judge_worker
+    container_name: pangolin_judge_worker
+    restart: always
+    # 注意：不開放 ports 對外，只在內部網路溝通
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'     # 限制最多使用半顆 CPU，防止無盡迴圈耗盡資源
+          memory: 512M     # 限制記憶體，防止被惡意塞爆
+    networks:
+      - judge_net     # 🌟 判題機「只」連接這個斷網的內網
 
-  # 4. 前端網頁服務 (Nginx)
+  # 5. 前端網頁服務 (Nginx)
   frontend:
     build:
       context: ./frontend
@@ -61,7 +84,17 @@ services:
       - backend
     volumes:
       - ./frontend:/usr/share/nginx/html
+    networks:
+      - public_net
 
 # 宣告資料庫的持久化儲存空間
 volumes:
   pgdata:
+
+
+# 網路的定義
+networks:
+  public_net:
+    driver: bridge
+  judge_net:
+    internal: true    # 關鍵：設定為 true 後，這個網路將徹底與網際網路斷開！
