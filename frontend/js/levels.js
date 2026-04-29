@@ -1,22 +1,33 @@
 document.addEventListener("DOMContentLoaded", () => {
+    // === 1. 轉場動畫淡出 ===
+    const transitionLayer = document.getElementById('page-transition');
+    if (transitionLayer) {
+        // 給畫面 0.4 秒的緩衝時間載入資源，然後淡出遮罩
+        setTimeout(() => {
+            transitionLayer.classList.remove('transition-active');
+        }, 400); 
+    }
+    
+    // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
-    
+
     if (!hole) {
         console.error("找不到地洞元素！");
-        return;
     }
 
+    // === 3. 狀態控制與上一頁處理 ===
     let isTransitioning = false; 
 
-    // 解決瀏覽器返回上一頁時，狀態仍被鎖定
+    // 解決瀏覽器返回上一頁時，狀態仍被鎖定或遮罩沒關閉的問題
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             isTransitioning = false;
+            if (transitionLayer) transitionLayer.classList.remove('transition-active');
         }
     });
 
-    // --- 產生背景魔法光點特效 ---
+    // === 4. 產生背景魔法光點特效 ===
     setInterval(() => {
         if(Math.random() > 0.6) {
             const particle = document.createElement('div');
@@ -26,14 +37,19 @@ document.addEventListener("DOMContentLoaded", () => {
             particle.style.width = (3 + Math.random() * 4) + 'px';
             particle.style.height = particle.style.width;
             particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
-            objectsContainer.appendChild(particle);
             
-            setTimeout(() => particle.remove(), 2000);
+            if (objectsContainer) {
+                objectsContainer.appendChild(particle);
+                setTimeout(() => particle.remove(), 2000);
+            }
         }
     }, 300);
 
-    // --- 點擊地洞互動 ---
-    hole.addEventListener('click', () => {
+    // === 5. 點擊地洞與關卡牌互動 ===
+    const levelSignpost = document.getElementById('level-signpost'); // 🌟 抓取恢復的關卡告示牌
+
+    // 🌟 將原本的跳轉邏輯抽出來，變成一個共用函式
+    const enterLevel = () => {
         if (isTransitioning) return;
         isTransitioning = true; 
 
@@ -50,14 +66,23 @@ document.addEventListener("DOMContentLoaded", () => {
                 p.style.background = '#fcd34d';
                 p.style.borderRadius = '50%';
                 p.style.animation = 'floatUp 0.8s ease-out forwards';
-                objectsContainer.appendChild(p);
+                if (objectsContainer) objectsContainer.appendChild(p);
             }, i * 50);
         }
 
         setTimeout(() => {
             window.location.href = 'level_under.html';
         }, 200); 
-    });
+    };
+
+    if (hole) {
+        hole.addEventListener('click', enterLevel);
+    }
+
+    // 🌟 讓「關卡告示牌」也綁定跳轉功能
+    if (levelSignpost) {
+        levelSignpost.addEventListener('click', enterLevel);
+    }
 
     // =========================================
     // 樹苗互動視窗與肥料進度條邏輯 (動態連接資料庫)
@@ -104,6 +129,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 更新進度條 UI
     function updateProgressBar() {
+        if (!progressFill || !progressText) return;
         const percentage = Math.min((currentExp / maxExp) * 100, 100);
         progressFill.style.width = percentage + '%';
         progressText.innerText = `${currentExp} / ${maxExp}`;
@@ -111,6 +137,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 更新按鈕文字
     function updateFertilizerBtn() {
+        if (!fertilizeBtn) return;
         fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
     }
 
@@ -131,73 +158,74 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // 開啟視窗
-    saplingTrigger.addEventListener('click', () => {
-        if (isTransitioning) return;
-        updateProgressBar();
-        updateFertilizerBtn();
-        modalOverlay.classList.add('active');
-    });
-
-    // 關閉視窗
-    closeModalBtn.addEventListener('click', () => {
-        modalOverlay.classList.remove('active');
-    });
-    modalOverlay.addEventListener('click', (e) => {
-        if (e.target === modalOverlay) modalOverlay.classList.remove('active');
-    });
-
-    // 2. 灌肥料按鈕事件 (發送更新到後端)
-    fertilizeBtn.addEventListener('click', async () => {
-        if (fertilizerCount <= 0) {
-            alert('肥料庫存不足囉！請去商店購買。');
-            return;
-        }
-
-        if (currentExp >= maxExp) {
-            alert('櫻花樹已經吸收足夠的養分，長到最大啦！🌸');
-            return;
-        }
-        
-        // 【樂觀更新】先在畫面上產生變化，讓使用者感覺不到延遲
-        fertilizerCount -= 1;
-        currentExp += 1;
-        
-        updateProgressBar();
-        updateFertilizerBtn();
-        updateTreeVisual(); // 如果剛好跨越 10, 30, 60 會觸發長大動畫
-
-        // 產生肥料吸收特效
-        playFertilizeEffect();
-
-        // 【打 API 更新資料庫】
-        try {
-            const response = await fetch('http://localhost:5000/api/user/fertilize', {
-                method: 'POST'
-            });
-            
-            if (!response.ok) {
-                throw new Error('施肥 API 失敗');
-            }
-            
-            // 可以選擇要不要將回傳的正確數值再同步一次
-            // const data = await response.json();
-            // currentExp = data.tree_growing;
-            // fertilizerCount = data.fertilizer;
-
-        } catch (error) {
-            console.error(error);
-            alert('哎呀！網路似乎有點問題，肥料沒有成功紀錄喔。');
-            
-            // 發生錯誤，退回原本的數值 (Rollback)
-            fertilizerCount += 1;
-            currentExp -= 1;
+    if (saplingTrigger && modalOverlay) {
+        saplingTrigger.addEventListener('click', () => {
+            if (isTransitioning) return;
             updateProgressBar();
             updateFertilizerBtn();
-            updateTreeVisual();
-        }
-    });
+            modalOverlay.classList.add('active');
+        });
+    }
+
+    // 關閉視窗
+    if (closeModalBtn && modalOverlay) {
+        closeModalBtn.addEventListener('click', () => {
+            modalOverlay.classList.remove('active');
+        });
+        modalOverlay.addEventListener('click', (e) => {
+            if (e.target === modalOverlay) modalOverlay.classList.remove('active');
+        });
+    }
+
+    // 2. 灌肥料按鈕事件 (發送更新到後端)
+    if (fertilizeBtn) {
+        fertilizeBtn.addEventListener('click', async () => {
+            if (fertilizerCount <= 0) {
+                alert('肥料庫存不足囉！請去商店購買。');
+                return;
+            }
+
+            if (currentExp >= maxExp) {
+                alert('櫻花樹已經吸收足夠的養分，長到最大啦！🌸');
+                return;
+            }
+            
+            // 【樂觀更新】先在畫面上產生變化，讓使用者感覺不到延遲
+            fertilizerCount -= 1;
+            currentExp += 1;
+            
+            updateProgressBar();
+            updateFertilizerBtn();
+            updateTreeVisual(); // 如果剛好跨越 10, 30, 60 會觸發長大動畫
+
+            // 產生肥料吸收特效
+            playFertilizeEffect();
+
+            // 【打 API 更新資料庫】
+            try {
+                const response = await fetch('http://localhost:5000/api/user/fertilize', {
+                    method: 'POST'
+                });
+                
+                if (!response.ok) {
+                    throw new Error('施肥 API 失敗');
+                }
+            } catch (error) {
+                console.error(error);
+                alert('哎呀！網路似乎有點問題，肥料沒有成功紀錄喔。');
+                
+                // 發生錯誤，退回原本的數值 (Rollback)
+                fertilizerCount += 1;
+                currentExp -= 1;
+                updateProgressBar();
+                updateFertilizerBtn();
+                updateTreeVisual();
+            }
+        });
+    }
 
     function playFertilizeEffect() {
+        if (!objectsContainer) return;
         for(let i=0; i<8; i++) {
             setTimeout(() => {
                 const particle = document.createElement('div');
