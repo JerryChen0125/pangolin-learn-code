@@ -132,12 +132,30 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
 
             if not record:
                 cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (%s, %s, 'completed', %s)", (uid, level_id, req.time_spent))
+
+                # 🌟 第一次通關獎勵：獲得 10 花瓣 + 20 礦石 + 1 包肥料
+                cur.execute("""
+                    UPDATE users 
+                    SET total_petals = COALESCE(total_petals, 0) + 10,
+                        own_crystal = COALESCE(own_crystal, 0) + 20,
+                        fertilizer = COALESCE(fertilizer, 0) + 1
+                    WHERE user_id = %s
+                """, (uid,))
+                results["rewards"] = {"petals": 10, "crystals": 20, "fertilizer": 1, "is_first_time": True}
             else:
                 old_time = record.get('time_spent')
                 if old_time is None or req.time_spent < old_time:
                     cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = %s AND level_id = %s", (req.time_spent, uid, level_id))
                 else:
                     cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = %s AND level_id = %s", (uid, level_id))
+
+                # 🌟 第二次以上重複通關獎勵：獲得 1 包肥料
+                cur.execute("""
+                    UPDATE users 
+                    SET fertilizer = COALESCE(fertilizer, 0) + 1
+                    WHERE user_id = %s
+                """, (uid,))
+                results["rewards"] = {"petals": 0, "crystals": 0, "fertilizer": 1, "is_first_time": False}
             
             conn.commit()
 
