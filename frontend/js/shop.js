@@ -93,7 +93,9 @@ async function fetchUserInventory() {
         }
 
         // 2. 取得肥料 (對應後端的 fertilizer)
-        const resProfile = await fetch('http://localhost:5000/api/user/profile');
+        const resProfile = await fetch('http://localhost:5000/api/user/profile', {
+            credentials: 'include' // 🌟 加上這行，確保帶上 cookie 以獲取正確的用戶資料
+        });
         if (resProfile.ok) {
             const dataProfile = await resProfile.json();
             currentFertilizer = dataProfile.fertilizer || 0;

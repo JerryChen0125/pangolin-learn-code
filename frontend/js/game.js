@@ -1,12 +1,18 @@
 document.addEventListener("DOMContentLoaded", () => {
-    let userId = "1";
-    try {
-        const userData = JSON.parse(sessionStorage.getItem('userData'));
-        if (userData && userData.user_id) userId = userData.user_id.toString();
-    } catch(e) {}
+    // 🌟 1. 優先從 localStorage 拿（這是 login.js 存的），拿不到再找 sessionStorage
+    let userId = localStorage.getItem('user_id');
+    if (!userId) {
+        try {
+            const userData = JSON.parse(sessionStorage.getItem('userData'));
+            if (userData && userData.user_id) userId = userData.user_id.toString();
+        } catch(e) {}
+    }
+    // 如果真的都找不到（通常是被 guard.js 擋下來前），預設為 1
+    if (!userId) userId = "1"; 
 
+    // 建立連線
     const ws = new WebSocket(`ws://localhost:5000/ws/${userId}`);
-    ws.onopen = () => console.log("🔗 WebSocket 已連線，隨時接收穿山甲大腦推播！");
+    ws.onopen = () => console.log(`🔗 WebSocket 已連線，頻道：${userId}`);
     ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (data.type === "scaffold_result") {
@@ -114,6 +120,7 @@ function triggerProactiveHelp(aiData) {
             fetch('http://localhost:5000/api/lint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include', // 🌟 加上這行帶入 Cookie
                 body: JSON.stringify({ code: code })
             })
             .then(res => res.json())
@@ -137,6 +144,7 @@ function triggerProactiveHelp(aiData) {
                 fetch('http://localhost:5000/api/ai-detect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include', // 🌟 加上這行帶入 Cookie
                     body: JSON.stringify({ code: code })
                 })
                 .then(res => res.json())
@@ -199,7 +207,6 @@ function triggerProactiveHelp(aiData) {
                     detectBox.innerHTML = "<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ 伺服器連線失敗，請確認後端已啟動。</p>";
                 });
             } 
-            // 如果開關 OFF，我們不用做任何事，因為 fetch('/api/lint') 已經確保紅線會出現了
         }, 1500); 
     });
 
@@ -243,7 +250,9 @@ function triggerProactiveHelp(aiData) {
     // ==========================================
     // 3. 載入題目資訊 (如果這步失敗，代表後端沒開)
     // ==========================================
-    fetch(`http://localhost:5000/api/levels/${currentLevelId}`)
+    fetch(`http://localhost:5000/api/levels/${currentLevelId}`, {
+    credentials: 'include' // 🌟 GET 請求也需要放第二個參數把 Cookie 帶上
+    })
     .then(res => res.json())
     .then(data => {
         // 🌟 關鍵修正：檢查 data 是否存在且直接包含 level_id (因為你的後端回傳是扁平的)
@@ -407,6 +416,7 @@ function triggerProactiveHelp(aiData) {
         fetch('http://localhost:5000/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ level_id: currentLevelId, code: editor.getValue(), error_message: currentRawError })
         })
         .then(res => res.json())
@@ -495,6 +505,7 @@ function triggerProactiveHelp(aiData) {
         fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ code: editor.getValue(), time_spent: timeSpentSec })
         })
         .then(res => res.json())
@@ -576,7 +587,9 @@ function triggerProactiveHelp(aiData) {
         appendMsg("正在思考中...", 'ai', loadId, false);
 
         fetch('http://localhost:5000/api/chat', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ level_id: currentLevelId, message: text, code: editor.getValue(), error_message: currentRawError, history: currentChatLog.slice(0, -1) })
         }).then(res => res.json()).then(data => {
             const l = document.getElementById(loadId); if (l) l.remove();
@@ -1054,6 +1067,7 @@ function triggerProactiveHelp(aiData) {
                 fetch('http://localhost:5000/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ 
                         code: codeStr,
                         input_data: currentLevelInputData // 👈 就是加了這行

@@ -1,29 +1,32 @@
 # backend/api/routes_analysis.py
 import os
 import json
-from fastapi import APIRouter, Cookie, HTTPException
-from typing import Optional
+import asyncpg
+from fastapi import APIRouter, HTTPException, Depends
+from api.dependencies import get_current_user
+from typing import Optional, List
 from openai import AsyncOpenAI
 import core.database as db
 from agents.prompts import ANALYSIS_SYSTEM_PROMPT
-
-# 🌟 匯入我們新寫好的 RAG 儀表板連結檢索函數
 from rag import get_links_for_dashboard
 
 router = APIRouter(tags=["Analysis"])
-client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+# 建議 API_KEY 讀取失敗時給予提示
+client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "your_key_here"))
 
-# (原本寫死的 TEACHING_RESOURCES 已經光榮退役，被我們刪掉了！)
-
+# ==========================================
+# 🌟 1. AI 深度分析 API (已修正驗證與欄位)
+# ==========================================
 @router.get("/api/user/analysis/{level_id}")
-async def get_personal_learning_report(level_id: int, user_id: Optional[str] = Cookie(None)):
-    uid = int(user_id) if user_id else db.CURRENT_LOGGED_IN_USER
-    conn = await db.get_async_db_connection()
+async def get_personal_learning_report(level_id: int, user_id: int = Depends(get_current_user)):
+    # 🌟 修正：統一使用 Depends(get_current_user)，確保 uid 是正確的整數
+    uid = user_id 
+    # 🌟 修正：建議統一連線方式
+    db_url = os.getenv("DATABASE_URL")
+    conn = await asyncpg.connect(db_url)
     
     try:
-        # ==========================================
-        # 🌟 1. 智慧檢查快取 (Smart Cache Check)
-        # ==========================================
+        # 1. 檢查快取
         cache_query = "SELECT analysis_data, last_updated FROM analysis_cache WHERE user_id = $1 AND level_id = $2"
         cache_record = await conn.fetchrow(cache_query, uid, level_id)
 
@@ -36,28 +39,24 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
             new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
 
             if new_errors_count == 0:
-                print(f"🚀 命中快取！沒有發現新錯誤，直接回傳第 {level_id} 關的舊診斷書！")
                 return json.loads(cache_record['analysis_data'])
-            else:
-                print(f"⚠️ 發現 {new_errors_count} 筆新錯誤！快取失效，準備重新呼叫 AI 醫生...")
 
-        # ==========================================
-        # 🌟 2. 準備呼叫 AI (Cache Miss)
-        # ==========================================
-        print(f"🧠 快取過期或不存在，啟動 AI 深度分析第 {level_id} 關...")
-        
+        # 2. 準備呼叫 AI (Cache Miss)
+        # 🌟 修正：欄位名與 db.sql 同步為 error_message
         log_query = """
-            SELECT code, raw_error FROM submission_logs 
+            SELECT code, error_message FROM submission_logs 
             WHERE user_id = $1 AND level_id = $2 AND status = 'error'
             ORDER BY created_at DESC LIMIT 5
         """
         logs = await conn.fetch(log_query, uid, level_id)
+
         if not logs:
             return {"status": "no_data", "message": "目前還沒有失敗紀錄，繼續保持喔！"}
 
+        # 🌟 修正：使用 l['error_message'] 解決 KeyError: 'raw_error'
         system_prompt = ANALYSIS_SYSTEM_PROMPT.format(
             level_id=level_id,
-            error_history="\n".join([f"- {l['raw_error']}" for l in logs]),
+            error_history="\n".join([f"- {l['error_message']}" for l in logs if l['error_message']]),
             latest_code=logs[0]['code']
         )
 
@@ -69,23 +68,12 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
         
         report_data = json.loads(response.choices[0].message.content)
         
-        # ==========================================
-        # 🌟 3. RAG 檢索增強：自動從 links 資料夾找網址
-        # ==========================================
-        # 為了容錯，如果 AI 沒有給 summary，我們就拿它的 concept_tags 來搜尋
-        ai_summary = report_data.get("summary", "")
-        if not ai_summary:
-            ai_summary = " ".join(report_data.get("concept_tags", ["基礎語法"]))
-            
-        print(f"🔍 準備用 AI 總結進行向量搜尋: {ai_summary[:20]}...")
-        
-        # 呼叫你的強大 RAG 函數，自動把 Markdown 的網址萃取出來！
+        # 3. RAG 檢索推薦連結
+        ai_summary = report_data.get("summary", "基礎語法")
         trusted_links = await get_links_for_dashboard(ai_summary)
         report_data["trusted_links"] = trusted_links
 
-        # ==========================================
-        # 🌟 4. 將新的診斷結果存入快取 (Update Cache)
-        # ==========================================
+        # 4. 更新快取
         upsert_query = """
             INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
             VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
@@ -98,6 +86,71 @@ async def get_personal_learning_report(level_id: int, user_id: Optional[str] = C
 
     except Exception as e:
         print(f"分析 API 錯誤: {e}")
-        raise HTTPException(status_code=500, detail="大腦分析中斷")
+        raise HTTPException(status_code=500, detail="分析功能暫時維護中")
+    finally:
+        await conn.close()
+
+# ==========================================
+# 🌟 2. 錯誤時光機 API (已修正型別與欄位)
+# ==========================================
+ERROR_TRANSLATOR_PROMPT = """
+你是一位資深的 C 語言助教。請將下方的 GCC 編譯錯誤資訊轉化為結構化的 JSON 診斷報告。
+請注意：
+1. 分類必須為：語法錯誤、連結錯誤、語意錯誤、或執行期錯誤。
+2. 'simplified' 欄位請用白話文描述（例如：你忘記在行末加上分號）。
+3. 'hint' 提供一個具體的修正方向。
+
+輸出格式範例：
+{{
+  "category": "語法錯誤",
+  "simplified": "括號不匹配",
+  "hint": "檢查第 10 行的 printf 函數是否漏掉了右括號。"
+}}
+"""
+
+@router.get("/api/user/timeline/{level_id}")
+async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_user)):
+    db_url = os.getenv("DATABASE_URL")
+    conn = await asyncpg.connect(db_url)
+    try:
+        # 查詢 submission_logs 
+        query = """
+            SELECT submission_id, status, created_at as time, code, error_message 
+            FROM submission_logs 
+            WHERE user_id = $1 AND level_id = $2
+            ORDER BY created_at DESC LIMIT 10;
+        """
+        rows = await conn.fetch(query, user_id, level_id)
+
+        timeline = []
+        for row in rows:
+            item = {
+                "id": row["submission_id"],
+                "time": row["time"].strftime("%m/%d %H:%M"),
+                "status": row["status"],
+                "code": row["code"],
+                "raw_error": row["error_message"] or ""
+            }
+
+            # 🌟 技術亮點：如果該筆紀錄是錯誤，我們進行「AI 轉譯」
+            if row["status"] == 'error' and row["error_message"]:
+                try:
+                    # 這裡可以選擇只對「最近一筆」進行 AI 處理以節省資源
+                    # 或是展示時由前端觸發。為了比賽效果，我們這裡演示直接處理：
+                    response = await client.chat.completions.create(
+                        model="gpt-4o-mini",
+                        messages=[
+                            {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
+                            {"role": "user", "content": row["error_message"]}
+                        ],
+                        response_format={"type": "json_object"}
+                    )
+                    item["refined"] = json.loads(response.choices[0].message.content)
+                except:
+                    item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
+            
+            timeline.append(item)
+            
+        return {"timeline": timeline}
     finally:
         await conn.close()

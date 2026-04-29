@@ -12,11 +12,15 @@ document.addEventListener("DOMContentLoaded", () => {
     async function fetchUserProfile() {
         try {
             // 🌟 參考 level_under.js，將路徑改為 http://localhost:5000 開頭
-            const response = await fetch('http://localhost:5000/api/user/profile');
-            
+            const response = await fetch('http://localhost:5000/api/user/profile', {
+                method: 'GET',
+                // 🔑 關鍵修正：必須包含此行，瀏覽器才會發送 Cookie
+                credentials: 'include' 
+            });
             if (!response.ok) throw new Error('API 連線失敗');
             
             const data = await response.json();
+            const joinDate = data.created ? new Date(data.created).toLocaleDateString() : '未知';
             
             // 更新畫面上的元素，並對數字加上千位數逗號 (toLocaleString)
             document.getElementById('profile-username').innerText = data.username || '無名英雄';
