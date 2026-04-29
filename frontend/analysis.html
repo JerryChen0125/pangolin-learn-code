@@ -3,124 +3,76 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- 🌟 前端路由守衛：在畫面渲染前優先攔截 -->
     <script src="./js/guard.js"></script>
     <title>穿山甲學習診斷中心</title>
+    
     <link rel="stylesheet" href="./styles/base.css">
+    <link rel="stylesheet" href="./styles/analysis.css">
+    
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { background: #fdfaf7; color: #5c4b51; font-family: sans-serif; padding: 20px; }
-        .dashboard-container { max-width: 1000px; margin: 0 auto; }
-        .header-box { background: white; padding: 20px; border-radius: 20px; text-align: center; border: 3px solid #f472b6; margin-bottom: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
-        .charts-wrapper { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
-        .chart-card { background: white; flex: 1; min-width: 300px; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 2px solid #e6d5c3; }
-        .links-card { background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); border: 2px solid #a8ff78; }
-        .trusted-link { display: inline-block; padding: 10px 15px; margin: 5px; background: #e0f7fa; color: #00796b; text-decoration: none; border-radius: 10px; font-weight: bold; border: 1px solid #b2ebf2; transition: 0.2s; }
-        .trusted-link:hover { background: #b2ebf2; transform: translateY(-2px); }
-    </style>
 </head>
 <body>
+    <div class="bg-overlay"></div>
 
-<div class="dashboard-container">
-    <button onclick="window.history.back()" style="padding: 10px 20px; border-radius: 10px; border:none; background:#d4c0a8; cursor:pointer; margin-bottom: 10px; font-weight:bold;">← 返回</button>
-    
-    <div class="header-box">
-        <h1 style="color: #d81b60; margin-bottom: 15px;">🌸 穿山甲 AI 學習診斷報告</h1>
-        
-        <div style="margin-bottom: 15px; display: flex; justify-content: center; align-items: center; gap: 10px;">
-            <label for="level-select" style="font-weight: bold; color: #5c4b51; font-size: 1.1rem;">請選擇分析關卡：</label>
-            <select id="level-select" style="padding: 8px 15px; border-radius: 12px; border: 2px solid #f472b6; font-size: 1rem; outline: none; cursor: pointer; background: #fff0f5; color: #d81b60; font-weight: bold;">
-                <option value="">載入關卡中...</option>
-            </select>
+    <div class="dashboard-container">
+        <div class="glass-card header-box">
+            <a href="levels.html" class="stone-back-btn" title="返回關卡">❮</a>
+            <h1 class="magic-title">🌸 學習診斷報告 🌸</h1>
+            <p class="subtitle">系統已為你分析第 <span id="display-level-id" style="color: #f472b6; font-weight: bold;">--</span> 關的表現</p>
+            
+            <div class="level-selector-wrapper">
+                <label for="level-select">切換關卡：</label>
+                <select id="level-select" class="level-dropdown">
+                    <option value="">載入中...</option>
+                </select>
+            </div>
         </div>
 
-        <p id="ai-summary" style="font-size: 1.2rem; font-weight: bold; color: #444;">請選擇關卡以載入學習足跡...</p>
+        <div class="glass-card ai-summary-box">
+            <h3 class="box-title">💡 穿山甲助教的溫馨建議</h3>
+            <div id="ai-summary" class="ai-text">大腦正在回憶你的解題過程...</div>
+            <div id="tags-container" class="tags-container"></div>
+        </div>
+
+        <div class="charts-wrapper">
+            <div class="glass-card chart-card">
+                <h3 class="box-title">🕸️ 程式能力分佈</h3>
+                <canvas id="radarChart"></canvas>
+            </div>
+            <div class="glass-card chart-card">
+                <h3 class="box-title">🍩 報錯類型分佈</h3>
+                <canvas id="doughnutChart"></canvas>
+            </div>
+        </div>
+
+        <div class="glass-card time-machine-wrapper">
+            <div class="tm-header">
+                <h2 class="box-title">🚀 錯誤時光機：挑戰軌跡</h2>
+                <p class="subtitle">點擊時間節點，回溯當時的邏輯盲點</p>
+            </div>
+
+            <div class="timeline-container" id="timeline-list">
+                </div>
+
+            <div class="code-viewer-card">
+                <div class="viewer-header">
+                    <span id="viewer-time" class="time-badge">--:--:--</span>
+                    <span id="viewer-status-tag" class="status-tag">等待選取</span>
+                </div>
+                <div id="viewer-code-display" class="viewer-code-box">
+                    <pre id="viewer-code-content"></pre>
+                </div>
+                <div id="viewer-error-msg" class="viewer-error-box">請選取上方的提交紀錄以查看詳情。</div>
+            </div>
+        </div>
+
+        <div class="glass-card links-box">
+            <h3 class="box-title">📖 專屬你的補救推薦</h3>
+            <div id="links-container" class="links-grid">
+            </div>
+        </div>
     </div>
 
-    <div class="charts-wrapper">
-        <div class="chart-card">
-            <h3 style="text-align: center; color: #B79D7A;">⚔️ 程式能力六角圖</h3>
-            <canvas id="radarChart"></canvas>
-        </div>
-        
-        <div class="chart-card">
-            <h3 style="text-align: center; color: #B79D7A;">🐛 錯誤成因分析</h3>
-            <canvas id="doughnutChart"></canvas>
-        </div>
-    </div>
-
-    <div class="links-card">
-        <h3 style="color: #2e7d32; margin-bottom: 15px;">📚 專屬補給站 (嚴選優質教材)</h3>
-        <div id="links-container">
-            <p style="color: #888;">分析完成後將顯示推薦連結...</p>
-        </div>
-    </div>
-</div>
-
-<script>
-document.addEventListener("DOMContentLoaded", async () => {
-    // 假設我們現在要看第 1 關的分析報告 (你可以改成從 URL 取抓 level_id)
-    const levelId = new URLSearchParams(window.location.search).get('level') || 1;
-    
-    try {
-        const res = await fetch(`http://localhost:5000/api/user/analysis/${levelId}`);
-        const data = await res.json();
-
-        if (data.status === "no_data") {
-            document.getElementById('ai-summary').innerText = data.message;
-            return;
-        }
-
-        // 1. 填寫總結文字
-        document.getElementById('ai-summary').innerText = data.summary;
-
-        // 2. 繪製能力雷達圖
-        const radarCtx = document.getElementById('radarChart').getContext('2d');
-        new Chart(radarCtx, {
-            type: 'radar',
-            data: {
-                labels: Object.keys(data.radar_skills),
-                datasets: [{
-                    label: '當前能力值',
-                    data: Object.values(data.radar_skills),
-                    backgroundColor: 'rgba(244, 114, 182, 0.4)', // 櫻花粉半透明
-                    borderColor: '#f472b6',
-                    pointBackgroundColor: '#d81b60',
-                    borderWidth: 3
-                }]
-            },
-            options: { scales: { r: { min: 0, max: 100 } } }
-        });
-
-        // 3. 繪製錯誤甜甜圈圖
-        const doughnutCtx = document.getElementById('doughnutChart').getContext('2d');
-        new Chart(doughnutCtx, {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(data.error_distribution),
-                datasets: [{
-                    data: Object.values(data.error_distribution),
-                    backgroundColor: ['#ff9a9e', '#a8ff78', '#fcd34d', '#93c5fd', '#c084fc']
-                }]
-            }
-        });
-
-        // 4. 生成白名單教學連結
-        const linksContainer = document.getElementById('links-container');
-        linksContainer.innerHTML = '';
-        if (data.trusted_links && data.trusted_links.length > 0) {
-            data.trusted_links.forEach(link => {
-                linksContainer.innerHTML += `<a href="${link.url}" target="_blank" class="trusted-link">📖 ${link.title}</a>`;
-            });
-        } else {
-            linksContainer.innerHTML = "<p>你目前的概念很清晰，不需要額外補救！</p>";
-        }
-
-    } catch (error) {
-        document.getElementById('ai-summary').innerText = "連線到大腦分析中心失敗，請檢查後端是否開啟！";
-    }
-});
-</script>
-<script src="./js/analysis.js" defer></script>
+    <script src="./js/analysis.js"></script>
 </body>
 </html>

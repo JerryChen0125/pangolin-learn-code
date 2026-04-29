@@ -16,13 +16,6 @@ async def get_all_levels(user_id: int = Depends(get_current_user)):
     cur = conn.cursor(cursor_factory=RealDictCursor)
     try:
         uid = user_id
-        cur.execute("""
-            INSERT INTO users (user_id, username, password, usertype) 
-            VALUES (1, '測試玩家', 'testpass', 'user') 
-            ON CONFLICT (user_id) DO NOTHING
-        """)
-        conn.commit()
-
         cur.execute("SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer FROM level WHERE active = TRUE ORDER BY level_id ASC")
         levels = cur.fetchall()
 
@@ -98,19 +91,24 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
         
         results = run_c_code_with_testcases(req.code, testcases)
 
-        status_for_log = 'success' if results["status"] == "success" else 'error'
-        raw_error_log = results.get("output", results.get("raw_error", ""))[:1000]
+        # 🌟 修正變數命名，確保與下方 INSERT 語句一致
+        # 將判題結果轉換為資料庫接收的 'correct' 或 'error' 狀態
+        status = 'correct' if results["status"] == "success" else 'error'
         
-        # 1. 紀錄提交日誌
+        # 抓取錯誤訊息並限制長度
+        error_msg = results.get("output", results.get("raw_error", ""))[:1000]
+        
+        # 1. 紀錄提交日誌 (使用修正後的變數名稱與資料庫欄位名)
         cur.execute(
-            "INSERT INTO submission_logs (user_id, level_id, status, raw_error, code) VALUES (%s, %s, %s, %s, %s)",
-            (uid, level_id, status_for_log, raw_error_log, req.code)
+            "INSERT INTO submission_logs (user_id, level_id, status, error_message, code) VALUES (%s, %s, %s, %s, %s)",
+            (uid, level_id, status, error_msg, req.code) # 👈 這裡的 status, error_msg, req.code 都要確保存在
         )
-        conn.commit() 
+        
+        conn.commit()
 
         # 🌟 2. 處理主動介入邏輯 (不要在這裡寫 return！)
         is_proactive = False
-        if status_for_log == 'error':
+        if status == 'error':
             # 檢查是否達到 5 次錯誤
             cur.execute("""
                 SELECT COUNT(*) FROM submission_logs 
@@ -132,12 +130,30 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
 
             if not record:
                 cur.execute("INSERT INTO user_level (user_id, level_id, status, time_spent) VALUES (%s, %s, 'completed', %s)", (uid, level_id, req.time_spent))
+
+                # 🌟 第一次通關獎勵：獲得 10 花瓣 + 20 礦石 + 1 包肥料
+                cur.execute("""
+                    UPDATE users 
+                    SET total_petals = COALESCE(total_petals, 0) + 10,
+                        own_crystal = COALESCE(own_crystal, 0) + 20,
+                        fertilizer = COALESCE(fertilizer, 0) + 1
+                    WHERE user_id = %s
+                """, (uid,))
+                results["rewards"] = {"petals": 10, "crystals": 20, "fertilizer": 1, "is_first_time": True}
             else:
                 old_time = record.get('time_spent')
                 if old_time is None or req.time_spent < old_time:
                     cur.execute("UPDATE user_level SET status = 'completed', time_spent = %s WHERE user_id = %s AND level_id = %s", (req.time_spent, uid, level_id))
                 else:
                     cur.execute("UPDATE user_level SET status = 'completed' WHERE user_id = %s AND level_id = %s", (uid, level_id))
+
+                # 🌟 第二次以上重複通關獎勵：獲得 1 包肥料
+                cur.execute("""
+                    UPDATE users 
+                    SET fertilizer = COALESCE(fertilizer, 0) + 1
+                    WHERE user_id = %s
+                """, (uid,))
+                results["rewards"] = {"petals": 0, "crystals": 0, "fertilizer": 1, "is_first_time": False}
             
             conn.commit()
 

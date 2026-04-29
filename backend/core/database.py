@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # 全域變數
-CURRENT_LOGGED_IN_USER = 1
+CURRENT_LOGGED_IN_USER = None
 VERIFICATION_CODE_EXPIRE_MINUTES = 10
 
 # ==========================================

@@ -47,6 +47,7 @@ services:
     volumes:
       - ./backend:/app
       - ./knowledge:/knowledge
+      - ./pangolin_vdb:/app/pangolin_vdb
 
   # 4. 前端網頁服務 (Nginx)
   frontend:

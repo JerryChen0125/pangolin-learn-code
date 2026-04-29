@@ -635,8 +635,14 @@ body.theme-dark .play-btn {
 .vis-layout {
     display: flex;
     flex: 1;
-    gap: 20px;
+    gap: 0 !important; /* 🌟 強制歸零，不讓間距影響縮放條 */
     overflow: hidden;
+}
+
+#vis-right-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0 !important; /* 🌟 強制歸零，確保水平縮放條不會變粗 */
 }
 
 /* 通用面板樣式 */
@@ -682,12 +688,12 @@ body.theme-dark .play-btn {
 
 /* 1. 擴張動畫舞台範圍 */
 .vis-anim-stage {
-    flex: 1; /* 讓他自動往上下撐開 */
-    border: 2px dashed #d4c0a8; /* 稍微深一點的虛線 */
-    border-radius: 12px;
+    flex: 1; 
+    border: none !important; /* 🌟 移除原本的虛線邊框 */
+    border-radius: 0;        /* 不需要圓角，因為它現在貼著標題列 */
     background: #fdfaf7;
-    margin-bottom: 5px; /* 縮小與控制列的間距 */
-    overflow: hidden; /* 隱藏外溢，由內部的 dynamic-content 負責滾動 */
+    margin-bottom: 0; 
+    overflow: hidden; 
     position: relative;
 }
 
@@ -702,7 +708,7 @@ body.theme-dark .play-btn {
     box-shadow: none !important; /* 去除陰影 */
     height: 60px !important;
     position: relative; /* 關鍵：讓內部的 group 可以絕對置中 */
-    margin-top: 10px;
+    margin-top: 0px !important; 
 }
 /* 新增：中心固定控制組 */
 .vis-step-control-group {
@@ -736,7 +742,7 @@ body.theme-dark .play-btn {
    ========================================= */
 .vis-highlight-line {
     position: absolute;
-    background: rgba(255, 235, 59, 0.4); /* 溫和的黃色螢光筆效果 */
+    background: rgba(255, 235, 59, 0.4);
     border-top: 2px solid #fbc02d;
     border-bottom: 2px solid #fbc02d;
     z-index: 20;
@@ -826,3 +832,63 @@ body.theme-dark .play-btn {
     margin-left: 4px;
 }
 @keyframes blink { 50% { opacity: 0; } }
+
+/* =========================================
+   🌟 視覺化播放器：互動式進度條
+   ========================================= */
+.vis-progress-container {
+    width: 100%;
+    height: 12px;
+    background-color: var(--border-light);
+    border-radius: 6px;
+    margin: 25px 0 15px 0;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    transition: height 0.2s ease;
+}
+
+.vis-progress-container:hover {
+    height: 18px; 
+}
+
+.vis-progress-bar {
+    height: 100%;
+    width: 0%; /* 初始寬度 0 */
+    background: linear-gradient(90deg, #f472b6 0%, #ff9a9e 100%); 
+    border-radius: 6px;
+    transition: width 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+    pointer-events: none; /* 讓點擊事件穿透到父容器，避免計算偏差 */
+}
+
+/* =========================================
+   🌟 視覺化播放器：專屬縮放條瘦身設定
+   ========================================= */
+/* 直的縮放條 (左右拖拽) */
+#vis-resizer-x {
+    width: 10px;
+    margin: 0 2px; 
+    background-color: transparent;
+    cursor: col-resize;
+}
+
+/* 橫的縮放條 (上下拖拽) */
+#vis-resizer-y {
+    height: 10px;
+    margin: 2px 0; 
+    background-color: transparent;
+    cursor: row-resize;
+}
+
+/* 調整中間點點圖示的大小與位置 */
+#vis-resizer-x::after, #vis-resizer-y::after {
+    font-size: 14px;
+    color: var(--border-dark);
+    opacity: 0.6;
+}
+
+#vis-resizer-y::after {
+    content: '⋯';
+    line-height: 10px; 
+}

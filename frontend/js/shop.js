@@ -1,9 +1,10 @@
-let currentPoints = 0; 
+let currentOres = 0; 
+let currentFertilizer = 0; 
 
 document.addEventListener('DOMContentLoaded', () => {
     console.log("🌸 最新版 js 讀取成功！準備初始化...");
 
-    fetchUserPetals().then(() => {
+    fetchUserInventory().then(() => {
         fetchShopItems();
     });
     
@@ -80,29 +81,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
-async function fetchUserPetals() {
+async function fetchUserInventory() {
     try {
-        // 🌟 改為相對路徑，避免跨域連線失敗
-        const response = await fetch('/api/user/petals', { credentials: 'include' });
-        if (!response.ok) throw new Error('API 連線失敗');
-        const data = await response.json();
-        
-        console.log("✅ 成功從資料庫讀取礦石數:", data.own_crystal); // 檢查連線狀態用
-        currentPoints = data.own_crystal;
-        document.getElementById('current-points').innerText = currentPoints;
+        // 1. 取得礦石 (對應後端的 own_crystal)
+        const resOres = await fetch('http://localhost:5000/api/user/petals');
+        if (resOres.ok) {
+            const dataOres = await resOres.json();
+            currentOres = dataOres.own_crystal || 0;
+            const oresEl = document.getElementById('current-ores');
+            if (oresEl) oresEl.innerText = currentOres;
+        }
+
+        // 2. 取得肥料 (對應後端的 fertilizer)
+        const resProfile = await fetch('http://localhost:5000/api/user/profile', {
+            credentials: 'include' // 🌟 加上這行，確保帶上 cookie 以獲取正確的用戶資料
+        });
+        if (resProfile.ok) {
+            const dataProfile = await resProfile.json();
+            currentFertilizer = dataProfile.fertilizer || 0;
+            const fertEl = document.getElementById('current-fertilizer');
+            if (fertEl) fertEl.innerText = currentFertilizer;
+        }
     } catch (error) {
-        console.log('⚠️ 無法連接 API 取得礦石數，進入備用資料區塊。錯誤原因:', error);
-        
-        // 👇 發生錯誤時，預設礦石數應為 0
-        currentPoints = 0;
-        document.getElementById('current-points').innerText = currentPoints;
+        console.log('⚠️ 無法連接 API 取得庫存，進入備用資料區塊。錯誤原因:', error);
+        currentOres = 0;
+        currentFertilizer = 0;
+        const oresEl = document.getElementById('current-ores');
+        const fertEl = document.getElementById('current-fertilizer');
+        if (oresEl) oresEl.innerText = currentOres;
+        if (fertEl) fertEl.innerText = currentFertilizer;
     }
 }
 
 async function fetchShopItems() {
     try {
-        // 🌟 改為相對路徑
-        const response = await fetch('/api/shop');
+        // 🌟 修正為與其他頁面相同的絕對路徑
+        const response = await fetch('http://localhost:5000/api/shop');
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         renderShopItems(data.items);
@@ -110,7 +124,7 @@ async function fetchShopItems() {
         console.log('無法連接 API，啟用測試資料');
         // 👇 將這裡的備用資料改成跟資料庫 db.sql 設定完全一致的 10 花瓣與說明文字
         renderShopItems([
-            { id: 1, name: '普通肥料', desc: '單價為10花瓣，可以增加培育值。', price: 10, icon: '🍃', iconClass: 'icon-green' }
+            { id: 1, name: '普通肥料', desc: '單價為10礦石，可以增加培育值。', price: 10, icon: '🍃', iconClass: 'icon-green' }
         ]);
     }
 }
@@ -191,22 +205,21 @@ async function handlePurchase() {
 
     if (totalCost === 0) return alert("請增加商品數量！");
 
-    if (currentPoints >= totalCost) {
+    if (currentOres >= totalCost) {
         try {
-            // 🌟 改為相對路徑
-            const response = await fetch('/api/shop/purchase', {
+            // 🌟 修正為與其他頁面相同的絕對路徑，並移除容易引發 CORS 錯誤的 credentials
+            const response = await fetch('http://localhost:5000/api/shop/purchase', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
                 body: JSON.stringify({ total_cost: totalCost, items: purchaseData })
             });
             
             const data = await response.json();
             
             if (response.ok && data.success) {
-                currentPoints = data.new_petals;
-                document.getElementById('current-points').innerText = currentPoints;
-                alert(`購買成功！總共花費 ${totalCost} 櫻花積分`);
+                // 🌟 購買成功後，重新跟資料庫抓取最新的礦石與肥料數量，保證畫面同步！
+                await fetchUserInventory();
+                alert(`購買成功！總共花費 ${totalCost} 礦石`);
                 rows.forEach(row => row.querySelector('.qty-input').value = 0);
             } else {
                 alert(data.detail || "購買失敗，請稍後再試。");
@@ -216,6 +229,6 @@ async function handlePurchase() {
             alert("連線到伺服器失敗，無法完成購買。");
         }
     } else {
-        alert(`櫻花積分不足！你需要 ${totalCost} 積分，目前只有 ${currentPoints} 積分。`);
+        alert(`礦石不足！你需要 ${totalCost} 礦石，目前只有 ${currentOres} 礦石。`);
     }
 }

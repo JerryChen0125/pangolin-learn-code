@@ -189,80 +189,56 @@ body {
 }
 
 /* =========================================
-5. 互動關卡區 (告示牌、地洞) - 保留關卡木牌
+5. 互動關卡區 (地洞與告示牌) 
 ========================================= */
 .level-zone {
     position: absolute;
-    left: 78%; /* 讓地洞往左移回畫面內 */
-    top: 88%;  /* 對齊底部的草地 */
+    left: 78%; 
+    top: 88%;  
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
     pointer-events: auto;
 }
 
+/* 🌟 恢復原本的木牌樣式，並設定可點擊 */
 .signpost {
     position: absolute;
-    /* 🌟 修改：數學算出的水平正中間 */
     left: 55px; 
-    /* 🌟 修改：數學算出的垂直正中間 */
     bottom: 9px; 
     display: flex;
     flex-direction: column;
     align-items: center;
     filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.2));
-    /* 🌟 關鍵修改：加上 translateX(-50%)，讓告示牌本身的中心點，精準對齊到 left: 55px 的位置 */
     transform: translateX(-50%) scale(1.0); 
-    transform-origin: bottom center; /* 🌟 確保旋轉中心在底部，才會像插在土裡 */
+    transform-origin: bottom center; 
     animation: signHover 2s ease-in-out infinite alternate, glowPulse 2s infinite alternate;
     z-index: 10;
-    
-    /* 🌟 關鍵修改：將 cursor: pointer; 改成 pointer-events: none; 
-       這樣滑鼠移過去不會有反應，且點擊會直接穿透牌子，觸發後方地洞的進入事件 */
-    pointer-events: none; 
+    cursor: pointer; /* 🌟 確保可以點擊 */
+    pointer-events: auto; /* 🌟 確保可以點擊 */
 }
 
 @keyframes signHover {
-    /* 🌟 修改：因為上面加了 translateX(-50%)，這裡的動畫也要同步加上，才不會在晃動時突然閃現跑位 */
-    /* 🌟 拿掉 translateY (上下浮動)，只保留左右輕微搖晃，看起來像被風吹 */
     from { transform: translateX(-50%) scale(1.0) rotate(-3deg); }
     to { transform: translateX(-50%) scale(1.0) rotate(3deg); }
 }
 
-@keyframes glowPulse {
-    from { filter: drop-shadow(0 0 5px rgba(255, 183, 197, 0.4)); }
-    to { filter: drop-shadow(0 0 15px rgba(255, 183, 197, 1)); }
-}
-
-/* 🌟 修改：將原本的 hover 特效註解掉，避免產生誤導性的互動感 */
-/*
 .signpost:hover {
     animation: none;
     transform: translateX(-50%) scale(1.15);
     transition: transform 0.2s ease;
 }
-*/
 
-.signpost:hover {
-    animation: none;
-    /* 🌟 修改：Hover 狀態也要同步加上 translateX(-50%) */
-    /* 🌟 拿掉滑鼠移上去時的 translateY，讓它乖乖待在洞裡，只做放大效果 */
-    transform: translateX(-50%) scale(1.15);
-    transition: transform 0.2s ease;
-}
-
-/* 以下 .signpost .board, .signpost .pole, .hole 等設定保持你原本的不用動 */
 .signpost .board {
     background: #ffcff5; 
-    border: 3px solid #4e342e; /* 🌟 深色邊框 */
-    border-radius: 10px; /* 🌟 圓角 */
+    border: 3px solid #4e342e;
+    border-radius: 10px; 
     padding: 8px 20px;
-    color: #4e342e; /* 🌟 深色文字 */
+    color: #4e342e; 
     font-weight: 900;
     font-size: 18px;
     z-index: 2;
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-    cursor: pointer;
     white-space: nowrap;
 }
 
@@ -482,4 +458,78 @@ body {
     10% { opacity: 0.9; }
     80% { opacity: 0.7; }
     100% { transform: translate(var(--end-x), 100vh) rotate(var(--end-rotation)); opacity: 0; }
+}
+
+/* =========================================
+   🌟 穿山甲引導員與對話框 (優化位置，防止擋到登出按鈕及超出螢幕)
+========================================= */
+.pangolin-guide {
+    position: absolute;
+    /* 🌟 將穿山甲往左上方移動，避開登出按鈕 */
+    left: 80px; 
+    bottom: 40px; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 10;
+    pointer-events: none; /* 避免擋到點擊事件 */
+}
+
+.pangolin-img {
+    width: 90px;
+    height: auto;
+    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+    /* 讓穿山甲有微微呼吸的動畫 */
+    animation: breathe 3s ease-in-out infinite; 
+}
+
+.speech-bubble {
+    background: #fff;
+    border: 3px solid #ffb7c5;
+    border-radius: 15px;
+    padding: 10px 15px;
+    color: #4e342e;
+    font-weight: 900;
+    font-size: 15px;
+    white-space: nowrap;
+    position: relative;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    /* 對話框上下微微浮動 */
+    animation: floatUpDn 2s ease-in-out infinite alternate;
+    
+    /* 🌟 讓對話框本身向左偏移，確保文字不會跑到螢幕外面 */
+    left: -40px; 
+}
+
+/* 對話框下方的小三角形（外框） */
+.speech-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    /* 🌟 補回對話框向左移的 40px，讓箭頭依然精準指著穿山甲 */
+    left: calc(50% + 40px);
+    transform: translateX(-50%);
+    border-width: 10px 10px 0;
+    border-style: solid;
+    border-color: #ffb7c5 transparent transparent transparent;
+}
+
+/* 對話框下方的小三角形（內部白色） */
+.speech-bubble::before {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    /* 🌟 同上補回 40px */
+    left: calc(50% + 40px);
+    transform: translateX(-50%);
+    border-width: 8px 8px 0;
+    border-style: solid;
+    border-color: #fff transparent transparent transparent;
+    z-index: 1;
+}
+
+@keyframes floatUpDn {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-5px); }
 }

@@ -1,12 +1,18 @@
 document.addEventListener("DOMContentLoaded", () => {
-    let userId = "1";
-    try {
-        const userData = JSON.parse(sessionStorage.getItem('userData'));
-        if (userData && userData.user_id) userId = userData.user_id.toString();
-    } catch(e) {}
+    // 🌟 1. 優先從 localStorage 拿（這是 login.js 存的），拿不到再找 sessionStorage
+    let userId = localStorage.getItem('user_id');
+    if (!userId) {
+        try {
+            const userData = JSON.parse(sessionStorage.getItem('userData'));
+            if (userData && userData.user_id) userId = userData.user_id.toString();
+        } catch(e) {}
+    }
+    // 如果真的都找不到（通常是被 guard.js 擋下來前），預設為 1
+    if (!userId) userId = "1"; 
 
+    // 建立連線
     const ws = new WebSocket(`ws://localhost:5000/ws/${userId}`);
-    ws.onopen = () => console.log("🔗 WebSocket 已連線，隨時接收穿山甲大腦推播！");
+    ws.onopen = () => console.log(`🔗 WebSocket 已連線，頻道：${userId}`);
     ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (data.type === "scaffold_result") {
@@ -114,6 +120,7 @@ function triggerProactiveHelp(aiData) {
             fetch('http://localhost:5000/api/lint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'include', // 🌟 加上這行帶入 Cookie
                 body: JSON.stringify({ code: code })
             })
             .then(res => res.json())
@@ -137,6 +144,7 @@ function triggerProactiveHelp(aiData) {
                 fetch('http://localhost:5000/api/ai-detect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include', // 🌟 加上這行帶入 Cookie
                     body: JSON.stringify({ code: code })
                 })
                 .then(res => res.json())
@@ -199,7 +207,6 @@ function triggerProactiveHelp(aiData) {
                     detectBox.innerHTML = "<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ 伺服器連線失敗，請確認後端已啟動。</p>";
                 });
             } 
-            // 如果開關 OFF，我們不用做任何事，因為 fetch('/api/lint') 已經確保紅線會出現了
         }, 1500); 
     });
 
@@ -243,7 +250,9 @@ function triggerProactiveHelp(aiData) {
     // ==========================================
     // 3. 載入題目資訊 (如果這步失敗，代表後端沒開)
     // ==========================================
-    fetch(`http://localhost:5000/api/levels/${currentLevelId}`)
+    fetch(`http://localhost:5000/api/levels/${currentLevelId}`, {
+    credentials: 'include' // 🌟 GET 請求也需要放第二個參數把 Cookie 帶上
+    })
     .then(res => res.json())
     .then(data => {
         // 🌟 關鍵修正：檢查 data 是否存在且直接包含 level_id (因為你的後端回傳是扁平的)
@@ -407,6 +416,7 @@ function triggerProactiveHelp(aiData) {
         fetch('http://localhost:5000/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ level_id: currentLevelId, code: editor.getValue(), error_message: currentRawError })
         })
         .then(res => res.json())
@@ -495,6 +505,7 @@ function triggerProactiveHelp(aiData) {
         fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ code: editor.getValue(), time_spent: timeSpentSec })
         })
         .then(res => res.json())
@@ -576,7 +587,9 @@ function triggerProactiveHelp(aiData) {
         appendMsg("正在思考中...", 'ai', loadId, false);
 
         fetch('http://localhost:5000/api/chat', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // 🌟 加上這行帶入 Cookie
             body: JSON.stringify({ level_id: currentLevelId, message: text, code: editor.getValue(), error_message: currentRawError, history: currentChatLog.slice(0, -1) })
         }).then(res => res.json()).then(data => {
             const l = document.getElementById(loadId); if (l) l.remove();
@@ -692,9 +705,7 @@ function triggerProactiveHelp(aiData) {
 
         const stepData = dynamicTraceData[stepIndex];
 
-        // 🌟 核心修正：讓高亮與動畫完美同步
-        // 如果是第 0 步，高亮「準備執行」的第一行
-        // 如果是大於 0 步，高亮「剛剛執行完」的那一行（因為這才是產生當前動畫結果的兇手！）
+        // 預設提示（準備執行時）
         let activeLine = stepData.line || 1;
         let indicatorText = `📍 準備開始執行第 ${activeLine} 行`;
         let targetRow = activeLine - 1;
@@ -702,8 +713,71 @@ function triggerProactiveHelp(aiData) {
         if (stepIndex > 0) {
             const prevStepData = dynamicTraceData[stepIndex - 1];
             activeLine = prevStepData.line || 1;
-            indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
-            targetRow = activeLine - 1; // 高亮停在上一步的行號
+            targetRow = activeLine - 1; // 高亮停在上一步
+
+            // --- 1. 偵測輸出變化 (PRINT) ---
+            const prevStdout = prevStepData.stdout || "";
+            const currStdout = stepData.stdout || "";
+            let newOutput = "";
+            if (currStdout.length > prevStdout.length) {
+                newOutput = currStdout.substring(prevStdout.length);
+            }
+
+            // --- 2. 偵測記憶體變化 ---
+            const prevState = prevStepData.state || {};
+            const currState = stepData.state || {};
+            let changes = [];
+
+            for (const key in currState) {
+                if (Array.isArray(currState[key])) {
+                    for (let i = 0; i < currState[key].length; i++) {
+                        let oldVal = prevState[key] ? prevState[key][i] : "";
+                        let newVal = currState[key][i];
+                        if (oldVal !== newVal && newVal !== "") {
+                            let displayOld = oldVal === "" ? "?" : oldVal;
+                            changes.push(`陣列 <span style="color:#d81b60; font-weight:900;">${key}[${i}]</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                        }
+                    }
+                } else {
+                    let oldVal = prevState[key] !== undefined ? prevState[key] : "";
+                    let newVal = currState[key];
+                    if (oldVal !== newVal && newVal !== "") {
+                        let displayOld = oldVal === "" ? "?" : oldVal;
+                        if (typeof newVal === 'string' && newVal.startsWith('0x')) {
+                            changes.push(`<span style="color:#8b5cf6; font-weight:900;">指標 ${key}</span> 改變了指向位置`);
+                        } else {
+                            changes.push(`<span style="color:#d81b60; font-weight:900;">${key}</span> 從 <span style="color:#888;">${displayOld}</span> 變成 <span style="color:#3b82f6; font-weight:900;">${newVal}</span>`);
+                        }
+                    }
+                }
+            }
+
+            // --- 3. 決定顯示內容的優先權 ---
+            if (newOutput !== "") {
+                if (newOutput === "\n") {
+                    indicatorText = `📤 執行了換行`;
+                } else {
+                    // 將換行符號轉為真實的 <br> 換行，並移除雙引號
+                    const safeOutput = escapeHTML(newOutput).replace(/\n/g, "<br>");
+                    
+                    // 如果輸出包含空白，將其替換為可視化的中點，讓學生清楚看到印了幾個空白
+                    const visualOutput = safeOutput.replace(/ /g, '<span style="opacity: 0.4;">·</span>');
+                    
+                    indicatorText = `📤 印出：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; display: inline-block; vertical-align: top;">${visualOutput}</span>`;
+                }
+            } else if (changes.length > 0) {
+                // 如果沒印東西但變數有變，顯示變數變化
+                indicatorText = `✨ ${changes.join('，')}`;
+            } else {
+                // 兩者皆無，顯示執行行號
+                indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
+            }
+        }
+
+        // 更新 UI 文字
+        const lineIndicator = document.getElementById('vis-line-indicator');
+        if (lineIndicator) {
+            lineIndicator.innerHTML = indicatorText;
         }
 
         // 1. 更新按鈕與文字
@@ -712,6 +786,16 @@ function triggerProactiveHelp(aiData) {
         btnVisPrev.style.opacity = (stepIndex === 0) ? "0.5" : "1";
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
+
+        // 🌟 新增：更新進度條寬度百分比
+        const progressBar = document.getElementById('vis-progress-bar');
+        if (progressBar && dynamicTraceData.length > 0) {
+            // 計算比例：(目前步數 / 總步數-1) * 100
+            const progressPercent = dynamicTraceData.length > 1 
+                ? (stepIndex / (dynamicTraceData.length - 1)) * 100 
+                : 100;
+            progressBar.style.width = `${progressPercent}%`;
+        }
 
         // 🌟 新增：同步更新終端機畫面 (加入可視化空白)
         const terminalEl = document.getElementById('vis-terminal-content');
@@ -757,12 +841,27 @@ function triggerProactiveHelp(aiData) {
                         </div>
                     `;
                 } else {
-                    scalarsHtml += `
-                        <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
-                            <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
-                            <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
-                        </div>
-                    `;
+                    // 🌟 新增：判斷是否為指標 (簡單判斷：值是否以 0x 開頭的十六進位字串)
+                    const isPointer = typeof val === 'string' && val.startsWith('0x');
+                    
+                    if (isPointer) {
+                        // --- 指標變數的專屬樣式 ---
+                        scalarsHtml += `
+                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 120px; max-width: 250px; margin: 10px; border: 3px solid #8b5cf6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
+                                <div style="background: #8b5cf6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🎯 *${key} (指標)</div>
+                                <div style="text-align: center; font-size: 1rem; font-weight: normal; color: #6b7280; padding: 8px 4px 0 4px; word-break: break-all; font-family: monospace;">${val}</div>
+                                <div style="text-align: center; font-size: 0.85rem; color: #8b5cf6; padding: 4px 4px 8px 4px; font-weight: bold;">(指向某個位址)</div>
+                            </div>
+                        `;
+                    } else {
+                        // --- 一般變數的樣式 (保持原本的藍色風格) ---
+                        scalarsHtml += `
+                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
+                                <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
+                                <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
+                            </div>
+                        `;
+                    }
                 }
             });
 
@@ -895,7 +994,34 @@ function triggerProactiveHelp(aiData) {
 
     // 🌟 綁定自動播放按鈕
     if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
-
+    // 🌟 新增：綁定進度條的點擊跳轉 (Seek) 功能
+    // ==========================================
+    const progressContainer = document.getElementById('vis-progress-container');
+    if (progressContainer) {
+        progressContainer.addEventListener('click', (e) => {
+            if (!dynamicTraceData || dynamicTraceData.length === 0) return;
+            
+            // 如果正在自動播放，先把它暫停
+            if (isVisPlaying) toggleVisPlay(); 
+            
+            // 取得進度條的位置與寬度
+            const rect = progressContainer.getBoundingClientRect();
+            // 計算滑鼠點擊的相對 X 座標
+            const clickX = e.clientX - rect.left; 
+            
+            // 計算點擊位置的百分比 (0.0 ~ 1.0)
+            let clickRatio = clickX / rect.width;
+            // 防呆：確保在 0 到 1 之間
+            clickRatio = Math.max(0, Math.min(1, clickRatio)); 
+            
+            // 換算成確切的步驟索引 (四捨五入)
+            const targetStep = Math.round(clickRatio * (dynamicTraceData.length - 1));
+            
+            // 跳轉並渲染
+            currentStep = targetStep;
+            renderStep(currentStep);
+        });
+    }
 
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
@@ -941,6 +1067,7 @@ function triggerProactiveHelp(aiData) {
                 fetch('http://localhost:5000/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
                     body: JSON.stringify({ 
                         code: codeStr,
                         input_data: currentLevelInputData // 👈 就是加了這行
@@ -979,4 +1106,63 @@ function triggerProactiveHelp(aiData) {
             }
         }
     });
+
+    // ==========================================
+    // 🌟 9. 視覺化視窗：三個區塊的拖曳縮放功能
+    // ==========================================
+    const visResX = document.getElementById('vis-resizer-x');
+    const visCodePanel = document.getElementById('vis-code-panel');
+    const visRightCol = document.getElementById('vis-right-column');
+
+    const visResY = document.getElementById('vis-resizer-y');
+    const visAnimPanel = document.getElementById('vis-anim-panel');
+    const visTermPanel = document.getElementById('vis-term-panel');
+
+    let isVisResizingX = false;
+    let isVisResizingY = false;
+
+    visResX?.addEventListener('mousedown', (e) => { e.preventDefault(); isVisResizingX = true; });
+    visResY?.addEventListener('mousedown', (e) => { e.preventDefault(); isVisResizingY = true; });
+
+    document.addEventListener('mousemove', (e) => {
+        // 處理左右拖曳 (程式碼區 vs 右側動畫/終端機)
+        if (isVisResizingX && visCodePanel && visRightCol) {
+            const containerWidth = visCodePanel.parentElement.offsetWidth;
+            const containerLeft = visCodePanel.parentElement.getBoundingClientRect().left;
+            let ratio = (e.clientX - containerLeft) / containerWidth;
+            
+            // 🌟 修改這裡：最大比例鎖死在 0.375 (初始的 3:5 比例)，這樣就只能往左縮小了！
+            if (ratio > 0.15 && ratio <= 0.375) {
+                visCodePanel.style.flex = ratio * 10;
+                visRightCol.style.flex = (1 - ratio) * 10;
+                // 通知 Ace Editor 重新計算大小，避免字體破圖
+                if (visualizerEditor) visualizerEditor.resize(); 
+            } else if (ratio > 0.375) {
+                // 如果滑鼠硬是往右拉，強制把比例鎖在最大值
+                visCodePanel.style.flex = 3.75;
+                visRightCol.style.flex = 6.25;
+                if (visualizerEditor) visualizerEditor.resize(); 
+            }
+        }
+
+        // 處理上下拖曳 (動畫區 vs 終端機區)
+        if (isVisResizingY && visAnimPanel && visTermPanel) {
+            const colTop = visAnimPanel.getBoundingClientRect().top;
+            // 扣掉底部進度條與控制列的高度 (約 80px) 來估算可用空間
+            const usableHeight = visRightCol.offsetHeight - 80; 
+            let ratio = (e.clientY - colTop) / usableHeight;
+
+            // 限制縮放範圍 (保留 20% 到 80%)
+            if (ratio > 0.2 && ratio < 0.8) {
+                visAnimPanel.style.flex = ratio * 5;
+                visTermPanel.style.flex = (1 - ratio) * 5;
+            }
+        }
+    });
+
+    document.addEventListener('mouseup', () => {
+        isVisResizingX = false;
+        isVisResizingY = false;
+    });
+    
 });

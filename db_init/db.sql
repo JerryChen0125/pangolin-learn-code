@@ -115,12 +115,12 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 -- 11. 建立提交日誌表 (Submission logs - 供穿山甲助教分析使用)
 CREATE TABLE IF NOT EXISTS submission_logs (
-    log_id BIGSERIAL PRIMARY KEY,
+    submission_id BIGSERIAL PRIMARY KEY, -- 🌟 修正：從 log_id 改為 submission_id
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
-    status VARCHAR(20) NOT NULL,
-    raw_error TEXT,
-    code TEXT, --  [關鍵新增] 用來儲存學生送出的程式碼，供 AST 與 AI 分析使用
+    status VARCHAR(20) NOT NULL, -- 'success' 或 'error'
+    error_message TEXT,          -- 🌟 修正：建議與 program_submit 統一命名
+    code TEXT,                   -- 儲存學生送出的程式碼
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 

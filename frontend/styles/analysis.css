@@ -1,0 +1,277 @@
+/* analysis.css - 穿山甲診斷中心 (櫻花毛玻璃版) */
+
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap');
+
+:root {
+    --primary-pink: #ffb7c5;
+    --accent-pink: #f472b6;
+    --dark-brown: #4e342e;
+    --light-brown: #8b6d51;
+    --glass-bg: rgba(255, 255, 255, 0.75);
+    --glass-border: rgba(255, 255, 255, 0.6);
+    --shadow-soft: 0 8px 32px rgba(139, 109, 81, 0.15);
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background-image: url('../assets/06.png'); /* 🌟 使用你上傳的櫻花背景 */
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: var(--dark-brown);
+    font-family: 'Nunito', 'Noto Sans TC', 'Huninn', sans-serif;
+}
+
+/* 讓背景稍微暗一點點，凸顯前景卡片 */
+.bg-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(5px);
+    z-index: -1;
+}
+
+.dashboard-container {
+    max-width: 1000px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+}
+
+/* =========================================
+   🌟 核心：毛玻璃卡片共用樣式 (Glassmorphism)
+   ========================================= */
+.glass-card {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 2px solid var(--glass-border);
+    border-radius: 24px;
+    padding: 25px 30px;
+    box-shadow: var(--shadow-soft);
+    position: relative;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.glass-card:hover {
+    box-shadow: 0 12px 40px rgba(244, 114, 182, 0.2);
+}
+
+/* 標題與文字統一風格 */
+.magic-title {
+    color: #d81b60;
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 #fff;
+    letter-spacing: 2px;
+}
+
+.box-title {
+    color: #d97706;
+    margin-top: 0;
+    font-size: 1.4rem;
+    font-weight: bold;
+    border-bottom: 2px dashed rgba(244, 114, 182, 0.3);
+    padding-bottom: 10px;
+}
+
+.subtitle { color: var(--light-brown); font-weight: 600; margin-top: 5px; }
+
+/* =========================================
+   🔙 返回按鈕 (呼應 levels.html 的石頭)
+   ========================================= */
+.stone-back-btn {
+    position: absolute;
+    left: -20px;
+    top: -20px;
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle, #fff 0%, #ffe4e1 100%);
+    border: 3px solid #ffb7c5;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-decoration: none;
+    font-size: 1.5rem;
+    color: var(--accent-pink);
+    font-weight: 900;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.stone-back-btn:hover {
+    transform: scale(1.15) rotate(-10deg);
+    background: var(--accent-pink);
+    color: white;
+}
+
+/* 下拉選單美化 */
+.level-dropdown {
+    padding: 8px 15px;
+    border-radius: 20px;
+    border: 2px solid var(--primary-pink);
+    background: rgba(255,255,255,0.9);
+    color: var(--dark-brown);
+    font-weight: bold;
+    outline: none;
+    cursor: pointer;
+}
+
+/* =========================================
+   🕸️ 圖表區
+   ========================================= */
+.charts-wrapper { 
+    display: flex; 
+    gap: 25px; 
+    flex-wrap: wrap; 
+}
+.chart-card { 
+    flex: 1; 
+    min-width: 300px; 
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+canvas { max-height: 280px; } /* 控制圖表高度 */
+
+/* =========================================
+   🚀 錯誤時光機 (改版為橫向捲動)
+   ========================================= */
+.time-machine-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* 橫向時間軸容器 */
+.timeline-container {
+    display: flex;
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 15px;
+    padding: 10px 5px 20px 5px;
+    border-bottom: 2px dashed rgba(244, 114, 182, 0.4);
+}
+
+/* 隱藏醜醜的滾動條，改用精緻的設定 */
+.timeline-container::-webkit-scrollbar { height: 8px; }
+.timeline-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.5); border-radius: 10px; }
+.timeline-container::-webkit-scrollbar-thumb { background: var(--primary-pink); border-radius: 10px; }
+
+/* 橫向節點 */
+.timeline-item {
+    min-width: 130px;
+    cursor: pointer;
+    padding: 15px;
+    border-radius: 20px;
+    background: white;
+    border: 2px solid transparent;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.timeline-item.error { border-color: #fca5a5; color: #b91c1c; }
+.timeline-item.success, .timeline-item.correct { border-color: #6ee7b7; color: #047857; }
+
+.timeline-item:hover { transform: translateY(-5px); }
+.timeline-item.active {
+    background: linear-gradient(135deg, #fff0f5, #ffe4e1);
+    border-color: var(--accent-pink);
+    transform: translateY(-8px);
+    box-shadow: 0 10px 20px rgba(244, 114, 182, 0.3);
+}
+
+/* 程式碼檢視區塊 */
+.code-viewer-card {
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 20px;
+    padding: 20px;
+    border: 2px solid #fff;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.05);
+}
+
+.viewer-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.time-badge {
+    background: #fef3c7;
+    color: #d97706;
+    padding: 5px 15px;
+    border-radius: 15px;
+    font-weight: 900;
+}
+
+.status-tag { padding: 5px 15px; border-radius: 20px; font-weight: bold; }
+
+/* 程式碼呈現 - 柔和深色調 */
+.viewer-code-box {
+    background: #2d3748; 
+    color: #f7fafc;
+    padding: 20px;
+    border-radius: 15px;
+    overflow-x: auto;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 1rem;
+    line-height: 1.6;
+    border-left: 5px solid var(--accent-gold);
+    box-shadow: inset 0 4px 10px rgba(0,0,0,0.3);
+}
+
+/* =========================================
+   🩺 診斷報告卡片 (Diagnostic Card)
+   ========================================= */
+.diagnostic-card {
+    background: rgba(255, 255, 255, 0.95);
+    border: 2px solid #fecaca;
+    border-left: 8px solid #ef4444;
+    padding: 20px;
+    border-radius: 16px;
+    margin-top: 20px;
+    box-shadow: 0 8px 25px rgba(239, 68, 68, 0.15);
+    animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes popIn {
+    0% { transform: scale(0.95) translateY(10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.diag-label {
+    background: #ef4444; color: white;
+    padding: 4px 10px; border-radius: 6px;
+    font-size: 0.9rem; font-weight: bold;
+}
+
+/* =========================================
+   📖 補救推薦按鈕
+   ========================================= */
+.links-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; }
+
+.trusted-link {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 24px;
+    background: white;
+    border: 2px solid var(--accent-pink);
+    border-radius: 50px;
+    text-decoration: none;
+    color: var(--accent-pink);
+    font-weight: 800;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 10px rgba(244, 114, 182, 0.1);
+}
+
+.trusted-link:hover {
+    background: var(--accent-pink);
+    color: white;
+    transform: translateY(-4px) scale(1.05);
+    box-shadow: 0 8px 20px rgba(244, 114, 182, 0.3);
+}
