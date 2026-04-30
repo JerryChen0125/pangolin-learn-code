@@ -5,6 +5,7 @@ import os
 import time
 import re
 import json
+import resource  # 🌟 引入 Linux 系統資源限制套件
 
 def run_custom_code(code: str, custom_input: str = ""):
     """單純編譯並執行程式碼，給 Terminal 測試用"""
@@ -22,7 +23,7 @@ def run_custom_code(code: str, custom_input: str = ""):
 
         # 2. 執行並塞入使用者的自訂輸入
         try:
-            run_process = subprocess.run([exec_path], input=custom_input, capture_output=True, text=True, timeout=3)
+            run_process = subprocess.run([exec_path], input=custom_input, capture_output=True, text=True, timeout=3, preexec_fn=set_process_limits)
             if run_process.returncode != 0:
                 return {"status": "error", "output": f"執行錯誤:\n{run_process.stderr}"}
             return {"status": "success", "output": run_process.stdout}
@@ -47,7 +48,7 @@ def run_c_code_with_testcases(code: str, testcases: list):
             inp = tc['input_data']
             exp_out = tc['output_data'].strip()
             try:
-                run_process = subprocess.run([exec_path], input=inp, capture_output=True, text=True, timeout=3)
+                run_process = subprocess.run([exec_path], input=inp, capture_output=True, text=True, timeout=3, preexec_fn=set_process_limits)
                 actual_out = run_process.stdout.strip()
                 if actual_out != exp_out:
                     return {
@@ -82,7 +83,7 @@ def run_c_code(code, timeout_seconds=2):
         start_time = time.time()
         try:
             run_process = subprocess.run(
-                [exec_file], capture_output=True, text=True, timeout=timeout_seconds
+                [exec_file], capture_output=True, text=True, timeout=timeout_seconds, preexec_fn=set_process_limits
             )
             execution_time = f"{time.time() - start_time:.3f}s"
 
@@ -136,7 +137,8 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                     input=input_data,       # 🌟 將測資當作鍵盤輸入
                     capture_output=True,
                     text=True,
-                    timeout=timeout_seconds
+                    timeout=timeout_seconds,
+                    preexec_fn=set_process_limits
                 )
                 
                 # 累加耗時
@@ -268,3 +270,25 @@ def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
             return {"status": "error", "message": "執行超時（可能有死迴圈）"}
         except Exception as e:
             return {"status": "error", "message": str(e)}
+        
+def set_process_limits():
+    """
+    這是在 C 語言程式 (a.out) 執行前的最後一毫秒，
+    由 Linux 系統強制套上的四層限制(主要為了限制每次提交的資源消耗)。
+    """
+    # 1. 記憶體限制 (例如 64MB) - 防 while(1) malloc
+    MAX_MEM = 64 * 1024 * 1024 
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
+    
+    # 2. 檔案寫入限制 (例如 1MB) - 防 while(1) fprintf
+    MAX_FILE = 1 * 1024 * 1024 
+    resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
+    
+    # 3. CPU 時間限制 (例如 3 秒) - 防死迴圈吃光 CPU 運算力
+    # 這比 Python 的 timeout 更底層，時間到系統直接發送 SIGKILL
+    MAX_CPU = 3 
+    resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU, MAX_CPU))
+    
+    # 4. 程序數量限制 (例如 0) - 防禦最可怕的 Fork Bomb 攻擊
+    # 禁止 C 語言程式呼叫 fork() 或 system() 產生新程序或執行系統指令
+    resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
