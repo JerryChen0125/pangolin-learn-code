@@ -19,82 +19,109 @@ body {
     position: relative;
     width: 100vw;
     height: 100vh; /* 🌟 直接改成 100vh，填滿螢幕高度 */
-    background-image: url('../assets/06.png');
+    background-image: url('../assets/07.png');
     background-size: 100% 100%; /* 🌟 關鍵：強制拉伸圖片貼齊視窗四個角落，不留邊、不裁切 */
     overflow: hidden;
     z-index: 1;
 }
 
 /* =========================================
-3. 石頭文字導覽按鈕 (石頭為本體 + 圖片中的魔法粉紅光暈)
+3. 左上角任務面板 (RPG 風格)
 ========================================= */
-.stone-text-btn {
+.quest-panel {
     position: absolute;
-    /* 🌟 結合位置偏移與自訂的傾斜角度(--tilt)，預設0度 */
-    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg));
-    pointer-events: auto;
-    cursor: pointer;
-    
-    /* 🌟 改用 Flexbox 讓 Icon 和文字「上下置中排列」 */
+    top: 20px;
+    left: 20px;
+    width: 280px;
+    /* 🌟 半透明漸層背景，類似原圖的質感 */
+    background: linear-gradient(135deg, rgba(20, 25, 30, 0.85) 0%, rgba(35, 45, 55, 0.7) 100%);
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 183, 197, 0.3); /* 微弱的粉色邊框 */
+    border-radius: 8px;
+    padding: 15px;
+    color: #e0e0e0;
+    z-index: 100;
+    font-family: '微軟正黑體', sans-serif; /* 面板通常用比較方正的字體 */
+    box-shadow: 2px 4px 15px rgba(0, 0, 0, 0.5);
+}
+
+.panel-header {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 2px; /* 圖示與文字的間距 */
-    
-    background: transparent;
-    border: none;
-    white-space: nowrap;
-    
-    /* 🌟 縮小 padding，避免按鈕感應範圍互相重疊干擾 */
-    padding: 15px 20px; 
-    border-radius: 50%;
-    
-    /* 模擬圖片中常駐的微弱粉紅底光 */
-    background: radial-gradient(circle, rgba(255, 183, 197, 0.15) 0%, rgba(255, 183, 197, 0) 60%);
-    
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    padding-bottom: 8px;
+    margin-bottom: 15px; /* 增加與下方選單的間距 */
 }
 
-/* 🌟 新增：針對 Icon 放大，凸顯視覺重點 */
-.btn-icon {
-    font-size: 1.5rem;
-    filter: drop-shadow(1px 1px 0px rgba(255,255,255,0.3)) drop-shadow(-1px -1px 0px rgba(0,0,0,0.4));
-    transition: transform 0.3s;
+.header-icon {
+    font-size: 1.2rem;
+    margin-right: 8px;
+    filter: drop-shadow(0 0 5px rgba(255, 183, 197, 0.8));
 }
 
-/* 🌟 新增：針對文字縮小，加強陰刻效果 */
-.btn-text {
-    font-size: 0.95rem; /* 字體稍微縮小，確保在石頭內 */
-    font-weight: 900;
-    color: rgba(78, 52, 46, 0.9);
+.header-title {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #ffb7c5; /* 櫻花粉色標題 */
     letter-spacing: 1px;
-    /* 更逼真的陰刻(凹陷)效果：上方暗邊、下方亮邊 */
-    text-shadow: 
-        -1px -1px 1px rgba(0, 0, 0, 0.5),  
-        1px 1px 1px rgba(255, 255, 255, 0.4);
 }
 
-/* Hover 特效：發光並稍微往上浮起 */
-.stone-text-btn:hover {
-    /* 🌟 往上浮起(-55%) 並保持旋轉角度，放大一點點 */
-    transform: translate(-50%, -55%) rotate(var(--tilt, 0deg)) scale(1.1);
-    background: radial-gradient(circle, rgba(255, 105, 180, 0.6) 0%, rgba(255, 183, 197, 0.3) 40%, rgba(255, 255, 255, 0) 70%);
+.quest-title {
+    color: #ffcc80; /* 任務標題橘黃色，類似原圖 */
+    font-weight: bold;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
 }
 
-.stone-text-btn:hover .btn-text {
+.quest-icon {
+    font-size: 0.8rem;
+    margin-right: 5px;
+}
+
+/* 選單列表樣式 */
+.quest-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.quest-list li {
+    padding: 8px 10px;
+    margin-bottom: 5px;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+}
+
+.quest-list li .icon {
+    margin-right: 10px;
+    font-size: 1.1rem;
+}
+
+/* Hover 效果：左側亮起粉色光條，背景微微變亮 */
+.quest-list li:hover {
+    background: rgba(255, 183, 197, 0.15);
+    border-left: 3px solid #ffb7c5;
     color: #fff;
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.9), 0 0 15px #d81b60;
+    transform: translateX(5px); /* 稍微往右移產生互動感 */
 }
 
-.stone-text-btn:hover .btn-icon {
-    transform: scale(1.1); /* 滑過時圖示微幅放大 */
+/* 登出按鈕特殊樣式 */
+.quest-list .logout-item {
+    margin-top: 15px;
+    background: rgba(255, 100, 100, 0.1);
 }
 
-/* 🌟 關鍵新增：點擊瞬間的物理下壓回饋 (遊戲感倍增) */
-.stone-text-btn:active {
-    transform: translate(-50%, -45%) rotate(var(--tilt, 0deg)) scale(0.95);
-    transition: all 0.1s; /* 按下去的反應要快 */
+.quest-list .logout-item:hover {
+    background: rgba(255, 100, 100, 0.25);
+    border-left: 3px solid #ff5252;
 }
 
 /* =========================================
@@ -111,8 +138,8 @@ body {
 .sapling-container {
     position: absolute;
     left: 50%;
-    /* 🌟 將原本的 73% 改為 67%，讓樹苗往畫面的深處（上方）移動，看起來更像種在土裡 */
-    top: 67%; 
+    /* 🌟 將原本的 67% 改為 70%，讓樹苗往畫面的前景移動一點 */
+    top: 70%; 
     transform: translate(-50%, -100%);
     display: flex;
     justify-content: center;
@@ -193,8 +220,9 @@ body {
 ========================================= */
 .level-zone {
     position: absolute;
-    left: 78%; 
-    top: 88%;  
+    /* 🌟 將關卡區移到紅色圈起來的草地位置 */
+    left: 80%; 
+    top: 82%;  
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
@@ -461,13 +489,13 @@ body {
 }
 
 /* =========================================
-   🌟 穿山甲引導員與對話框 (優化位置，防止擋到登出按鈕及超出螢幕)
+   🌟 穿山甲引導員與對話框 (移至地洞右側樹根旁)
 ========================================= */
 .pangolin-guide {
     position: absolute;
-    /* 🌟 將穿山甲往左上方移動，避開登出按鈕 */
-    left: 80px; 
-    bottom: 40px; 
+    /* 🌟 將穿山甲移到地洞的右側 (紅圈位置) */
+    left: 110px; 
+    bottom: 25px; 
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -498,8 +526,8 @@ body {
     /* 對話框上下微微浮動 */
     animation: floatUpDn 2s ease-in-out infinite alternate;
     
-    /* 🌟 讓對話框本身向左偏移，確保文字不會跑到螢幕外面 */
-    left: -40px; 
+    /* 🌟 穿山甲現在在畫面右側，對話框向左偏移避免文字超出螢幕邊緣 */
+    left: -60px; 
 }
 
 /* 對話框下方的小三角形（外框） */
@@ -507,8 +535,8 @@ body {
     content: '';
     position: absolute;
     bottom: -10px;
-    /* 🌟 補回對話框向左移的 40px，讓箭頭依然精準指著穿山甲 */
-    left: calc(50% + 40px);
+    /* 🌟 補回對話框向左移的 60px，讓箭頭依然精準指著穿山甲 */
+    left: calc(50% + 60px);
     transform: translateX(-50%);
     border-width: 10px 10px 0;
     border-style: solid;
@@ -520,8 +548,8 @@ body {
     content: '';
     position: absolute;
     bottom: -6px;
-    /* 🌟 同上補回 40px */
-    left: calc(50% + 40px);
+    /* 🌟 同上補回 60px */
+    left: calc(50% + 60px);
     transform: translateX(-50%);
     border-width: 8px 8px 0;
     border-style: solid;

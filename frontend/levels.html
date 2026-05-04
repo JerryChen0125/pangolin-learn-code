@@ -43,35 +43,40 @@
 
     <div class="scene">
         
-        <div class="stone-nav-container">
-            <div class="stone-text-btn" style="left: 25.5%; top: 84.7%; --tilt: -6deg;" onclick="window.location.href='index.html'">
-                <div class="btn-icon">🏠</div>
-                <div class="btn-text">首頁</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 35%; top: 77%; --tilt: -2deg;" onclick="window.location.href='shop.html'">
-                <div class="btn-icon">🌸</div>
-                <div class="btn-text">櫻花商店</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 47%; top: 77%; --tilt: 3deg;" onclick="window.location.href='leaderboard.html'">
-                <div class="btn-icon">🏆</div>
-                <div class="btn-text">排行榜</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 57.2%; top: 78%; --tilt: 6deg;" onclick="window.location.href='intro.html'">
-                <div class="btn-icon">📖</div>
-                <div class="btn-text">功能介紹</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 68%; top: 78.2%; --tilt: 4deg;" onclick="window.location.href='profile.html'">
-                <div class="btn-icon">👤</div>
-                <div class="btn-text">個人資料</div>
+        <!-- 🌟 新增：左上角任務面板 (RPG 風格) -->
+        <div class="quest-panel">
+            <div class="panel-header">
+                <span class="header-icon">🌸</span>
+                <span class="header-title">櫻花養成計畫</span>
             </div>
 
-            <div class="stone-text-btn" id="logout-stone" style="left: 76%; top: 76.5%; --tilt: -3deg;">
-                <div class="btn-icon">🚪</div>
-                <div class="btn-text">登出</div>
+            <div class="panel-quests">
+                <div class="quest-title">
+                    <span class="quest-icon">◈</span> [系統選單]
+                </div>
+                
+                <!-- 選單列表 -->
+                <ul class="quest-list">
+                    <li onclick="window.location.href='index.html'">
+                        <span class="icon">🏠</span> 首頁
+                    </li>
+                    <li onclick="window.location.href='shop.html'">
+                        <span class="icon">🌸</span> 櫻花商店
+                    </li>
+                    <li onclick="window.location.href='leaderboard.html'">
+                        <span class="icon">🏆</span> 排行榜
+                    </li>
+                    <li onclick="window.location.href='intro.html'">
+                        <span class="icon">📖</span> 功能介紹
+                    </li>
+                    <li onclick="window.location.href='profile.html'">
+                        <span class="icon">👤</span> 個人資料
+                    </li>
+                    <!-- 保留 id="logout-stone" 讓原本的 JS 可以抓到登出事件 -->
+                    <li id="logout-stone" class="logout-item">
+                        <span class="icon">🚪</span> 登出
+                    </li>
+                </ul>
             </div>
         </div>
 
