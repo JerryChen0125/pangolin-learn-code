@@ -272,4 +272,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
     }
+
+    // =========================================
+    // 🌟 載入穿山甲 Lottie JSON 動畫
+    // =========================================
+    const pangolinLottie = document.getElementById('pangolin-lottie');
+    if (pangolinLottie) {
+        lottie.loadAnimation({
+            container: pangolinLottie, 
+            renderer: 'svg',           
+            loop: true,                
+            autoplay: true,            
+            // 🌟 確保路徑指向 assets 資料夾底下的 pangolin.json
+            path: '../assets/Happy_Dog.json' 
+        });
+    }
 });

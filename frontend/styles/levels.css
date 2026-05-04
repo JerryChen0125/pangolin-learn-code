@@ -489,13 +489,13 @@ body {
 }
 
 /* =========================================
-   🌟 穿山甲引導員與對話框 (移至地洞右側樹根旁)
+   🌟 穿山甲引導員與對話框 (移至紅圈處，並防止與牌子重疊)
 ========================================= */
 .pangolin-guide {
     position: absolute;
-    /* 🌟 將穿山甲移到地洞的右側 (紅圈位置) */
-    left: 110px; 
-    bottom: 25px; 
+    /* 🌟 將穿山甲精準移到紅色圈圈內 (地洞右側) */
+    left: 100px; 
+    bottom: 20px; /* 🌟 稍微往下壓一點點，讓變大的穿山甲坐得更穩 */
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -504,8 +504,9 @@ body {
 }
 
 .pangolin-img {
-    width: 90px;
-    height: auto;
+    /* 🌟 核心修改：將長寬從 90px 放大到 130px，增強角色存在感 */
+    width: 130px;
+    height: 130px; 
     filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
     /* 讓穿山甲有微微呼吸的動畫 */
     animation: breathe 3s ease-in-out infinite; 
@@ -518,16 +519,22 @@ body {
     padding: 10px 15px;
     color: #4e342e;
     font-weight: 900;
-    font-size: 15px;
-    white-space: nowrap;
+    font-size: 14px; /* 稍微縮小一點點字體讓排版更精緻 */
+    
+    /* 🌟 取消單行限制，讓文字自動換行，縮小對話框寬度 */
+    white-space: normal; 
+    max-width: 170px; /* 限制最大寬度，強迫換行 */
+    line-height: 1.4; /* 增加行高讓多行文字易讀 */
+    text-align: center;
+    
     position: relative;
     margin-bottom: 12px;
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-    /* 對話框上下微微浮動 */
     animation: floatUpDn 2s ease-in-out infinite alternate;
     
-    /* 🌟 穿山甲現在在畫面右側，對話框向左偏移避免文字超出螢幕邊緣 */
-    left: -60px; 
+    /* 🌟 對話框向「右」偏移，並稍微往「上」抬，徹底避開左邊的關卡牌子 */
+    left: 45px; 
+    bottom: 5px;
 }
 
 /* 對話框下方的小三角形（外框） */
@@ -535,8 +542,8 @@ body {
     content: '';
     position: absolute;
     bottom: -10px;
-    /* 🌟 補回對話框向左移的 60px，讓箭頭依然精準指著穿山甲 */
-    left: calc(50% + 60px);
+    /* 🌟 因為對話框向右移了 45px，所以箭頭要向左扣回 45px，才會精準對準穿山甲的頭 */
+    left: calc(50% - 45px);
     transform: translateX(-50%);
     border-width: 10px 10px 0;
     border-style: solid;
@@ -548,8 +555,8 @@ body {
     content: '';
     position: absolute;
     bottom: -6px;
-    /* 🌟 同上補回 60px */
-    left: calc(50% + 60px);
+    /* 🌟 同上，扣回 45px */
+    left: calc(50% - 45px);
     transform: translateX(-50%);
     border-width: 8px 8px 0;
     border-style: solid;

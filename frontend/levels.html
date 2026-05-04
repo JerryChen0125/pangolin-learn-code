@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="./js/guard.js"></script>
+    
+    <!-- 🌟 確保有這行 Lottie 播放器腳本 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+    
     <title>選擇關卡 - 櫻花養成計畫</title>
     <link rel="stylesheet" href="./styles/levels.css">
     <link rel="stylesheet" href="./styles/base.css">
@@ -109,8 +113,8 @@
 
                 <div class="pangolin-guide">
                     <div class="speech-bubble">歡迎回來！今天要挑戰 C 語言關卡嗎？</div>
-                    <img src="../assets/pangolin.png" alt="穿山甲" class="pangolin-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                    <div class="pangolin-emoji" style="display: none; font-size: 60px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.3));">🫔</div>
+                    <!-- 🌟 將原本的靜態 img 替換成 Lottie 動畫容器 -->
+                    <div id="pangolin-lottie" class="pangolin-img"></div>
                 </div>
             </div>
         </div>
