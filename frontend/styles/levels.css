@@ -19,7 +19,7 @@ body {
     position: relative;
     width: 100vw;
     height: 100vh; /* 🌟 直接改成 100vh，填滿螢幕高度 */
-    background-image: url('../assets/07.png');
+    background-image: url('../assets/08.png');
     background-size: 100% 100%; /* 🌟 關鍵：強制拉伸圖片貼齊視窗四個角落，不留邊、不裁切 */
     overflow: hidden;
     z-index: 1;
