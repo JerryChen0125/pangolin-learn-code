@@ -2,12 +2,25 @@ document.addEventListener("DOMContentLoaded", () => {
     // === 1. 轉場動畫淡出 ===
     const transitionLayer = document.getElementById('page-transition');
     if (transitionLayer) {
-        // 給畫面 0.4 秒的緩衝時間載入資源，然後淡出遮罩
+        // 確保進入頁面時移除遮罩
         setTimeout(() => {
             transitionLayer.classList.remove('transition-active');
         }, 400); 
     }
     
+    // 🌟 初始化不開心狗狗動畫 (轉場用)
+    const dogContainer = document.getElementById('dog-container');
+    let dogTransitionAnimation;
+    if (dogContainer) {
+        dogTransitionAnimation = lottie.loadAnimation({
+            container: dogContainer,
+            renderer: 'svg',
+            loop: true,
+            autoplay: false,
+            path: 'assets/character/Happy_Dog.json' // 🌟 確認路徑正確
+        });
+    }
+
     // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
@@ -16,14 +29,13 @@ document.addEventListener("DOMContentLoaded", () => {
         console.error("找不到地洞元素！");
     }
 
-    // === 3. 狀態控制與上一頁處理 ===
     let isTransitioning = false; 
 
-    // 解決瀏覽器返回上一頁時，狀態仍被鎖定或遮罩沒關閉的問題
     window.addEventListener('pageshow', (event) => {
         if (event.persisted) {
             isTransitioning = false;
             if (transitionLayer) transitionLayer.classList.remove('transition-active');
+            if (dogContainer) dogContainer.classList.remove('run-dog'); 
         }
     });
 
@@ -46,12 +58,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 300);
 
     // === 5. 點擊地洞與關卡牌互動 ===
-    const levelSignpost = document.getElementById('level-signpost'); // 🌟 抓取恢復的關卡告示牌
+    const levelSignpost = document.getElementById('level-signpost'); 
 
-    // 🌟 將原本的跳轉邏輯抽出來，變成一個共用函式
     const enterLevel = () => {
         if (isTransitioning) return;
         isTransitioning = true; 
+
+        // 🌟 顯示轉場遮罩並讓狗狗開跑
+        if (transitionLayer) {
+            transitionLayer.classList.add('transition-active');
+        }
+        if (dogTransitionAnimation && dogContainer) {
+            dogTransitionAnimation.play();
+            dogContainer.classList.add('run-dog');
+        }
 
         const holeRect = hole.getBoundingClientRect();
         const targetX = holeRect.left + 50; 
@@ -72,20 +92,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
         setTimeout(() => {
             window.location.href = 'level_under.html';
-        }, 200); 
+        }, 1500); 
     };
 
     if (hole) {
         hole.addEventListener('click', enterLevel);
     }
 
-    // 🌟 讓「關卡告示牌」也綁定跳轉功能
     if (levelSignpost) {
         levelSignpost.addEventListener('click', enterLevel);
     }
 
     // =========================================
-    // 樹苗互動視窗與肥料進度條邏輯 (動態連接資料庫)
+    // 樹苗互動視窗與肥料進度條邏輯
     // =========================================
     const saplingTrigger = document.getElementById('sapling-trigger');
     const modalOverlay = document.getElementById('sapling-modal');
@@ -93,24 +112,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const fertilizeBtn = document.getElementById('fertilize-btn');
     const progressFill = document.getElementById('progress-fill');
     const progressText = document.getElementById('progress-text');
-    const saplingSvg = document.querySelector('.sapling svg'); // 抓取樹的 SVG 以便縮放
+    const saplingSvg = document.querySelector('.sapling svg'); 
 
     let currentExp = 0; 
-    const maxExp = 60; // 最終階段改為 60
+    const maxExp = 60; 
     let fertilizerCount = 0; 
     
-    // 設定 SVG 的過場動畫，讓長大時比較平滑
     if (saplingSvg) {
         saplingSvg.style.transition = 'transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
         saplingSvg.style.transformOrigin = 'bottom center';
     }
 
-    // 1. 網頁載入時，向後端取得樹的進度與肥料數量
     async function fetchTreeData() {
         try {
-            // 注意：請確認你的後端是跑在 5000 還是 8000，如果有換請改這邊
             const response = await fetch('http://localhost:5000/api/levels', {
-                credentials: 'include' // 🌟 記得加
+                credentials: 'include' 
             });
             if (response.ok) {
                 const data = await response.json();
@@ -119,17 +135,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 
                 updateProgressBar();
                 updateFertilizerBtn();
-                updateTreeVisual(); // 根據經驗值更新樹的大小
+                updateTreeVisual(); 
             }
         } catch (error) {
             console.error('取得樹苗資料失敗', error);
         }
     }
     
-    // 網頁一打開就去撈資料
     fetchTreeData();
 
-    // 更新進度條 UI
     function updateProgressBar() {
         if (!progressFill || !progressText) return;
         const percentage = Math.min((currentExp / maxExp) * 100, 100);
@@ -137,17 +151,14 @@ document.addEventListener("DOMContentLoaded", () => {
         progressText.innerText = `${currentExp} / ${maxExp}`;
     }
 
-    // 更新按鈕文字
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
         fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
     }
 
-    // 根據階段更新櫻花樹外觀 (縮放)
     function updateTreeVisual() {
         if (!saplingSvg) return;
         
-        // 第一階段(0~9), 第二階段(10~29), 第三階段(30~59), 滿級(60)
         if (currentExp < 10) {
             saplingSvg.style.transform = 'scale(0.6)';
         } else if (currentExp < 30) {
@@ -155,11 +166,10 @@ document.addEventListener("DOMContentLoaded", () => {
         } else if (currentExp < 60) {
             saplingSvg.style.transform = 'scale(1.1)';
         } else {
-            saplingSvg.style.transform = 'scale(1.35)'; // 長到最大！
+            saplingSvg.style.transform = 'scale(1.35)'; 
         }
     }
 
-    // 開啟視窗
     if (saplingTrigger && modalOverlay) {
         saplingTrigger.addEventListener('click', () => {
             if (isTransitioning) return;
@@ -169,7 +179,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 關閉視窗
     if (closeModalBtn && modalOverlay) {
         closeModalBtn.addEventListener('click', () => {
             modalOverlay.classList.remove('active');
@@ -179,7 +188,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // 2. 灌肥料按鈕事件 (發送更新到後端)
     if (fertilizeBtn) {
         fertilizeBtn.addEventListener('click', async () => {
             if (fertilizerCount <= 0) {
@@ -192,18 +200,15 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
             
-            // 【樂觀更新】先在畫面上產生變化，讓使用者感覺不到延遲
             fertilizerCount -= 1;
             currentExp += 1;
             
             updateProgressBar();
             updateFertilizerBtn();
-            updateTreeVisual(); // 如果剛好跨越 10, 30, 60 會觸發長大動畫
+            updateTreeVisual(); 
 
-            // 產生肥料吸收特效
             playFertilizeEffect();
 
-            // 【打 API 更新資料庫】
             try {
                 const response = await fetch('http://localhost:5000/api/user/fertilize', {
                     method: 'POST'
@@ -216,7 +221,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.error(error);
                 alert('哎呀！網路似乎有點問題，肥料沒有成功紀錄喔。');
                 
-                // 發生錯誤，退回原本的數值 (Rollback)
                 fertilizerCount += 1;
                 currentExp -= 1;
                 updateProgressBar();
@@ -246,21 +250,18 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // =========================================
-    // 登出邏輯
-    // =========================================
-    const logoutBtn = document.getElementById('logout-stone'); // 🌟 已修正為綁定新的石頭 ID
+    const logoutBtn = document.getElementById('logout-stone'); 
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
                 const res = await fetch('http://localhost:5000/api/logout', { 
                     method: 'POST',
-                    credentials: 'include' // 🌟 登出也必須帶上 Cookie，後端才知道要清掉誰的登入狀態
+                    credentials: 'include' 
                 });
                 if (res.ok) {
-                    sessionStorage.removeItem('userData'); // 清除前端儲存的登入資訊
-                    localStorage.removeItem('user_id');    // 🌟 一併清除 localStorage
-                    window.location.href = 'index.html';   // 跳轉回首頁
+                    sessionStorage.removeItem('userData'); 
+                    localStorage.removeItem('user_id');    
+                    window.location.href = 'index.html';   
                 } else {
                     alert('登出失敗，請稍後再試');
                 }
@@ -268,13 +269,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.error('登出發生錯誤:', error);
                 sessionStorage.removeItem('userData');
                 localStorage.removeItem('user_id');
-                window.location.href = 'index.html'; // 就算斷線，也強制讓前端跳回首頁
+                window.location.href = 'index.html'; 
             }
         });
     }
 
     // =========================================
-    // 🌟 載入穿山甲 Lottie JSON 動畫
+    // 🌟 載入穿山甲 Lottie JSON 動畫 (修正路徑)
     // =========================================
     const pangolinLottie = document.getElementById('pangolin-lottie');
     if (pangolinLottie) {
@@ -283,8 +284,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            // 🌟 確保路徑指向 assets 資料夾底下的 pangolin.json
-            path: '../assets/Happy_Dog.json' 
+            path: 'assets/character/Happy_Dog.json' // 🌟 確認路徑正確
         });
     }
 });

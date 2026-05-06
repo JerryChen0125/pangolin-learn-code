@@ -7,17 +7,14 @@
   <link rel="stylesheet" href="styles/index.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/sakura_rain.css">
+  <!-- 🌟 引入 Lottie 函式庫 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 </head>
 
 <body>
+  <!-- 🌟 轉場遮罩：完全移除了舊的載入動畫，只留下狗狗 -->
   <div id="page-transition">
-    <div class="loader-container">
-        <div class="pangolin-runner">🫔</div>
-        <div class="transition-progress-wrapper">
-            <div class="transition-progress-fill"></div>
-        </div>
-        <p class="loading-text">準備進入關卡...</p>
-    </div>
+    <div id="dog-container"></div>
   </div>
 
   <nav class="navbar">

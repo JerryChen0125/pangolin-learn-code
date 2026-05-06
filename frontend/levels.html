@@ -6,21 +6,16 @@
     <script src="./js/guard.js"></script>
     
     <!-- 🌟 確保有這行 Lottie 播放器腳本 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/bodymovin/5.12.2/lottie.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
     
     <title>選擇關卡 - 櫻花養成計畫</title>
     <link rel="stylesheet" href="./styles/levels.css">
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
+    <!-- 🌟 轉場遮罩：完全移除了舊的載入動畫，只留下狗狗 -->
     <div id="page-transition" class="transition-active fade-out-only">
-        <div class="loader-container">
-            <div class="pangolin-runner">🫔</div>
-            <div class="transition-progress-wrapper">
-                <div class="transition-progress-fill"></div>
-            </div>
-            <p class="loading-text">穿山甲運動中...</p>
-        </div>
+        <div id="dog-container"></div>
     </div>
     
     <div class="modal-overlay" id="sapling-modal">
@@ -46,8 +41,6 @@
     </div>
 
     <div class="scene">
-        
-        <!-- 🌟 新增：左上角任務面板 (RPG 風格) -->
         <div class="quest-panel">
             <div class="panel-header">
                 <span class="header-icon">🌸</span>
@@ -59,7 +52,6 @@
                     <span class="quest-icon">◈</span> [系統選單]
                 </div>
                 
-                <!-- 選單列表 -->
                 <ul class="quest-list">
                     <li onclick="window.location.href='index.html'">
                         <span class="icon">🏠</span> 首頁
@@ -76,7 +68,6 @@
                     <li onclick="window.location.href='profile.html'">
                         <span class="icon">👤</span> 個人資料
                     </li>
-                    <!-- 保留 id="logout-stone" 讓原本的 JS 可以抓到登出事件 -->
                     <li id="logout-stone" class="logout-item">
                         <span class="icon">🚪</span> 登出
                     </li>
@@ -113,7 +104,6 @@
 
                 <div class="pangolin-guide">
                     <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
-                    <!-- 🌟 將原本的靜態 img 替換成 Lottie 動畫容器 -->
                     <div id="pangolin-lottie" class="pangolin-img"></div>
                 </div>
             </div>
