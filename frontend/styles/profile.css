@@ -68,15 +68,19 @@ body {
 
 .profile-card {
     position: relative; 
-    background: rgba(255, 255, 255, 0.85); 
-    backdrop-filter: blur(10px); 
+    
+    /* 🌟 換成與 shop.css 一樣的 65% 透明度與毛玻璃效果 */
+    background: rgba(255, 255, 255, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px); /* 增加 Safari 瀏覽器支援 */
+    border: 2px solid rgba(255, 255, 255, 0.5); /* 保持微透明邊框增加質感 */
+    
     padding: 3rem 2.5rem 2.5rem; 
     border-radius: 24px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
     width: 90%;
     max-width: 450px;
     text-align: center;
-    border: 2px solid rgba(255, 255, 255, 0.5);
     animation: cardFloat 4s ease-in-out infinite alternate;
 }
 
