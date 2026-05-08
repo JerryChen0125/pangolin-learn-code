@@ -13,10 +13,18 @@
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
-    <!-- 🌟 轉場遮罩：完全移除了舊的載入動畫，只留下狗狗 -->
-    <div id="page-transition" class="transition-active fade-out-only">
-        <div id="dog-container"></div>
-    </div>
+    <!-- 🌟 轉場遮罩：包含狗狗與進度條 -->
+  <div id="page-transition">
+      <div id="dog-container"></div>
+      
+      <!-- 🌟 新增：進度條與載入文字區塊 -->
+      <div class="custom-loader">
+          <div class="transition-progress-wrapper">
+              <div class="transition-progress-fill"></div>
+          </div>
+          <p class="loading-text">載入中...</p>
+      </div>
+  </div>
     
     <div class="modal-overlay" id="sapling-modal">
         <div class="modal-box">
@@ -94,14 +102,16 @@
                 </div>
             </div>
 
-            <div class="level-zone">
+            <div class="center-level-zone">
                 <div class="signpost" id="level-signpost" title="準備進入！">
                     <div class="board">🌸 關卡</div>
                     <div class="pole"></div>
                 </div>
 
                 <div class="hole" id="hole-1" title="準備進入！"></div>
+            </div>
 
+            <div class="level-zone">
                 <div class="pangolin-guide">
                     <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
                     <div id="pangolin-lottie" class="pangolin-img"></div>

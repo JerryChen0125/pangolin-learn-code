@@ -270,3 +270,52 @@ h1 {
         left: 100vw; /* 跑到右側畫面外 */
     }
 }
+
+/* =========================================
+   🌟 轉場進度條樣式
+========================================= */
+.custom-loader {
+    position: absolute;
+    top: 65%; /* 放在狗狗的下方 */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 250px; /* 進度條寬度，跟狗狗差不多寬 */
+    text-align: center;
+    z-index: 9998; /* 確保不會擋到狗狗 */
+}
+
+.custom-loader .transition-progress-wrapper {
+    width: 100%;
+    height: 12px;
+    background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #ffb7c5; /* 櫻花粉邊框 */
+    box-shadow: 0 0 10px rgba(255, 183, 197, 0.5);
+}
+
+.custom-loader .transition-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
+    width: 0%;
+    border-radius: 10px;
+}
+
+.custom-loader .loading-text {
+    margin-top: 10px;
+    color: #d81b60; /* 深櫻花粉字體 */
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 14px;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; /* 白邊效果確保文字清晰 */
+}
+
+/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合狗狗跑動時間) */
+.transition-active .transition-progress-fill {
+    animation: fillProgress 1.5s linear forwards;
+}
+
+@keyframes fillProgress {
+    0% { width: 0%; }
+    100% { width: 100%; }
+}

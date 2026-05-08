@@ -12,9 +12,17 @@
 </head>
 
 <body>
-  <!-- 🌟 轉場遮罩：完全移除了舊的載入動畫，只留下狗狗 -->
+  <!-- 🌟 轉場遮罩：包含狗狗與進度條 -->
   <div id="page-transition">
-    <div id="dog-container"></div>
+      <div id="dog-container"></div>
+      
+      <!-- 🌟 新增：進度條與載入文字區塊 -->
+      <div class="custom-loader">
+          <div class="transition-progress-wrapper">
+              <div class="transition-progress-fill"></div>
+          </div>
+          <p class="loading-text">載入中...</p>
+      </div>
   </div>
 
   <nav class="navbar">

@@ -143,7 +143,7 @@ body {
 .sapling-container {
     position: absolute;
     left: 50%;
-    top: 70%; 
+    top: 66%; 
     transform: translate(-50%, -100%);
     display: flex;
     justify-content: center;
@@ -222,10 +222,24 @@ body {
 /* =========================================
 5. 互動關卡區 (地洞與告示牌) 
 ========================================= */
+
+/* 🌟 新增：中央關卡區域 (放置地洞與告示牌) */
+.center-level-zone {
+    position: absolute;
+    left: 50%; 
+    top: 80%;  /* 🔧 放置在小樹苗正前方 (紅色框框位置) */
+    transform: translate(-50%, -50%);
+    width: 120px;
+    height: 100px;
+    pointer-events: auto;
+    z-index: 5; /* 確保層級在樹苗前方且可點擊 */
+}
+
+/* 原本的 level-zone 專門留給穿山甲與對話框 */
 .level-zone {
     position: absolute;
-    left: 80%; 
-    top: 82%;  
+    left: 60%;  /* 🔧 修改：從原本的 80% 改為 68%，讓穿山甲往左移到紅框處 */
+    top: 70%;   /* 保持原本的 82%，若覺得太高或太低可以微調這個數值 */
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
@@ -585,4 +599,53 @@ body {
     100% {
         left: 100vw; /* 跑到右側畫面外 */
     }
+}
+
+/* =========================================
+   🌟 轉場進度條樣式
+========================================= */
+.custom-loader {
+    position: absolute;
+    top: 65%; /* 放在狗狗的下方 */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 250px; /* 進度條寬度，跟狗狗差不多寬 */
+    text-align: center;
+    z-index: 9998; /* 確保不會擋到狗狗 */
+}
+
+.custom-loader .transition-progress-wrapper {
+    width: 100%;
+    height: 12px;
+    background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #ffb7c5; /* 櫻花粉邊框 */
+    box-shadow: 0 0 10px rgba(255, 183, 197, 0.5);
+}
+
+.custom-loader .transition-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
+    width: 0%;
+    border-radius: 10px;
+}
+
+.custom-loader .loading-text {
+    margin-top: 10px;
+    color: #d81b60; /* 深櫻花粉字體 */
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 14px;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; /* 白邊效果確保文字清晰 */
+}
+
+/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合狗狗跑動時間) */
+.transition-active .transition-progress-fill {
+    animation: fillProgress 1.5s linear forwards;
+}
+
+@keyframes fillProgress {
+    0% { width: 0%; }
+    100% { width: 100%; }
 }
