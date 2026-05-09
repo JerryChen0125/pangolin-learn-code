@@ -6,7 +6,7 @@ WORKDIR /app
 
 # 先複製 requirements.txt 以利用 Docker 快取機制
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
 
 # 複製後端所有程式碼
 COPY . .
