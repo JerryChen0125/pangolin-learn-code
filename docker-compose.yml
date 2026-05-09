@@ -7,9 +7,10 @@ services:
     container_name: pangolin_db
     restart: always
     environment:
-      POSTGRES_USER: root
-      POSTGRES_PASSWORD: 123321
-      POSTGRES_DB: db
+      - POSTGRES_USER=root
+      - POSTGRES_PASSWORD=123321
+      - POSTGRES_DB=db
+      - TZ=Asia/Taipei  #  強制使用台北時區
     ports:
       - "5432:5432"
     volumes:
@@ -18,15 +19,16 @@ services:
     networks:
       - public_net
 
-  # 🌟 2. 資料庫管理介面 (pgAdmin) - 新增
+  # 2. 資料庫管理介面 (pgAdmin)
   pgadmin:
     image: dpage/pgadmin4
     container_name: pgadmin_container
     restart: always
     environment:
       # 這是進入 pgAdmin 網頁介面的登入帳密
-      PGADMIN_DEFAULT_EMAIL: admin@pangolin.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      - PGADMIN_DEFAULT_EMAIL=admin@pangolin.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+      - TZ=Asia/Taipei  # 強制使用台北時區
     ports:
       - "5050:80"
     depends_on:
@@ -34,7 +36,7 @@ services:
     networks:
       - public_net
 
-  # 3. Python 後端服務(AI叫他主堡==)
+  # 3. Python 後端服務
   backend:
     build:
       context: ./backend
@@ -46,31 +48,35 @@ services:
       # 🌟 這裡根據你的 db 服務設定進行了對齊
       - DATABASE_URL=postgresql://root:123321@db:5432/db
       - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - JUDGE_URL=http://judge_worker:5001  # 🌟 新增：告訴主堡判題機在哪裡
+      - JUDGE_URL=http://judge_worker:5001  # 告訴後端判題機在哪裡
+      - TZ=Asia/Taipei  # 強制使用台北時區
     depends_on:
       - db
-      - judge_worker # 🌟 新增：確保判題機先啟動
+      - judge_worker # 確保判題機先啟動
     volumes:
       - ./backend:/app
       - ./knowledge:/knowledge
       - ./pangolin_vdb:/app/pangolin_vdb
     networks:
-      - public_net    # 主堡需要連接外部與前端
-      - judge_net     # 主堡也需要連接判題內網來下指令
-  # 🌟 4. 新增：判題機 (前線坦克)
+      - public_net    # 需要連接外部與前端
+      - judge_net     # 也需要連接判題內網來下指令
+
+  # 4. 判題機
   judge_worker:
     build:
       context: ./judge_worker
     container_name: pangolin_judge_worker
     restart: always
     # 注意：不開放 ports 對外，只在內部網路溝通
+    environment:
+      - TZ=Asia/Taipei  # 強制使用台北時區
     deploy:
       resources:
         limits:
           cpus: '0.50'     # 限制最多使用半顆 CPU，防止無盡迴圈耗盡資源
           memory: 512M     # 限制記憶體，防止被惡意塞爆
     networks:
-      - judge_net     # 🌟 判題機「只」連接這個斷網的內網
+      - judge_net     # 判題機「只」連接這個斷網的內網
 
   # 5. 前端網頁服務 (Nginx)
   frontend:
@@ -78,6 +84,8 @@ services:
       context: ./frontend
     container_name: pangolin_frontend
     restart: always
+    environment:
+      - TZ=Asia/Taipei  # 強制使用台北時區
     ports:
       - "9000:80"
     depends_on:
@@ -90,7 +98,6 @@ services:
 # 宣告資料庫的持久化儲存空間
 volumes:
   pgdata:
-
 
 # 網路的定義
 networks:

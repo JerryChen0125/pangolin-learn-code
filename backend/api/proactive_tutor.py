@@ -1,6 +1,7 @@
 import os
 import asyncio
 import json
+import asyncpg
 from openai import AsyncOpenAI
 from core.database import get_async_db_connection 
 from utils.ast_analyzer import analyze_c_code
@@ -15,7 +16,7 @@ async def get_error_history_from_db(user_id: str, level_id: int):
     try:
         conn = await asyncpg.connect(db_url)
         query = """
-            SELECT raw_error
+            SELECT error_message
             FROM submission_logs
             WHERE user_id = $1 AND level_id = $2 AND status = 'error'
             ORDER BY created_at DESC
@@ -23,7 +24,7 @@ async def get_error_history_from_db(user_id: str, level_id: int):
         """
         rows = await conn.fetch(query, int(user_id), level_id)
         await conn.close()
-        return [row["raw_error"] for row in rows]
+        return [row["error_message"] for row in rows]
     except Exception as e:
         print(f"[查詢錯誤紀錄失敗]: {e}")
         return []
@@ -87,7 +88,7 @@ async def check_and_intervene(user_id: str, level_id: int):
             
             # 1. 抓取最近 5 次的錯誤紀錄與程式碼
             query_logs = """
-                SELECT raw_error, code 
+                SELECT error_message, code 
                 FROM submission_logs 
                 WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
                 ORDER BY created_at DESC 
@@ -95,7 +96,7 @@ async def check_and_intervene(user_id: str, level_id: int):
             """
             logs = await conn.fetch(query_logs, int(user_id), level_id)
             
-            error_summaries = [record['raw_error'] for record in logs if record['raw_error']]
+            error_summaries = [record['error_message'] for record in logs if record['error_message']]
             combined_errors = "\n".join(error_summaries)
 
             # 2. 抓取最新一次的程式碼交給 AST (直接呼叫，不用 import)

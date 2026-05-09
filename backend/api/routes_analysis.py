@@ -115,7 +115,7 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
     try:
         # 查詢 submission_logs 
         query = """
-            SELECT submission_id, status, created_at as time, code, error_message 
+            SELECT submission_id, status, created_at AT TIME ZONE 'Asia/Taipei' as time, code, error_message 
             FROM submission_logs 
             WHERE user_id = $1 AND level_id = $2
             ORDER BY created_at DESC LIMIT 10;
