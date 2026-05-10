@@ -152,10 +152,9 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                         "time": f"{total_time:.3f}s"
                     }
 
-                # 🌟 最關鍵的步驟：比對答案 (AC / WA)
-                # 使用 strip() 忽略字串前後多餘的空白和換行，避免學生因為多印一個空格就失敗
-                actual_output = run_process.stdout.strip()
-                expected_clean = expected_output.strip()
+                # 🌟 最關鍵的步驟：比對答案 (AC / WA)。  修正：改為逐行使用 rstrip() 清除「右側」多餘空白，完美保留左側的排版空白！
+                actual_output = "\n".join(line.rstrip() for line in run_process.stdout.splitlines()).rstrip()
+                expected_clean = "\n".join(line.rstrip() for line in expected_output.splitlines()).rstrip()
 
                 if actual_output != expected_clean:
                     return {

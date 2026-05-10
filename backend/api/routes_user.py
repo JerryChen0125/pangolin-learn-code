@@ -190,6 +190,7 @@ async def logout_user():
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: int = Depends(get_current_user)):
     db_url = os.getenv("DATABASE_URL")
+    conn = None # 🌟 養成好習慣，先宣告為 None，避免 finally 找不到變數
     # 🌟 建議統一使用 asyncpg 以避免同步/非同步混用造成連線卡住
     try:
         conn = await asyncpg.connect(db_url)
@@ -201,7 +202,6 @@ async def get_user_profile(user_id: int = Depends(get_current_user)):
             WHERE user_id = $1
         """
         user_data = await conn.fetchrow(query, user_id)
-        await conn.close()
         
         if not user_data:
             raise HTTPException(status_code=404, detail="找不到使用者")
@@ -213,7 +213,9 @@ async def get_user_profile(user_id: int = Depends(get_current_user)):
         print(f"取得個人資料錯誤: {e}")
         raise HTTPException(status_code=500, detail="伺服器連線失敗")
     finally:
-        conn.close()
+        # 🌟 確保 conn 有成功建立才關閉，並加上關鍵的 await！
+        if conn:
+            await conn.close()
 
 @router.post("/api/user/fertilize")
 async def use_fertilizer(user_id: int = Depends(get_current_user)):
