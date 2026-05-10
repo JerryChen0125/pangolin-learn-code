@@ -7,8 +7,44 @@ import re
 import json
 import resource  # 🌟 引入 Linux 系統資源限制套件
 
+# ==========================================
+# 🛡️ 靜態程式碼安全安檢 (防禦 root 越權)
+# ==========================================
+def check_code_security(code: str) -> dict:
+    """在編譯前掃描程式碼，攔截危險的標頭檔與系統操作"""
+    
+    # 1. 擋下危險的標頭檔 (作業系統層級、網路、多執行緒)
+    forbidden_headers = [
+        r"windows\.h", r"unistd\.h", r"sys/.*", r"pthread\.h", 
+        r"arpa/.*", r"netdb\.h", r"conio\.h", r"dirent\.h"
+    ]
+    for header in forbidden_headers:
+        if re.search(fr'#include\s*[<"]{header}[>"]', code):
+            # 先在外面把字串處理乾淨，避開 f-string 不能用反斜線的語法限制
+            clean_header = header.replace('\\.', '.').replace('.*', '*')
+            msg = f"⚠️ 安全攔截：禁止引入與解題無關的標頭檔 ({clean_header})"
+            # 回傳多種 key 以相容不同的函式出口
+            return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
+
+    # 2. 擋下危險的系統函數 (開程序、刪除檔案、網路連線、開檔案)
+    forbidden_funcs = [
+        "system", "popen", "fork", "clone", "exec", "execvp", 
+        "remove", "rename", "socket",
+        "fopen", "freopen", "open"  
+    ]
+    for func in forbidden_funcs:
+        # \b 確保是完整單字匹配，\s*\( 確保後面有括號 (代表函數呼叫)
+        if re.search(fr'\b{func}\s*\(', code):
+            msg = f"⚠️ 安全攔截：禁止使用系統層級或危險的函數 -> {func}()"
+            return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
+
+    return {"status": "safe"}
+
 def run_custom_code(code: str, custom_input: str = ""):
     """單純編譯並執行程式碼，給 Terminal 測試用"""
+    sec_check = check_code_security(code)
+    if sec_check["status"] != "safe": return sec_check
+    
     with tempfile.TemporaryDirectory() as temp_dir:
         source_path = os.path.join(temp_dir, "main.c")
         exec_path = os.path.join(temp_dir, "main")
@@ -16,12 +52,27 @@ def run_custom_code(code: str, custom_input: str = ""):
         with open(source_path, "w", encoding="utf-8") as f:
             f.write(code)
 
-        # 1. 編譯程式碼
-        compile_process = subprocess.run(["gcc", source_path, "-o", exec_path], capture_output=True, text=True)
+        # 🌟 1. 編譯程式碼：加上 timeout 與 preexec_fn 防禦編譯炸彈
+        try:
+            compile_process = subprocess.run(
+                ["gcc", source_path, "-o", exec_path], 
+                capture_output=True, 
+                text=True, 
+                timeout=10, 
+                preexec_fn=set_compile_limits
+            )
+        except subprocess.TimeoutExpired:
+            return {"status": "error", "output": "編譯超時：系統判定為惡意編譯攻擊"}
+
         if compile_process.returncode != 0:
             return {"status": "error", "output": f"編譯錯誤:\n{compile_process.stderr}"}
 
-        # 2. 執行並塞入使用者的自訂輸入
+        # 🌟 2. 關鍵解鎖：因為等一下要用 nobody 路人身分執行，
+        # 必須開放這個暫存資料夾的權限，否則 nobody 會進不來！
+        os.chmod(temp_dir, 0o755)
+        os.chmod(exec_path, 0o755)
+
+        # 3. 執行並塞入使用者的自訂輸入
         try:
             run_process = subprocess.run([exec_path], input=custom_input, capture_output=True, text=True, timeout=3, preexec_fn=set_process_limits)
             if run_process.returncode != 0:
@@ -30,41 +81,12 @@ def run_custom_code(code: str, custom_input: str = ""):
         except subprocess.TimeoutExpired:
             return {"status": "error", "output": "Time Limit Exceeded (執行超時超過 3 秒)"}
 
-def run_c_code_with_testcases(code: str, testcases: list):
-    """跟資料庫的測資對答案，給 Judge 用"""
-    with tempfile.TemporaryDirectory() as temp_dir:
-        source_path = os.path.join(temp_dir, "main.c")
-        exec_path = os.path.join(temp_dir, "main")
-
-        with open(source_path, "w", encoding="utf-8") as f:
-            f.write(code)
-
-        compile_process = subprocess.run(["gcc", source_path, "-o", exec_path], capture_output=True, text=True)
-        if compile_process.returncode != 0:
-            return {"status": "error", "user_output": "⚠️ 編譯失敗，請檢查一下語法喔！", "raw_error": compile_process.stderr, "time": "0s"}
-
-        # 跑所有隱藏測資
-        for idx, tc in enumerate(testcases):
-            inp = tc['input_data']
-            exp_out = tc['output_data'].strip()
-            try:
-                run_process = subprocess.run([exec_path], input=inp, capture_output=True, text=True, timeout=3, preexec_fn=set_process_limits)
-                actual_out = run_process.stdout.strip()
-                if actual_out != exp_out:
-                    return {
-                        "status": "error", 
-                        "user_output": f"❌ 答案錯誤 (在第 {idx+1} 筆測資失敗)", 
-                        "raw_error": f"輸入: {inp}\n預期輸出: {exp_out}\n實際輸出: {actual_out}", 
-                        "time": "0.1s"
-                    }
-            except subprocess.TimeoutExpired:
-                return {"status": "error", "user_output": "❌ 執行超時", "raw_error": "Time Limit Exceeded", "time": ">3s"}
-
-        return {"status": "success", "user_output": "✅ 恭喜通關！所有測資皆比對正確！", "raw_error": "", "time": "0.1s"}
-
 
 def run_c_code(code, timeout_seconds=2):
     """接收 C 語言程式碼，編譯並執行，不檢查測資。"""
+    sec_check = check_code_security(code)
+    if sec_check["status"] != "safe": return sec_check
+
     with tempfile.TemporaryDirectory() as temp_dir:
         source_file = os.path.join(temp_dir, 'main.c')
         exec_file = os.path.join(temp_dir, 'main.out')
@@ -72,13 +94,23 @@ def run_c_code(code, timeout_seconds=2):
         with open(source_file, 'w', encoding='utf-8') as f:
             f.write(code)
 
-        compile_process = subprocess.run(
-            ['gcc', source_file, '-o', exec_file],
-            capture_output=True, text=True
-        )
+        # 加入編譯超時與記憶體防禦
+        try:
+            compile_process = subprocess.run(
+                ['gcc', source_file, '-o', exec_file],
+                capture_output=True, text=True,
+                timeout=10, 
+                preexec_fn=set_compile_limits
+            )
+        except subprocess.TimeoutExpired:
+            return {"status": "error", "output": "編譯超時：系統判定為惡意編譯攻擊", "time": "0.00s"}
 
         if compile_process.returncode != 0:
             return {"status": "error", "output": f"【編譯錯誤】\n{compile_process.stderr}", "time": "0.00s"}
+
+        # 幫 nobody 開門
+        os.chmod(temp_dir, 0o755)
+        os.chmod(exec_file, 0o755)
 
         start_time = time.time()
         try:
@@ -101,6 +133,9 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
     編譯一次後，迴圈跑完所有資料庫測資。
     會將 input_data 餵給 stdin，並將 stdout 與 output_data 進行比對。
     """
+    sec_check = check_code_security(code)
+    if sec_check["status"] != "safe": return sec_check
+
     with tempfile.TemporaryDirectory() as temp_dir:
         source_file = os.path.join(temp_dir, 'main.c')
         exec_file = os.path.join(temp_dir, 'main.out')
@@ -109,10 +144,16 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
         with open(source_file, 'w', encoding='utf-8') as f:
             f.write(code)
 
-        compile_process = subprocess.run(
-            ['gcc', source_file, '-o', exec_file],
-            capture_output=True, text=True
-        )
+        # 🌟 補上 1：加入編譯超時與記憶體防禦
+        try:
+            compile_process = subprocess.run(
+                ['gcc', source_file, '-o', exec_file],
+                capture_output=True, text=True,
+                timeout=10, 
+                preexec_fn=set_compile_limits
+            )
+        except subprocess.TimeoutExpired:
+            return {"status": "error", "output": "編譯超時：系統判定為惡意編譯攻擊", "time": "0.00s"}
 
         if compile_process.returncode != 0:
             return {
@@ -121,7 +162,10 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 "time": "0.00s"
             }
 
-        # 2. 逐一執行測試資料
+        # 幫 nobody 開門！
+        os.chmod(temp_dir, 0o755)
+        os.chmod(exec_file, 0o755)
+        #  逐一執行測試資料
         total_time = 0.0
         total_cases = len(testcases)
 
@@ -216,7 +260,9 @@ def lint_c_code(code: str):
 
 def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
     """編譯並利用 GDB 產生程式碼的執行追蹤數據"""
-
+    sec_check = check_code_security(code)
+    if sec_check["status"] != "safe": 
+        return {"status": "error", "message": sec_check["output"]}
     # 🌟 終端機魔法：強制關閉 C 語言的 stdout 緩衝區
     # 這樣就算只印出一個 '*' (沒有換行)，也會立刻寫入 stdout.txt 給 GDB 抓取！
     # 修正：移除多餘的 \n，將 setvbuf 直接接在 { 後面同行，確保行號絕對不偏移！
@@ -270,6 +316,14 @@ def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
         except Exception as e:
             return {"status": "error", "message": str(e)}
         
+def set_compile_limits():
+    """
+    限制 GCC 編譯器本身的資源 (防範編譯器炸彈)
+    """
+    MAX_MEM = 256 * 1024 * 1024  # 給 GCC 256MB 的記憶體，太多會被砍
+    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
+    resource.setrlimit(resource.RLIMIT_CPU, (10, 10)) # 限制編譯最多 10 秒
+
 def set_process_limits():
     """
     這是在 C 語言程式 (a.out) 執行前的最後一毫秒，
@@ -280,14 +334,16 @@ def set_process_limits():
     resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
     
     # 2. 檔案寫入限制 (例如 1MB) - 防 while(1) fprintf
-    MAX_FILE = 1 * 1024 * 1024 
+    MAX_FILE = 1 * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_FSIZE, (MAX_FILE, MAX_FILE))
     
-    # 3. CPU 時間限制 (例如 3 秒) - 防死迴圈吃光 CPU 運算力
-    # 這比 Python 的 timeout 更底層，時間到系統直接發送 SIGKILL
-    MAX_CPU = 3 
+    # 3. CPU 運算時間限制 (例如 3秒) - 底層防無窮迴圈
+    MAX_CPU = 3
     resource.setrlimit(resource.RLIMIT_CPU, (MAX_CPU, MAX_CPU))
     
-    # 4. 程序數量限制 (例如 0) - 防禦最可怕的 Fork Bomb 攻擊
-    # 禁止 C 語言程式呼叫 fork() 或 system() 產生新程序或執行系統指令
+    # 4. 產生新程序數量限制 (0) - 防 Fork Bomb
     resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))
+
+    # 5. 降級為 nobody 用戶 (UID 65534)
+    # 徹底剝奪讀取伺服器機密檔案的權限！
+    os.setuid(65534)
