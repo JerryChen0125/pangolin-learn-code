@@ -287,4 +287,37 @@ document.addEventListener("DOMContentLoaded", () => {
             path: 'assets/character/Happy_Dog.json' // 🌟 確認路徑正確
         });
     }
+
+    // =========================================
+    // 🌟 載入小樹苗 Lottie JSON 動畫 (依據點數變化)
+    // =========================================
+    const saplingLottieContainer = document.getElementById('sapling-lottie-container');
+    
+    if (saplingLottieContainer) {
+        // 從資料庫或 Session 取出真實的樹苗點數 (對應 users 表格的 tree_growing)
+        // 例如：
+        // const userData = JSON.parse(sessionStorage.getItem('userData'));
+        // let treePoints = userData ? userData.tree_growing : 0;
+        
+        let treePoints = 0; // 測試用變數，確認沒問題後請換成實際資料
+        
+        // 設定預設的動畫路徑 (0點)，移除開頭斜線避免 404 錯誤
+        let treeAnimationPath = 'assets/character/tree0.json'; 
+
+        // 依據規則切換路徑：1點變 tree1.json，3點變 tree2.json
+        if (treePoints >= 3) {
+            treeAnimationPath = 'assets/character/tree2.json';
+        } else if (treePoints >= 1) {
+            treeAnimationPath = 'assets/character/tree1.json';
+        }
+
+        // 執行 Lottie 動畫渲染
+        lottie.loadAnimation({
+            container: saplingLottieContainer, 
+            renderer: 'svg',           
+            loop: true,                
+            autoplay: true,            
+            path: treeAnimationPath            
+        });
+    }
 });
