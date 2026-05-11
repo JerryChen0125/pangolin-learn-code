@@ -256,14 +256,16 @@ async def get_user_petals(user_id: int = Depends(get_current_user)):
     try:
         uid = user_id
         conn = await asyncpg.connect(db_url)
-        query = "SELECT total_petals, own_crystal FROM users WHERE user_id = $1;"
+        query = "SELECT total_petals, own_crystal, fertilizer, tree_growing FROM users WHERE user_id = $1;"
         row = await conn.fetchrow(query, uid)
         await conn.close()
 
         if row:
             return {
                 "total_petals": row["total_petals"] if row["total_petals"] is not None else 0,
-                "own_crystal": row["own_crystal"] if row["own_crystal"] is not None else 0
+                "own_crystal": row["own_crystal"] if row["own_crystal"] is not None else 0,
+                "fertilizer": row["fertilizer"] if row["fertilizer"] else 0,
+                "tree_growing": row["tree_growing"] if row["tree_growing"] else 0,
             }
         else:
             return {"total_petals": 0, "own_crystal": 0}

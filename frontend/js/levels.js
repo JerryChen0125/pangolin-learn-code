@@ -289,35 +289,55 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 🌟 載入小樹苗 Lottie JSON 動畫 (依據點數變化)
+    // 🌟 載入小樹苗 Lottie JSON 動畫 (連接資料庫)
     // =========================================
-    const saplingLottieContainer = document.getElementById('sapling-lottie-container');
-    
-    if (saplingLottieContainer) {
-        // 從資料庫或 Session 取出真實的樹苗點數 (對應 users 表格的 tree_growing)
-        // 例如：
-        // const userData = JSON.parse(sessionStorage.getItem('userData'));
-        // let treePoints = userData ? userData.tree_growing : 0;
-        
-        let treePoints = 0; // 測試用變數，確認沒問題後請換成實際資料
-        
-        // 設定預設的動畫路徑 (0點)，移除開頭斜線避免 404 錯誤
-        let treeAnimationPath = 'assets/character/tree0.json'; 
+    async function loadSaplingAnimation() {
+        const saplingLottieContainer = document.getElementById('sapling-lottie-container');
+        if (!saplingLottieContainer) return;
 
-        // 依據規則切換路徑：1點變 tree1.json，3點變 tree2.json
-        if (treePoints >= 3) {
-            treeAnimationPath = 'assets/character/tree2.json';
-        } else if (treePoints >= 1) {
-            treeAnimationPath = 'assets/character/tree1.json';
+        try {
+            // 1. 向後端請求使用者的資源狀態 (記得帶上 credentials 以通過 user_id 驗證)
+            const response = await fetch('http://localhost:5000/api/user/petals', {
+                method: 'GET',
+                credentials: 'include' 
+            });
+
+            let treePoints = 0;
+            if (response.ok) {
+                const userData = await response.json();
+                // 🌟 從資料庫取得真實的樹苗成長階段
+                treePoints = userData.tree_growing; 
+                
+                // 如果你的 UI 上有顯示肥料數量的地方，也可以在這裡順便更新
+                // document.getElementById('你的肥料數量ID').textContent = userData.fertilizer;
+            }
+
+            // 2. 依據真實點數切換路徑：1點變 tree1.json，3點變 tree2.json
+            // ⚠️ 記得確保這裡的路徑與你專案中真實的資料夾結構一致
+            let treeAnimationPath = 'assets/character/tree0.json'; 
+
+            if (treePoints >= 3) {
+                treeAnimationPath = 'assets/character/tree2.json';
+            } else if (treePoints >= 1) {
+                treeAnimationPath = 'assets/character/tree1.json';
+            }
+
+            console.log(`目前樹苗成長值為: ${treePoints}，準備載入動畫: ${treeAnimationPath}`);
+
+            // 3. 執行 Lottie 動畫渲染
+            lottie.loadAnimation({
+                container: saplingLottieContainer, 
+                renderer: 'svg',           
+                loop: true,                
+                autoplay: true,            
+                path: treeAnimationPath            
+            });
+
+        } catch (error) {
+            console.error('獲取樹苗狀態失敗:', error);
         }
-
-        // 執行 Lottie 動畫渲染
-        lottie.loadAnimation({
-            container: saplingLottieContainer, 
-            renderer: 'svg',           
-            loop: true,                
-            autoplay: true,            
-            path: treeAnimationPath            
-        });
     }
+
+    // 執行載入動畫的函數
+    loadSaplingAnimation();
 });
