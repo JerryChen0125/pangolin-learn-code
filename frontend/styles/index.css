@@ -277,9 +277,8 @@ h1 {
 .custom-loader {
     position: absolute;
     top: 65%; /* 放在狗狗的下方 */
-    left: 50%;
-    transform: translateX(-50%);
-    width: 250px; /* 進度條寬度，跟狗狗差不多寬 */
+    left: 0; /* 🌟 改為從畫面最左側開始 */
+    width: 100%; /* 🌟 寬度改為 100%，貫穿整個螢幕 */
     text-align: center;
     z-index: 9998; /* 確保不會擋到狗狗 */
 }
@@ -288,9 +287,13 @@ h1 {
     width: 100%;
     height: 12px;
     background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
-    border-radius: 10px;
+    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
     overflow: hidden;
-    border: 2px solid #ffb7c5; /* 櫻花粉邊框 */
+    /* 🌟 改成只有上下邊框，避免左右邊緣產生奇怪的縫隙 */
+    border-top: 2px solid #ffb7c5; 
+    border-bottom: 2px solid #ffb7c5;
+    border-left: none;
+    border-right: none;
     box-shadow: 0 0 10px rgba(255, 183, 197, 0.5);
 }
 
@@ -298,7 +301,7 @@ h1 {
     height: 100%;
     background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
     width: 0%;
-    border-radius: 10px;
+    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
 }
 
 .custom-loader .loading-text {

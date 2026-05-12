@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="./js/guard.js"></script>
     
-    <!-- 🌟 確保有這行 Lottie 播放器腳本 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
     
     <title>選擇關卡 - 櫻花養成計畫</title>
@@ -13,16 +12,14 @@
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
-    <!-- 🌟 轉場遮罩：包含狗狗與進度條 -->
-  <div id="page-transition">
+    <div id="page-transition">
       <div id="dog-container"></div>
       
-      <!-- 🌟 新增：進度條與載入文字區塊 -->
       <div class="custom-loader">
           <div class="transition-progress-wrapper">
               <div class="transition-progress-fill"></div>
           </div>
-          <p class="loading-text">載入中...</p>
+          <p class="loading-text">穿山甲運動中...</p>
       </div>
   </div>
     
@@ -92,9 +89,14 @@
 
             <div class="sapling-container" id="sapling-trigger" title="點擊照顧樹苗">
                 <div class="sapling-glow"></div>
-                    <div class="sapling" id="sapling-lottie-container">
-            </div>
-
+                <div class="sapling" id="sapling-lottie-container"></div> 
+                
+                <div class="pangolin-guide">
+                    <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
+                    <div id="pangolin-lottie" class="pangolin-img"></div>
+                </div>
+            </div> 
+            
             <div class="center-level-zone">
                 <div class="signpost" id="level-signpost" title="準備進入！">
                     <div class="board">🌸 關卡</div>
@@ -103,14 +105,8 @@
 
                 <div class="hole" id="hole-1" title="準備進入！"></div>
             </div>
-
-            <div class="level-zone">
-                <div class="pangolin-guide">
-                    <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
-                    <div id="pangolin-lottie" class="pangolin-img"></div>
-                </div>
+            
             </div>
-        </div>
     </div>
 
     <script src="./js/levels.js"></script>
