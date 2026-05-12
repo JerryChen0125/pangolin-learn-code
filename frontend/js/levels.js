@@ -115,8 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const saplingSvg = document.querySelector('.sapling svg'); 
 
     let currentExp = 0; 
-    const maxExp = 60; 
-    let fertilizerCount = 0; 
+    
     
     if (saplingSvg) {
         saplingSvg.style.transition = 'transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
@@ -284,7 +283,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            path: 'assets/character/Happy_Dog.json' // 🌟 確認路徑正確
+            path: 'assets/character/wmg_water.json' // 🌟 確認路徑正確
         });
     }
 
@@ -340,4 +339,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 執行載入動畫的函數
     loadSaplingAnimation();
-});
+
+    // =========================================
+    // 🌟 載入澆水壺 Lottie JSON 動畫 (wmg_water.json)
+    // =========================================
+    const waterContainer = document.getElementById('watering-can-container');
+    let waterAnimation;
+
+    if (waterContainer) {
+        waterAnimation = lottie.loadAnimation({
+            container: waterContainer,
+            renderer: 'svg',
+            loop: false,       // 澆完一次就停止
+            autoplay: false,   // 預設不播放
+            path: 'assets/character/wmg_water.json' // 🌟 請確認你的 JSON 存放路徑
+        });
+    }
+
+    // =========================================
+    // 🌟 觸發澆水動作的函式
+    // =========================================
+    async function playWateringAction() {
+        if (!waterAnimation || !waterContainer) return;
+
+        // 1. 顯示容器
+        waterContainer.style.display = 'block';
+        
+        // 2. 回到動畫第一幀並播放
+        waterAnimation.goToAndPlay(0, true);
+
+        // 3. 監聽動畫結束事件
+        waterAnimation.onComplete = () => {
+            // 動畫播完後隱藏
+            waterContainer.style.display = 'none';
+            console.log("澆水完成！");
+            
+            // 這裡可以觸發原本長大或彈出視窗的邏輯
+            // openSaplingModal(); 
+        };
+    }
+
+    // === 綁定點擊事件 ===
+    // ⚠️ 這裡的 const saplingTrigger... 整行刪除，因為上面第 125 行已經宣告過了！
+    if (saplingTrigger) {
+        saplingTrigger.addEventListener('click', () => {
+            // 點擊樹苗時先播放澆水動畫
+            playWateringAction();
+        });
+    }
+}); 

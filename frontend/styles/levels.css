@@ -227,7 +227,7 @@ body {
 .center-level-zone {
     position: absolute;
     left: 50%; 
-    top: 80%;  /* 🔧 放置在小樹苗正前方 (紅色框框位置) */
+    top: 140%;  /* 🔧 放置在小樹苗正前方 (紅色框框位置) */
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
@@ -649,3 +649,11 @@ body {
     0% { width: 0%; }
     100% { width: 100%; }
 }
+
+/* levels.css */
+#watering-can-container {
+    /* 確保澆水壺在樹苗上方稍微偏移，看起來像在澆水 */
+    margin-left: 20px; 
+    filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
+}
+
