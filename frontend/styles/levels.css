@@ -504,12 +504,16 @@ body {
 }
 
 /* =========================================
-   🌟 穿山甲引導員與對話框
+   🌟 穿山甲引導員與對話框 (已移動到樹苗旁邊並修正結構)
 ========================================= */
 .pangolin-guide {
     position: absolute;
-    left: 65px; 
-    bottom: -15px; 
+    /* 🌟 修改：將穿山甲移到場景的 60% 處 (小樹苗是 50%)，並對齊底部 */
+    left: 60%; 
+    top: 66%;
+    /* 使用 transform 來讓穿山甲的底邊中心點對齊 (left, top) 所定義的點 */
+    transform: translate(-50%, -100%); 
+    
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -517,6 +521,7 @@ body {
     pointer-events: none; 
 }
 
+/* 以下的 CSS 可以保持不變，因為它們是相對於 .pangolin-guide 定位的 */
 .pangolin-img {
     width: 180px;
     height: 180px; 
@@ -524,6 +529,7 @@ body {
     animation: breathe 3s ease-in-out infinite; 
 }
 
+/* 對話框仍然維持在穿山甲的左上方 */
 .speech-bubble {
     background: #fff;
     border: 3px solid #ffb7c5;
@@ -537,21 +543,22 @@ body {
     line-height: 1.5; 
     text-align: center;
     
-    position: relative;
-    margin-bottom: 5px; 
+    position: absolute; 
+    right: 50%;
+    bottom: 170px; 
+    
     box-shadow: 0 4px 8px rgba(0,0,0,0.2);
     animation: floatUpDn 2s ease-in-out infinite alternate;
-    
-    left: 0; 
-    bottom: -5px; 
 }
 
+/* 對話框底部的三角箭頭 */
 .speech-bubble::after {
     content: '';
     position: absolute;
     bottom: -10px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 15%; 
+    left: auto;
+    transform: translateX(0);
     border-width: 10px 10px 0;
     border-style: solid;
     border-color: #ffb7c5 transparent transparent transparent;
@@ -561,8 +568,9 @@ body {
     content: '';
     position: absolute;
     bottom: -6px;
-    left: 50%;
-    transform: translateX(-50%);
+    right: 15%;
+    left: auto;
+    transform: translateX(0);
     border-width: 8px 8px 0;
     border-style: solid;
     border-color: #fff transparent transparent transparent;
