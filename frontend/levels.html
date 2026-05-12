@@ -4,20 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="./js/guard.js"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+    
     <title>選擇關卡 - 櫻花養成計畫</title>
     <link rel="stylesheet" href="./styles/levels.css">
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 <body>
-    <div id="page-transition" class="transition-active fade-out-only">
-        <div class="loader-container">
-            <div class="pangolin-runner">🫔</div>
-            <div class="transition-progress-wrapper">
-                <div class="transition-progress-fill"></div>
-            </div>
-            <p class="loading-text">穿山甲運動中...</p>
-        </div>
-    </div>
+    <div id="page-transition">
+      <div id="dog-container"></div>
+      
+      <div class="custom-loader">
+          <div class="transition-progress-wrapper">
+              <div class="transition-progress-fill"></div>
+          </div>
+          <p class="loading-text">穿山甲運動中...</p>
+      </div>
+  </div>
     
     <div class="modal-overlay" id="sapling-modal">
         <div class="modal-box">
@@ -42,36 +46,37 @@
     </div>
 
     <div class="scene">
-        
-        <div class="stone-nav-container">
-            <div class="stone-text-btn" style="left: 25.5%; top: 84.7%; --tilt: -6deg;" onclick="window.location.href='index.html'">
-                <div class="btn-icon">🏠</div>
-                <div class="btn-text">首頁</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 35%; top: 77%; --tilt: -2deg;" onclick="window.location.href='shop.html'">
-                <div class="btn-icon">🌸</div>
-                <div class="btn-text">櫻花商店</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 47%; top: 77%; --tilt: 3deg;" onclick="window.location.href='leaderboard.html'">
-                <div class="btn-icon">🏆</div>
-                <div class="btn-text">排行榜</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 57.2%; top: 78%; --tilt: 6deg;" onclick="window.location.href='intro.html'">
-                <div class="btn-icon">📖</div>
-                <div class="btn-text">功能介紹</div>
-            </div>
-            
-            <div class="stone-text-btn" style="left: 68%; top: 78.2%; --tilt: 4deg;" onclick="window.location.href='profile.html'">
-                <div class="btn-icon">👤</div>
-                <div class="btn-text">個人資料</div>
+        <div class="quest-panel">
+            <div class="panel-header">
+                <span class="header-icon">🌸</span>
+                <span class="header-title">櫻花養成計畫</span>
             </div>
 
-            <div class="stone-text-btn" id="logout-stone" style="left: 76%; top: 76.5%; --tilt: -3deg;">
-                <div class="btn-icon">🚪</div>
-                <div class="btn-text">登出</div>
+            <div class="panel-quests">
+                <div class="quest-title">
+                    <span class="quest-icon">◈</span> [系統選單]
+                </div>
+                
+                <ul class="quest-list">
+                    <li onclick="window.location.href='index.html'">
+                        <span class="icon">🏠</span> 首頁
+                    </li>
+                    <li onclick="window.location.href='shop.html'">
+                        <span class="icon">🌸</span> 櫻花商店
+                    </li>
+                    <li onclick="window.location.href='leaderboard.html'">
+                        <span class="icon">🏆</span> 排行榜
+                    </li>
+                    <li onclick="window.location.href='intro.html'">
+                        <span class="icon">📖</span> 功能介紹
+                    </li>
+                    <li onclick="window.location.href='profile.html'">
+                        <span class="icon">👤</span> 個人資料
+                    </li>
+                    <li id="logout-stone" class="logout-item">
+                        <span class="icon">🚪</span> 登出
+                    </li>
+                </ul>
             </div>
         </div>
 
@@ -84,31 +89,24 @@
 
             <div class="sapling-container" id="sapling-trigger" title="點擊照顧樹苗">
                 <div class="sapling-glow"></div>
-                <div class="sapling">
-                    <svg viewBox="0 0 100 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M50,115 Q45,70 50,30" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M49,75 C20,85 5,45 25,40 C40,35 50,60 49,75" fill="#81C784"/>
-                        <path d="M50,55 C80,50 90,15 65,15 C50,15 45,45 50,55" fill="#AED581"/>
-                        <path d="M49,35 C35,10 65,0 65,20 C65,35 55,40 49,35" fill="#66BB6A"/>
-                    </svg>
-                </div>
+                <div class="sapling" id="sapling-lottie-container"></div>
             </div>
 
-            <div class="level-zone">
+            <div class="pangolin-guide">
+                <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
+                <div id="pangolin-lottie" class="pangolin-img"></div>
+            </div> 
+            
+            <div class="center-level-zone">
                 <div class="signpost" id="level-signpost" title="準備進入！">
                     <div class="board">🌸 關卡</div>
                     <div class="pole"></div>
                 </div>
 
                 <div class="hole" id="hole-1" title="準備進入！"></div>
-
-                <div class="pangolin-guide">
-                    <div class="speech-bubble">歡迎回來！今天要挑戰 C 語言關卡嗎？</div>
-                    <img src="../assets/pangolin.png" alt="穿山甲" class="pangolin-img" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-                    <div class="pangolin-emoji" style="display: none; font-size: 60px; filter: drop-shadow(2px 4px 4px rgba(0,0,0,0.3));">🫔</div>
-                </div>
             </div>
-        </div>
+            
+            </div>
     </div>
 
     <script src="./js/levels.js"></script>

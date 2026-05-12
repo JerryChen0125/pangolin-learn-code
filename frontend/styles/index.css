@@ -1,30 +1,27 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
+/* =========================================
+1. 基礎設定
+========================================= */
 body {
   background: linear-gradient(135deg, #fff9fa 0%, #ffe4e8 100%);
-  height: 100vh; /* 將 min-height 改為 height，強制鎖定為當前視窗高度 */
+  height: 100vh;
   margin: 0;
   padding: 0;
-  overflow: hidden; /* 從 overflow-x 改為隱藏全部 (垂直與水平)，強制消除滾輪 */
+  overflow: hidden;
   font-family: "Microsoft JhengHei", sans-serif;
   background-image: url('../assets/04.png');
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  display: flex;          /* 新增：將 body 設為彈性容器 */
-  flex-direction: column; /* 新增：設定內容為由上而下排列 */
+  display: flex;
+  flex-direction: column;
 }
 
 .container {
   text-align: center;
-  padding: 2rem 3rem; /* 微調：縮小上下內距 (原 4rem) 節省空間 */
+  padding: 2rem 3rem;
   max-width: 960px;
   width: 90%;
-  margin: auto; /* 關鍵修改：從 5rem auto 改為 auto，讓 Flexbox 自動將此區塊完美垂直與水平置中 */
+  margin: auto;
   background: transparent; 
   backdrop-filter: none; 
   -webkit-backdrop-filter: none; 
@@ -35,25 +32,21 @@ body {
   z-index: 10;
   display: flex;
   flex-direction: column;
-  gap: 2.5rem; /* 微調：縮小內部元素間的距離 (原 4rem)，避免內容太長撐破畫面 */
+  gap: 2.5rem;
 }
 
-/* 恢復副標題的樣式 */
 .auth-subtitle {
     font-size: 1.25rem; 
-    color: #594a4e; /* 修改：改成巧克力深棕色，提高對比度 */
+    color: #594a4e;
     font-weight: 700; 
     letter-spacing: 2px; 
-    
-    /* 修改：利用多重白色陰影做出發光與描邊效果，這是防止被背景吃掉的關鍵 */
     text-shadow: 
       -1px -1px 0 #fff,  
        1px -1px 0 #fff,
       -1px  1px 0 #fff,
        1px  1px 0 #fff,
        0 0 8px rgba(255, 255, 255, 0.9); 
-       
-    margin: 0 auto; /* 確保置中 */
+    margin: 0 auto;
 }
 
 .header {
@@ -88,11 +81,9 @@ h1 {
   align-items: center;
   gap: 1.8rem;
   max-width: 800px;
-  /* 修改：讓按鈕群組往下移 (原本是 0 auto) */
   margin: 3.5rem auto 0;
 }
 
-/* 半透明膠囊按鈕設計 (加大版) - 同步自 levels.css */
 .menu-item {
   display: flex;
   align-items: center;
@@ -112,10 +103,9 @@ h1 {
   width: fit-content;
   white-space: nowrap;
   text-shadow: 1px 1px 0px rgba(255,255,255,0.8);
-  text-decoration: none; /* 移除超連結底線 */
+  text-decoration: none;
 }
 
-/* 櫻花花瓣圖示 (加大版) */
 .petal-icon {
   width: 18px;
   height: 18px;
@@ -126,7 +116,6 @@ h1 {
   transition: all 0.3s ease;
 }
 
-/* Hover 特效：按鈕變色、上浮、花瓣變白 */
 .menu-item:hover {
   background: linear-gradient(135deg, #ffb7c5, #ff69b4);
   color: white;
@@ -143,22 +132,19 @@ h1 {
 }
 
 .navbar {
-  /* 較為透明的毛玻璃，融入背景 */
-  background: rgba(255, 255, 255, 0.7); /* 稍微調高一點不透明度，讓字體更清楚 */
+  background: rgba(255, 255, 255, 0.7);
   backdrop-filter: blur(10px); 
   -webkit-backdrop-filter: blur(10px);
   padding: 0.6rem 2rem; 
-  
-  /* --- 以下是新增/修改的美編設定 --- */
   position: sticky;
-  top: 15px; /* 讓它距離頂部有一點空間 */
+  top: 15px;
   z-index: 1000;
-  width: 95%; /* 不要佔滿全寬 */
+  width: 95%;
   max-width: 1200px;
-  margin: 15px auto; /* 讓它置中並產生懸浮感 */
-  border-radius: 50px; /* 變成可愛的膠囊形狀 */
-  border: 2px solid rgba(255, 255, 255, 0.9); /* 加上白色邊框增加精緻感 */
-  box-shadow: 0 4px 15px rgba(224, 122, 154, 0.15); /* 柔和的粉色陰影 */
+  margin: 15px auto;
+  border-radius: 50px;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 15px rgba(224, 122, 154, 0.15);
 }
 
 .nav-container {
@@ -186,7 +172,6 @@ h1 {
   font-weight: 800;
   color: #ff8fa3; 
   text-decoration: none;
-  /* --- 修改陰影，增加白邊與立體感 --- */
   text-shadow: 
     -1px -1px 0 #fff,  
      1px -1px 0 #fff,
@@ -197,31 +182,29 @@ h1 {
 }
 
 .nav-links a {
-  /* --- 修改為按鈕外觀 --- */
   background: linear-gradient(180deg, #fff 0%, #fff5f7 100%);
-  color: #ff8fa3; /* 改成櫻花粉字體 */
+  color: #ff8fa3;
   text-decoration: none;
   font-weight: 800;
   font-size: 1.05rem;
-  padding: 8px 24px; /* 增加內距撐出按鈕形狀 */
-  border-radius: 30px; /* 圓角按鈕 */
+  padding: 8px 24px;
+  border-radius: 30px;
   border: 2px solid #ffe4e8;
-  box-shadow: 0 4px 0 #ffd1dc; /* 遊戲感的立體厚度 */
+  box-shadow: 0 4px 0 #ffd1dc;
   transition: all 0.2s ease;
 }
 
 .nav-links a:hover {
-  /* 滑鼠移過去時的按壓效果與發光 */
   color: #ff748c;
-  transform: translateY(2px); /* 往下壓的感覺 */
+  transform: translateY(2px);
   box-shadow: 0 2px 0 #ffd1dc, 0 4px 10px rgba(255, 143, 163, 0.3);
-  text-shadow: none; /* 移除原本純文字狀態的發光 */
+  text-shadow: none;
 }
 
 .nav-links {
-  list-style: none; /* 移除列表預設的黑點 (項目符號) */
-  margin: 0;        /* 順便清除預設外距 */
-  padding: 0;       /* 順便清除預設內距 */
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .notice-box {
@@ -229,7 +212,6 @@ h1 {
   border: 2px solid #ffd1dc;
   border-radius: 20px;
   padding: 2.5rem 2rem;
-  /* 修改：讓它往下移 */
   margin: 3rem auto 0;
   width: 100%;
   max-width: 700px;
@@ -258,7 +240,85 @@ h1 {
   letter-spacing: 2px;
 }
 
-/* 將原本被隱藏的 .auth-subtitle 移出這個清單 */
 .hero, .hero-wrapper, .tree-bg, .cta-orbit, .btn-orbit, .main-tree, .header, h1 {
   display: none;
+}
+
+/* 🌟 設定狗狗容器的大小與初始位置 */
+#dog-container {
+    position: absolute;
+    top: 50%;              /* 放在畫面垂直正中間 */
+    /* 🌟 核心修改：加上 scaleX(-1) 讓狗狗水平翻轉，這樣他就會面向右邊了！ */
+    transform: translateY(-50%) scaleX(-1); 
+    left: -300px;          /* 初始位置設定在畫面左側很外面 */
+    width: 250px;          /* 把狗狗放大！ */
+    height: 250px;
+    z-index: 9999;
+}
+
+/* 🌟 當 JS 加上這個 class 時，就會觸發跑動的 CSS 動畫 */
+.run-dog {
+    animation: runRight 1.5s linear forwards; 
+}
+
+/* 🌟 從左側移動到右側的關鍵影格 */
+@keyframes runRight {
+    0% {
+        left: -300px;
+    }
+    100% {
+        left: 100vw; /* 跑到右側畫面外 */
+    }
+}
+
+/* =========================================
+   🌟 轉場進度條樣式
+========================================= */
+.custom-loader {
+    position: absolute;
+    top: 65%; /* 放在狗狗的下方 */
+    left: 0; /* 🌟 改為從畫面最左側開始 */
+    width: 100%; /* 🌟 寬度改為 100%，貫穿整個螢幕 */
+    text-align: center;
+    z-index: 9998; /* 確保不會擋到狗狗 */
+}
+
+.custom-loader .transition-progress-wrapper {
+    width: 100%;
+    height: 12px;
+    background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
+    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
+    overflow: hidden;
+    /* 🌟 改成只有上下邊框，避免左右邊緣產生奇怪的縫隙 */
+    border-top: 2px solid #ffb7c5; 
+    border-bottom: 2px solid #ffb7c5;
+    border-left: none;
+    border-right: none;
+    box-shadow: 0 0 10px rgba(255, 183, 197, 0.5);
+}
+
+.custom-loader .transition-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
+    width: 0%;
+    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
+}
+
+.custom-loader .loading-text {
+    margin-top: 10px;
+    color: #d81b60; /* 深櫻花粉字體 */
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 14px;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; /* 白邊效果確保文字清晰 */
+}
+
+/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合狗狗跑動時間) */
+.transition-active .transition-progress-fill {
+    animation: fillProgress 1.5s linear forwards;
+}
+
+@keyframes fillProgress {
+    0% { width: 0%; }
+    100% { width: 100%; }
 }
