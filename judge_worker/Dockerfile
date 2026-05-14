@@ -14,4 +14,4 @@ RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
 COPY . .
 
 # 開啟內部的 5001 Port 供 backend 呼叫
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5001"]
+CMD ["uvicorn", "main1:app", "--host", "0.0.0.0", "--port", "5001"]
