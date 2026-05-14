@@ -84,7 +84,9 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchUserInventory() {
     try {
         // 1. 取得礦石 (對應後端的 own_crystal)
-        const resOres = await fetch('http://localhost:5000/api/user/petals');
+        const resOres = await fetch('http://localhost:5000/api/user/petals', {
+            credentials: 'include' // 補上通行證
+        });
         if (resOres.ok) {
             const dataOres = await resOres.json();
             currentOres = dataOres.own_crystal || 0;
@@ -116,7 +118,9 @@ async function fetchUserInventory() {
 async function fetchShopItems() {
     try {
         // 🌟 修正為與其他頁面相同的絕對路徑
-        const response = await fetch('http://localhost:5000/api/shop');
+        const response = await fetch('http://localhost:5000/api/shop', {
+            credentials: 'include' // 補上通行證
+        });
         if (!response.ok) throw new Error('API 連線失敗');
         const data = await response.json();
         renderShopItems(data.items);

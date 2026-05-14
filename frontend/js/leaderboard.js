@@ -59,7 +59,9 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchLeaderboardData() {
     try {
         // 呼叫 Flask 後端的 API (路由絕對不變)
-        const response = await fetch('/api/leaderboard?limit=50');
+        const response = await fetch('http://localhost:5000/api/leaderboard?limit=50', {
+            credentials: 'include' // 補上通行證
+        });
         
         if (!response.ok) {
             throw new Error('網路回應異常');
