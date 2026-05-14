@@ -19,76 +19,74 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "your_key_here"))
 # ==========================================
 @router.get("/api/user/analysis/{level_id}")
 async def get_personal_learning_report(level_id: int, user_id: int = Depends(get_current_user)):
-    # 🌟 修正：統一使用 Depends(get_current_user)，確保 uid 是正確的整數
     uid = user_id 
-    # 🌟 修正：建議統一連線方式
-    db_url = os.getenv("DATABASE_URL")
-    conn = await asyncpg.connect(db_url)
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     
     try:
-        # 1. 檢查快取
-        cache_query = "SELECT analysis_data, last_updated FROM analysis_cache WHERE user_id = $1 AND level_id = $2"
-        cache_record = await conn.fetchrow(cache_query, uid, level_id)
+        # 🌟 修改：使用連線池借用機制
+        async with pool.acquire() as conn:
+            # 1. 檢查快取
+            cache_query = "SELECT analysis_data, last_updated FROM analysis_cache WHERE user_id = $1 AND level_id = $2"
+            cache_record = await conn.fetchrow(cache_query, uid, level_id)
 
-        if cache_record:
-            last_updated = cache_record['last_updated']
-            new_error_query = """
-                SELECT COUNT(*) FROM submission_logs 
-                WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND created_at > $3
+            if cache_record:
+                last_updated = cache_record['last_updated']
+                new_error_query = """
+                    SELECT COUNTSHIFT FROM submission_logs 
+                    WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND created_at > $3
+                """
+                # 🌟 修正：這裡應該是 COUNT(*)
+                new_error_query = new_error_query.replace("COUNTSHIFT", "COUNT(*)")
+                new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
+
+                if new_errors_count == 0:
+                    return json.loads(cache_record['analysis_data'])
+
+            # 2. 準備呼叫 AI (Cache Miss)
+            log_query = """
+                SELECT code, error_message FROM submission_logs 
+                WHERE user_id = $1 AND level_id = $2 AND status = 'error'
+                ORDER BY created_at DESC LIMIT 5
             """
-            new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
+            logs = await conn.fetch(log_query, uid, level_id)
 
-            if new_errors_count == 0:
-                return json.loads(cache_record['analysis_data'])
+            if not logs:
+                return {"status": "no_data", "message": "目前還沒有失敗紀錄，繼續保持喔！"}
 
-        # 2. 準備呼叫 AI (Cache Miss)
-        # 🌟 修正：欄位名與 db.sql 同步為 error_message
-        log_query = """
-            SELECT code, error_message FROM submission_logs 
-            WHERE user_id = $1 AND level_id = $2 AND status = 'error'
-            ORDER BY created_at DESC LIMIT 5
-        """
-        logs = await conn.fetch(log_query, uid, level_id)
+            system_prompt = ANALYSIS_SYSTEM_PROMPT.format(
+                level_id=level_id,
+                error_history="\n".join([f"- {l['error_message']}" for l in logs if l['error_message']]),
+                latest_code=logs[0]['code']
+            )
 
-        if not logs:
-            return {"status": "no_data", "message": "目前還沒有失敗紀錄，繼續保持喔！"}
+            response = await client.chat.completions.create(
+                model="gpt-4o-mini",
+                messages=[{"role": "user", "content": system_prompt}],
+                response_format={"type": "json_object"}
+            )
+            
+            report_data = json.loads(response.choices[0].message.content)
+            
+            # 3. RAG 檢索推薦連結
+            ai_summary = report_data.get("summary", "基礎語法")
+            trusted_links = await get_links_for_dashboard(ai_summary)
+            report_data["trusted_links"] = trusted_links
 
-        # 🌟 修正：使用 l['error_message'] 解決 KeyError: 'raw_error'
-        system_prompt = ANALYSIS_SYSTEM_PROMPT.format(
-            level_id=level_id,
-            error_history="\n".join([f"- {l['error_message']}" for l in logs if l['error_message']]),
-            latest_code=logs[0]['code']
-        )
+            # 4. 更新快取
+            upsert_query = """
+                INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
+                VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+                ON CONFLICT (user_id, level_id) 
+                DO UPDATE SET analysis_data = EXCLUDED.analysis_data, last_updated = CURRENT_TIMESTAMP;
+            """
+            await conn.execute(upsert_query, uid, level_id, json.dumps(report_data))
 
-        response = await client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=[{"role": "user", "content": system_prompt}],
-            response_format={"type": "json_object"}
-        )
-        
-        report_data = json.loads(response.choices[0].message.content)
-        
-        # 3. RAG 檢索推薦連結
-        ai_summary = report_data.get("summary", "基礎語法")
-        trusted_links = await get_links_for_dashboard(ai_summary)
-        report_data["trusted_links"] = trusted_links
-
-        # 4. 更新快取
-        upsert_query = """
-            INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
-            VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
-            ON CONFLICT (user_id, level_id) 
-            DO UPDATE SET analysis_data = EXCLUDED.analysis_data, last_updated = CURRENT_TIMESTAMP;
-        """
-        await conn.execute(upsert_query, uid, level_id, json.dumps(report_data))
-
-        return report_data
+            return report_data
 
     except Exception as e:
         print(f"分析 API 錯誤: {e}")
         raise HTTPException(status_code=500, detail="分析功能暫時維護中")
-    finally:
-        await conn.close()
 
 # ==========================================
 # 🌟 2. 錯誤時光機 API (已修正型別與欄位)
@@ -110,47 +108,46 @@ ERROR_TRANSLATOR_PROMPT = """
 
 @router.get("/api/user/timeline/{level_id}")
 async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_user)):
-    db_url = os.getenv("DATABASE_URL")
-    conn = await asyncpg.connect(db_url)
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     try:
-        # 查詢 submission_logs 
-        query = """
-            SELECT submission_id, status, created_at AT TIME ZONE 'Asia/Taipei' as time, code, error_message 
-            FROM submission_logs 
-            WHERE user_id = $1 AND level_id = $2
-            ORDER BY created_at DESC LIMIT 10;
-        """
-        rows = await conn.fetch(query, user_id, level_id)
+        async with pool.acquire() as conn:
+            # 查詢 submission_logs 
+            query = """
+                SELECT submission_id, status, created_at AT TIME ZONE 'Asia/Taipei' as time, code, error_message 
+                FROM submission_logs 
+                WHERE user_id = $1 AND level_id = $2
+                ORDER BY created_at DESC LIMIT 10;
+            """
+            rows = await conn.fetch(query, user_id, level_id)
 
-        timeline = []
-        for row in rows:
-            item = {
-                "id": row["submission_id"],
-                "time": row["time"].strftime("%m/%d %H:%M"),
-                "status": row["status"],
-                "code": row["code"],
-                "raw_error": row["error_message"] or ""
-            }
+            timeline = []
+            for row in rows:
+                item = {
+                    "id": row["submission_id"],
+                    "time": row["time"].strftime("%m/%d %H:%M"),
+                    "status": row["status"],
+                    "code": row["code"],
+                    "raw_error": row["error_message"] or ""
+                }
 
-            # 🌟 技術亮點：如果該筆紀錄是錯誤，我們進行「AI 轉譯」
-            if row["status"] == 'error' and row["error_message"]:
-                try:
-                    # 這裡可以選擇只對「最近一筆」進行 AI 處理以節省資源
-                    # 或是展示時由前端觸發。為了比賽效果，我們這裡演示直接處理：
-                    response = await client.chat.completions.create(
-                        model="gpt-4o-mini",
-                        messages=[
-                            {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
-                            {"role": "user", "content": row["error_message"]}
-                        ],
-                        response_format={"type": "json_object"}
-                    )
-                    item["refined"] = json.loads(response.choices[0].message.content)
-                except:
-                    item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
-            
-            timeline.append(item)
-            
-        return {"timeline": timeline}
-    finally:
-        await conn.close()
+                if row["status"] == 'error' and row["error_message"]:
+                    try:
+                        response = await client.chat.completions.create(
+                            model="gpt-4o-mini",
+                            messages=[
+                                {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
+                                {"role": "user", "content": row["error_message"]}
+                            ],
+                            response_format={"type": "json_object"}
+                        )
+                        item["refined"] = json.loads(response.choices[0].message.content)
+                    except:
+                        item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
+                
+                timeline.append(item)
+                
+            return {"timeline": timeline}
+    except Exception as e:
+        print(f"時間軸 API 錯誤: {e}")
+        raise HTTPException(status_code=500, detail="取得紀錄失敗")

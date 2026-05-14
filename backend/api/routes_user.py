@@ -72,7 +72,6 @@ async def reset_password_with_code(request: VerifyCodeRequest):
 
 @router.post("/api/register")
 async def register_user(request: Request):
-    db_url = os.getenv("DATABASE_URL")
     try:
         data = await request.json()
     except:
@@ -90,27 +89,28 @@ async def register_user(request: Request):
     if not actual_username or not actual_password:
         raise HTTPException(status_code=400, detail="請提供帳號名稱與密碼")
 
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     try:
-        conn = await asyncpg.connect(db_url)
-        if actual_email:
-            query = "SELECT username, email FROM users WHERE username = $1 OR email = $2;"
-            existing_user = await conn.fetchrow(query, actual_username, actual_email)
-        else:
-            query = "SELECT username FROM users WHERE username = $1;"
-            existing_user = await conn.fetchrow(query, actual_username)
-
-        if existing_user:
-            await conn.close()
-            if existing_user["username"] == actual_username:
-                raise HTTPException(status_code=400, detail="此帳號已被使用")
+        # 🌟 修改：使用連線池借用機制
+        async with pool.acquire() as conn:
+            if actual_email:
+                query = "SELECT username, email FROM users WHERE username = $1 OR email = $2;"
+                existing_user = await conn.fetchrow(query, actual_username, actual_email)
             else:
-                raise HTTPException(status_code=400, detail="此信箱已註冊過")
+                query = "SELECT username FROM users WHERE username = $1;"
+                existing_user = await conn.fetchrow(query, actual_username)
 
-        await conn.execute(
-            "INSERT INTO users (username, email, password, usertype, own_crystal, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
-            actual_username, actual_email, actual_password
-        )
-        await conn.close()
+            if existing_user:
+                if existing_user["username"] == actual_username:
+                    raise HTTPException(status_code=400, detail="此帳號已被使用")
+                else:
+                    raise HTTPException(status_code=400, detail="此信箱已註冊過")
+
+            await conn.execute(
+                "INSERT INTO users (username, email, password, usertype, own_crystal, total_petals, fertilizer, tree_growing) VALUES ($1, $2, $3, 'user', 0, 0, 0, 0);",
+                actual_username, actual_email, actual_password
+            )
         return {"success": True, "message": "註冊成功！", "redirect": "/login.html"}
     except HTTPException:
         raise 
@@ -120,7 +120,6 @@ async def register_user(request: Request):
 
 @router.post("/api/login")
 async def login_user(request: Request):
-    db_url = os.getenv("DATABASE_URL")
     try:
         data = await request.json()
     except:
@@ -136,11 +135,13 @@ async def login_user(request: Request):
     if not identifier or not password:
         raise HTTPException(status_code=400, detail="請提供帳號或信箱，以及密碼")
 
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     try:
-        conn = await asyncpg.connect(db_url)
-        query = "SELECT user_id, username, email, usertype FROM users WHERE (username = $1 OR email = $1) AND password = $2;"
-        user = await conn.fetchrow(query, identifier, password)
-        await conn.close()
+        # 🌟 修改：使用連線池借用機制
+        async with pool.acquire() as conn:
+            query = "SELECT user_id, username, email, usertype FROM users WHERE (username = $1 OR email = $1) AND password = $2;"
+            user = await conn.fetchrow(query, identifier, password)
 
         if user:
             # 🌟 更新全域登入狀態
@@ -189,33 +190,32 @@ async def logout_user():
 
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: int = Depends(get_current_user)):
-    db_url = os.getenv("DATABASE_URL")
-    conn = None # 🌟 養成好習慣，先宣告為 None，避免 finally 找不到變數
-    # 🌟 建議統一使用 asyncpg 以避免同步/非同步混用造成連線卡住
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
+    
     try:
-        conn = await asyncpg.connect(db_url)
-        # 🌟 修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
-        query = """
-            SELECT username, email, total_petals, own_crystal, fertilizer, 
-                   created_at AS created 
+        # 🌟 修改：使用連線池借用機制，並移除舊的 finally 關閉區塊
+        async with pool.acquire() as conn:
+            # 🌟 修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
+            query = """
+                SELECT username, email, total_petals, own_crystal, fertilizer, 
+                       created_at AS created 
             FROM users 
             WHERE user_id = $1
-        """
-        user_data = await conn.fetchrow(query, user_id)
-        
-        if not user_data:
-            raise HTTPException(status_code=404, detail="找不到使用者")
+            """
+            user_data = await conn.fetchrow(query, user_id)
             
-        # 將 Record 物件轉換為字典回傳
-        return dict(user_data)
-        
+            if not user_data:
+                raise HTTPException(status_code=404, detail="找不到使用者")
+                
+            # 將 Record 物件轉換為字典回傳
+            return dict(user_data)
+            
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"取得個人資料錯誤: {e}")
         raise HTTPException(status_code=500, detail="伺服器連線失敗")
-    finally:
-        # 🌟 確保 conn 有成功建立才關閉，並加上關鍵的 await！
-        if conn:
-            await conn.close()
 
 @router.post("/api/user/fertilize")
 async def use_fertilizer(user_id: int = Depends(get_current_user)):
@@ -254,13 +254,14 @@ async def use_fertilizer(user_id: int = Depends(get_current_user)):
 
 @router.get("/api/user/petals")
 async def get_user_petals(user_id: int = Depends(get_current_user)):
-    db_url = os.getenv("DATABASE_URL")
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     try:
         uid = user_id
-        conn = await asyncpg.connect(db_url)
-        query = "SELECT total_petals, own_crystal, fertilizer, tree_growing FROM users WHERE user_id = $1;"
-        row = await conn.fetchrow(query, uid)
-        await conn.close()
+        # 🌟 修改：使用連線池借用機制
+        async with pool.acquire() as conn:
+            query = "SELECT total_petals, own_crystal, fertilizer, tree_growing FROM users WHERE user_id = $1;"
+            row = await conn.fetchrow(query, uid)
 
         if row:
             return {

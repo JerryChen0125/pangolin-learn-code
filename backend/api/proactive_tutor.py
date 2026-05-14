@@ -12,19 +12,20 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 async def get_error_history_from_db(user_id: str, level_id: int):
     """查詢該使用者在特定關卡最近的 5 筆錯誤紀錄，以分析其根本弱點。"""
-    db_url = os.getenv("DATABASE_URL")
+    # 🌟 修改：從連線池取得物件
+    pool = await get_async_db_connection()
     try:
-        conn = await asyncpg.connect(db_url)
-        query = """
-            SELECT error_message
-            FROM submission_logs
-            WHERE user_id = $1 AND level_id = $2 AND status = 'error'
-            ORDER BY created_at DESC
-            LIMIT 5;
-        """
-        rows = await conn.fetch(query, int(user_id), level_id)
-        await conn.close()
-        return [row["error_message"] for row in rows]
+        # 🌟 修改：使用 async with pool.acquire() 借用連線，區塊結束自動歸還
+        async with pool.acquire() as conn:
+            query = """
+                SELECT error_message
+                FROM submission_logs
+                WHERE user_id = $1 AND level_id = $2 AND status = 'error'
+                ORDER BY created_at DESC
+                LIMIT 5;
+            """
+            rows = await conn.fetch(query, int(user_id), level_id)
+            return [row["error_message"] for row in rows]
     except Exception as e:
         print(f"[查詢錯誤紀錄失敗]: {e}")
         return []
@@ -70,85 +71,81 @@ async def generate_proactive_material(level_id: int, error_history: list):
 # ==============================================================
 async def check_and_intervene(user_id: str, level_id: int):
     """當學生提交錯誤時，立即檢查是否需要主動介入"""
-    conn = None 
+    # 🌟 修改：改用連線池
+    pool = await get_async_db_connection()
     try:
-        # 🌟 直接伸手向老大哥拿連線！一行搞定！
-        conn = await get_async_db_connection()
-        
-        # 統計最近一小時內該關卡的失敗次數
-        query = """
-            SELECT COUNT(*) FROM submission_logs 
-            WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
-            AND created_at > NOW() - INTERVAL '1 hour'
-        """
-        count = await conn.fetchval(query, int(user_id), level_id)
-
-        if count >= 5:
-            print(f"[主動介入] 偵測到 User {user_id} 已累積 {count} 次錯誤，啟動關懷...")
-            
-            # 1. 抓取最近 5 次的錯誤紀錄與程式碼
-            query_logs = """
-                SELECT error_message, code 
-                FROM submission_logs 
+        # 🌟 修改：使用連線池借用機制，取代原本手動開啟與關閉 conn
+        async with pool.acquire() as conn:
+            # 統計最近一小時內該關卡的失敗次數
+            query = """
+                SELECT COUNT(*) FROM submission_logs 
                 WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
-                ORDER BY created_at DESC 
-                LIMIT 5
+                AND created_at > NOW() - INTERVAL '1 hour'
             """
-            logs = await conn.fetch(query_logs, int(user_id), level_id)
-            
-            error_summaries = [record['error_message'] for record in logs if record['error_message']]
-            combined_errors = "\n".join(error_summaries)
+            count = await conn.fetchval(query, int(user_id), level_id)
 
-            # 2. 抓取最新一次的程式碼交給 AST (直接呼叫，不用 import)
-            latest_code = logs[0]['code'] if logs and logs[0]['code'] else ""
-            ast_report = analyze_c_code(latest_code)
+            if count >= 5:
+                print(f"[主動介入] 偵測到 User {user_id} 已累積 {count} 次錯誤，啟動關懷...")
+                
+                # 1. 抓取最近 5 次的錯誤紀錄與程式碼
+                query_logs = """
+                    SELECT error_message, code 
+                    FROM submission_logs 
+                    WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
+                    ORDER BY created_at DESC 
+                    LIMIT 5
+                """
+                logs = await conn.fetch(query_logs, int(user_id), level_id)
+                
+                error_summaries = [record['error_message'] for record in logs if record['error_message']]
+                combined_errors = "\n".join(error_summaries)
 
-            # 3. 抓取關卡目標
-            query_level = "SELECT title, description FROM level WHERE level_id = $1"
-            level_info = await conn.fetchrow(query_level, level_id)
-            level_title = level_info['title'] if level_info else "未知關卡"
-            level_desc = level_info['description'] if level_info else ""
+                # 2. 抓取最新一次的程式碼交給 AST
+                latest_code = logs[0]['code'] if logs and logs[0]['code'] else ""
+                ast_report = analyze_c_code(latest_code)
 
-            # 4. 呼叫外部 Prompt (直接呼叫，不用 import)
-            prompt = get_proactive_tutor_prompt(
-                level_id=level_id,
-                level_title=level_title,
-                level_desc=level_desc,
-                ast_report=ast_report,
-                latest_code=latest_code,
-                combined_errors=combined_errors
-            )
+                # 3. 抓取關卡目標
+                query_level = "SELECT title, description FROM level WHERE level_id = $1"
+                level_info = await conn.fetchrow(query_level, level_id)
+                level_title = level_info['title'] if level_info else "未知關卡"
+                level_desc = level_info['description'] if level_info else ""
 
-            # 呼叫 OpenAI API
-            client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-            response = await client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[{"role": "user", "content": prompt}],
-                response_format={"type": "json_object"}
-            )
-            
-            ai_content = response.choices[0].message.content
-            quiz_data = json.loads(ai_content)
+                # 4. 呼叫外部 Prompt
+                prompt = get_proactive_tutor_prompt(
+                    level_id=level_id,
+                    level_title=level_title,
+                    level_desc=level_desc,
+                    ast_report=ast_report,
+                    latest_code=latest_code,
+                    combined_errors=combined_errors
+                )
 
-            # 透過 WebSocket 推播給前端 (直接呼叫，不用 import)
-            await manager.send_personal_json(str(user_id), {
-                "type": "proactive_help",
-                "data": quiz_data
-            })
+                # 呼叫 OpenAI API
+                response = await client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=[{"role": "user", "content": prompt}],
+                    response_format={"type": "json_object"}
+                )
+                
+                ai_content = response.choices[0].message.content
+                quiz_data = json.loads(ai_content)
 
-            # 介入後清空紀錄，重新計算
-            await conn.execute(
-                "DELETE FROM submission_logs WHERE user_id = $1 AND level_id = $2", 
-                int(user_id), level_id
-            )
-            print("[主動介入] 推播成功並重置計數器！")
+                # 透過 WebSocket 推播給前端
+                await manager.send_personal_json(str(user_id), {
+                    "type": "proactive_help",
+                    "data": quiz_data
+                })
+
+                # 介入後清空紀錄，重新計算
+                await conn.execute(
+                    "DELETE FROM submission_logs WHERE user_id = $1 AND level_id = $2", 
+                    int(user_id), level_id
+                )
+                print("[主動介入] 推播成功並重置計數器！")
 
     except Exception as e:
         print(f"[即時監控錯誤]: {e}")
-    finally:
-        # 🌟 確保資料庫關門
-        if conn:
-            await conn.close()
+    # 🌟 修改：原本的 finally: conn.close() 已移除，由 async with 自動處理
 
 # ==============================================================
 # 保留原本的定期輪詢機制 (作為備用防護網)
