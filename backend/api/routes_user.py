@@ -5,7 +5,6 @@ from typing import Dict, Optional
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, Cookie, Depends
 from fastapi.responses import JSONResponse
 from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
-from psycopg2.extras import RealDictCursor
 
 import core.database as db
 from models.schemas import EmailRequest, VerifyCodeRequest
@@ -219,38 +218,37 @@ async def get_user_profile(user_id: int = Depends(get_current_user)):
 
 @router.post("/api/user/fertilize")
 async def use_fertilizer(user_id: int = Depends(get_current_user)):
-    conn = db.get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
+    pool = await db.get_async_db_connection()
     try:
         uid = user_id
-        cur.execute("SELECT fertilizer, tree_growing FROM users WHERE user_id = %s;", (uid,))
-        row = cur.fetchone()
-        
-        if not row:
-            raise HTTPException(status_code=404, detail="找不到使用者資料")
+        async with pool.acquire() as conn:
+            row = await conn.fetchrow("SELECT fertilizer, tree_growing FROM users WHERE user_id = $1;", uid)
             
-        # 🌟 安全取值，避免 NULL (None) 跟數字比較時當機
-        fertilizer_count = row.get("fertilizer") or 0
-        tree_growing_count = row.get("tree_growing") or 0
-        
-        if fertilizer_count <= 0:
-            raise HTTPException(status_code=400, detail="肥料不足")
-        if tree_growing_count >= 60:
-            raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
+            if not row:
+                raise HTTPException(status_code=404, detail="找不到使用者資料")
+                
+            fertilizer_count = row.get("fertilizer") or 0
+            tree_growing_count = row.get("tree_growing") or 0
+            
+            if fertilizer_count <= 0:
+                raise HTTPException(status_code=400, detail="肥料不足")
+            if tree_growing_count >= 60:
+                raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
 
-        new_fertilizer = fertilizer_count - 1
-        new_tree_growing = tree_growing_count + 1
+            new_fertilizer = fertilizer_count - 1
+            new_tree_growing = tree_growing_count + 1
 
-        cur.execute(
-            "UPDATE users SET fertilizer = %s, tree_growing = %s WHERE user_id = %s;",
-            (new_fertilizer, new_tree_growing, uid)
-        )
-        conn.commit()
-        
-        return {"success": True, "fertilizer": new_fertilizer, "tree_growing": new_tree_growing}
-    finally:
-        cur.close()
-        conn.close()
+            await conn.execute(
+                "UPDATE users SET fertilizer = $1, tree_growing = $2 WHERE user_id = $3;",
+                new_fertilizer, new_tree_growing, uid
+            )
+            
+            return {"success": True, "fertilizer": new_fertilizer, "tree_growing": new_tree_growing}
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"施肥錯誤: {e}")
+        raise HTTPException(status_code=500, detail="施肥失敗")
 
 @router.get("/api/user/petals")
 async def get_user_petals(user_id: int = Depends(get_current_user)):

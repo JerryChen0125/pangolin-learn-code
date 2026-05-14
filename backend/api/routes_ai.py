@@ -3,7 +3,6 @@ import os
 import json
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends
 from typing import Optional
-from psycopg2.extras import RealDictCursor
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
 
@@ -27,111 +26,94 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 # ==========================================
 @router.post("/api/chat")
 async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user)):
-    conn = db.get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
+    # 🌟 修改：取得連線池
+    pool = await db.get_async_db_connection()
     try:
-        safe_code = req.code[:1500] + "\n...(程式碼過長已截斷)" if len(req.code) > 1500 else req.code
-        safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
-        safe_message = req.message[:500] + "..." if len(req.message) > 500 else req.message
+        async with pool.acquire() as conn:
+            safe_code = req.code[:1500] + "\n...(程式碼過長已截斷)" if len(req.code) > 1500 else req.code
+            safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
+            safe_message = req.message[:500] + "..." if len(req.message) > 500 else req.message
 
-        cur.execute("SELECT title, description, input_description, output_description FROM level WHERE level_id = %s", (req.level_id,))
-        level_info = cur.fetchone()
-        
-        # 🌟 替換為新函數：從 tutor 區塊抓取教材
-        retrieved_docs = await get_context_for_tutor(safe_message)
-        safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
-        
-        system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
-            safe_docs=safe_docs,
-            level_title=level_info['title'] if level_info else '未知',
-            level_desc=level_info['description'] if level_info else '未知',
-            safe_code=safe_code,
-            safe_error=safe_error if safe_error else "無明顯報錯"
-        )
-
-        messages = [{"role": "system", "content": system_prompt}]
-        for msg in req.history[-4:]:
-            messages.append({"role": msg.role, "content": msg.content[:500]})
+            # 🌟 修改：使用 conn.fetchrow 並更換佔位符
+            level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             
-        messages.append({"role": "user", "content": safe_message})
+            # 檢索教材
+            retrieved_docs = await get_context_for_tutor(safe_message)
+            safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
+            
+            system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
+                safe_docs=safe_docs,
+                level_title=level_info['title'] if level_info else '未知',
+                level_desc=level_info['description'] if level_info else '未知',
+                safe_code=safe_code,
+                safe_error=safe_error if safe_error else "無明顯報錯"
+            )
 
-        response = await client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=messages,
-            temperature=0.7,
-            response_format={ "type": "json_object" }
-        )
-        
-        raw_content = response.choices[0].message.content
-        cleaned_content = clean_json_string(raw_content)
-        return json.loads(cleaned_content)
-        
+            messages = [{"role": "system", "content": system_prompt}]
+            for msg in req.history[-4:]:
+                messages.append({"role": msg.role, "content": msg.content[:500]})
+                
+            messages.append({"role": "user", "content": safe_message})
+
+            response = await client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=messages,
+                temperature=0.7,
+                response_format={ "type": "json_object" }
+            )
+            
+            raw_content = response.choices[0].message.content
+            cleaned_content = clean_json_string(raw_content)
+            return json.loads(cleaned_content)
+            
     except Exception as e:
         print(f"AI Error Trace: {e}")
         return {"reply": "連線大腦時發生了一點小錯誤"}
-    finally:
-        cur.close()
-        conn.close()
 
 # ==========================================
 # 2. 背景執行的 AI 反思任務
 # ==========================================
 async def background_reflexion_task(user_id: str, level_id: int, safe_code: str, safe_error: str):
-    conn = db.get_db_connection()
-    cur = conn.cursor(cursor_factory=RealDictCursor)
+    # 🌟 修改：背景任務也統一從池子拿連線
+    pool = await db.get_async_db_connection()
     try:
-        cur.execute("SELECT title, description FROM level WHERE level_id = %s", (level_id,))
-        level_info = cur.fetchone()
-        
-        level_title = level_info['title'] if level_info else '未知題目'
-        level_desc = level_info['description'] if level_info else '未知題目描述'
-        
-        search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
-        
-        # 🌟 替換為新函數：從 tutor 區塊抓取教材
-        retrieved_docs = await get_context_for_tutor(search_query)
-        safe_docs = retrieved_docs[:2000]
+        async with pool.acquire() as conn:
+            level_info = await conn.fetchrow("SELECT title, description FROM level WHERE level_id = $1", level_id)
+            
+            level_title = level_info['title'] if level_info else '未知題目'
+            level_desc = level_info['description'] if level_info else '未知題目描述'
+            
+            search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
+            retrieved_docs = await get_context_for_tutor(search_query)
+            safe_docs = retrieved_docs[:2000]
 
-        formatted_system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
-            level_title=level_title, level_desc=level_desc, safe_docs=safe_docs
-        )
-        formatted_user_message = SCAFFOLD_USER_MESSAGE.format(
-            safe_code=safe_code, safe_error=safe_error
-        )
+            formatted_system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
+                level_title=level_title, level_desc=level_desc, safe_docs=safe_docs
+            )
+            formatted_user_message = SCAFFOLD_USER_MESSAGE.format(
+                safe_code=safe_code, safe_error=safe_error
+            )
 
-        print(f"⚡ [User {user_id}] 背景啟動 Reflexion 內部測試迴圈...")
-        
-        ai_raw_reply = await reflexion_generate(
-            system_prompt=formatted_system_prompt,
-            user_message=formatted_user_message,
-            max_retries=3
-        )
-        
-        cleaned_content = clean_json_string(ai_raw_reply)
-        ai_response_dict = json.loads(cleaned_content)
-        
+            print(f"⚡ [User {user_id}] 背景啟動 Reflexion 內部測試迴圈...")
+            
+            ai_raw_reply = await reflexion_generate(
+                system_prompt=formatted_system_prompt,
+                user_message=formatted_user_message,
+                max_retries=3
+            )
+            
+            cleaned_content = clean_json_string(ai_raw_reply)
+            ai_response_dict = json.loads(cleaned_content)
 
-        await manager.send_personal_json(
-            user_id, 
-            {"type": "scaffold_result", "payload": ai_response_dict}
-        )
-        print(f"✅ [User {user_id}] Reflexion 思考完成，已推播至前端！")
+            await manager.send_personal_json(
+                user_id, 
+                {"type": "scaffold_result", "payload": ai_response_dict}
+            )
+            print(f"✅ [User {user_id}] Reflexion 思考完成，已推播至前端！")
 
     except Exception as e:
         print(f"❌ 背景 Reflexion 錯誤: {e}")
-        fallback_data = {
-            "question": "哎呀，大腦在編譯測試的時候稍微當機了一下 😵‍💫<br>你要不要檢查一下有沒有漏掉分號 (;)",
-            "choices": [
-                { "text": "A. 我立刻去檢查！", "is_correct": True, "feedback": "沒錯！找蟲也是一種訓練！" },
-                { "text": "B. 放棄思考...", "is_correct": False, "feedback": "再堅持一下嘛！" }
-            ]
-        }
-        await manager.send_personal_json(user_id, {"type": "scaffold_result", "payload": fallback_data})
-    finally:
-        cur.close()
-        conn.close()
 
-# ... (後面的 generate_scaffold 和 ai_detect_endpoint 維持你原本的代碼即可) ...
 
 @router.post("/api/scaffold")
 async def generate_scaffold(req: ScaffoldRequest, background_tasks: BackgroundTasks, user_id: int = Depends(get_current_user)):
