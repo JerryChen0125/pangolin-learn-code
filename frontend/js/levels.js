@@ -135,7 +135,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 
                 updateProgressBar();
                 updateFertilizerBtn();
-                updateTreeVisual(); 
             }
         } catch (error) {
             console.error('取得樹苗資料失敗', error);
@@ -156,30 +155,6 @@ document.addEventListener("DOMContentLoaded", () => {
         fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
     }
 
-    function updateTreeVisual() {
-        if (!saplingSvg) return;
-        
-        // 🌟 依照你的 8 個成長級距動態調整 SVG 大小 (scale 數值你可以依畫面美感微調)
-        if (currentExp < 1) {
-            saplingSvg.style.transform = 'scale(0.6)';
-        } else if (currentExp < 3) {
-            saplingSvg.style.transform = 'scale(0.7)';
-        } else if (currentExp < 8) {
-            saplingSvg.style.transform = 'scale(0.8)';
-        } else if (currentExp < 15) {
-            saplingSvg.style.transform = 'scale(0.9)';
-        } else if (currentExp < 25) {
-            saplingSvg.style.transform = 'scale(1.0)';
-        } else if (currentExp < 45) {
-            saplingSvg.style.transform = 'scale(1.1)';
-        } else if (currentExp < 80) {
-            saplingSvg.style.transform = 'scale(1.2)';
-        } else if (currentExp < 140) {
-            saplingSvg.style.transform = 'scale(1.35)'; 
-        } else {
-            saplingSvg.style.transform = 'scale(1.5)'; // 140 (含) 以上滿級
-        }
-    }
 
     if (saplingTrigger && modalOverlay) {
         saplingTrigger.addEventListener('click', () => {
@@ -216,7 +191,6 @@ document.addEventListener("DOMContentLoaded", () => {
             
             updateProgressBar();
             updateFertilizerBtn();
-            updateTreeVisual(); 
 
             playFertilizeEffect();
 
@@ -237,7 +211,6 @@ document.addEventListener("DOMContentLoaded", () => {
                 currentExp -= 1;
                 updateProgressBar();
                 updateFertilizerBtn();
-                updateTreeVisual();
             }
         });
     }
