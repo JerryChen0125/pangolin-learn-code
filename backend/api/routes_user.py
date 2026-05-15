@@ -232,7 +232,7 @@ async def use_fertilizer(user_id: int = Depends(get_current_user)):
             
             if fertilizer_count <= 0:
                 raise HTTPException(status_code=400, detail="肥料不足")
-            if tree_growing_count >= 60:
+            if tree_growing_count >= 140:
                 raise HTTPException(status_code=400, detail="櫻花樹已經達到最大階段")
 
             new_fertilizer = fertilizer_count - 1

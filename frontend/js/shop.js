@@ -214,6 +214,7 @@ async function handlePurchase() {
             // 🌟 修正為與其他頁面相同的絕對路徑，並移除容易引發 CORS 錯誤的 credentials
             const response = await fetch('http://localhost:5000/api/shop/purchase', {
                 method: 'POST',
+                credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ total_cost: totalCost, items: purchaseData })
             });

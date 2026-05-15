@@ -150,9 +150,15 @@ CREATE TABLE IF NOT EXISTS story (
 
 -- # users 表資料
 INSERT INTO users (username, password, created_at, total_petals, own_crystal, fertilizer, tree_growing, email, usertype) VALUES
-    ('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 10, 'student1@gmail.com', 'user'),
-    ('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 10, 'student2@gmail.com', 'user'), 
-    ('student3', 'student3', '2024-03-11 14:22:00', 110, 110, 15, 10, 'student3@gmail.com', 'user');
+    ('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 0, 'student1@gmail.com', 'user'),
+    ('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 1, 'student2@gmail.com', 'user'),
+    ('student3', 'student3', '2024-03-11 14:22:00', 90, 80, 30, 3, 'student3@gmail.com', 'user'),
+    ('student4', 'student4', '2024-03-11 14:23:00', 50, 80, 30, 8, 'student4@gmail.com', 'user'),
+    ('student5', 'student5', '2024-03-11 14:24:00', 30, 80, 30, 15, 'student5@gmail.com', 'user'),
+    ('student6', 'student6', '2024-03-11 14:25:00', 40, 80, 30, 25, 'student6@gmail.com', 'user'),
+    ('student7', 'student7', '2024-03-11 14:26:00', 10, 80, 30, 45, 'student7@gmail.com', 'user'),
+    ('student8', 'student8', '2024-03-11 14:27:00', 110, 110, 15, 80, 'student8@gmail.com', 'user'),
+    ('student9', 'student9', '2024-03-11 14:28:00', 120, 120, 35, 140, 'student9@gmail.com', 'user');
 
 -- # level 表資料
 INSERT INTO level (title, description, difficulty, label, petals, pass_crystal, repeat_pass_fertilizer, active, level_language, input_description, output_description) VALUES 

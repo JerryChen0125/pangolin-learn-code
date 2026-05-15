@@ -115,7 +115,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const saplingSvg = document.querySelector('.sapling svg'); 
 
     let currentExp = 0; 
-    
+    let fertilizerCount = 0;  
+    const maxExp = 140;
     
     if (saplingSvg) {
         saplingSvg.style.transition = 'transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
@@ -124,7 +125,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function fetchTreeData() {
         try {
-            const response = await fetch('http://localhost:5000/api/levels', {
+            const response = await fetch('http://localhost:5000/api/user/petals', {
                 credentials: 'include' 
             });
             if (response.ok) {
@@ -158,14 +159,25 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateTreeVisual() {
         if (!saplingSvg) return;
         
-        if (currentExp < 10) {
+        // 🌟 依照你的 8 個成長級距動態調整 SVG 大小 (scale 數值你可以依畫面美感微調)
+        if (currentExp < 1) {
             saplingSvg.style.transform = 'scale(0.6)';
-        } else if (currentExp < 30) {
-            saplingSvg.style.transform = 'scale(0.85)';
-        } else if (currentExp < 60) {
+        } else if (currentExp < 3) {
+            saplingSvg.style.transform = 'scale(0.7)';
+        } else if (currentExp < 8) {
+            saplingSvg.style.transform = 'scale(0.8)';
+        } else if (currentExp < 15) {
+            saplingSvg.style.transform = 'scale(0.9)';
+        } else if (currentExp < 25) {
+            saplingSvg.style.transform = 'scale(1.0)';
+        } else if (currentExp < 45) {
             saplingSvg.style.transform = 'scale(1.1)';
-        } else {
+        } else if (currentExp < 80) {
+            saplingSvg.style.transform = 'scale(1.2)';
+        } else if (currentExp < 140) {
             saplingSvg.style.transform = 'scale(1.35)'; 
+        } else {
+            saplingSvg.style.transform = 'scale(1.5)'; // 140 (含) 以上滿級
         }
     }
 
@@ -210,7 +222,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             try {
                 const response = await fetch('http://localhost:5000/api/user/fertilize', {
-                    method: 'POST'
+                    method: 'POST',
+                    credentials: 'include'
                 });
                 
                 if (!response.ok) {
@@ -311,11 +324,22 @@ document.addEventListener("DOMContentLoaded", () => {
                 // document.getElementById('你的肥料數量ID').textContent = userData.fertilizer;
             }
 
-            // 2. 依據真實點數切換路徑：1點變 tree1.json，3點變 tree2.json
-            // ⚠️ 記得確保這裡的路徑與你專案中真實的資料夾結構一致
+            // 2. 依據真實點數切換路徑：1點變 tree1.json，3點變 tree2.json等
             let treeAnimationPath = 'assets/character/tree0.json'; 
 
-            if (treePoints >= 3) {
+            if (treePoints >= 140) {
+                treeAnimationPath = 'assets/character/tree8.json'; // 假設你未來有 tree8.json
+            } else if (treePoints >= 80) {
+                treeAnimationPath = 'assets/character/tree7.json'; 
+            } else if (treePoints >= 45) {
+                treeAnimationPath = 'assets/character/tree6.json'; 
+            } else if (treePoints >= 25) {
+                treeAnimationPath = 'assets/character/tree5.json'; 
+            } else if (treePoints >= 15) {
+                treeAnimationPath = 'assets/character/tree4.json'; 
+            } else if (treePoints >= 8) {
+                treeAnimationPath = 'assets/character/tree3.json'; 
+            } else if (treePoints >= 3) {
                 treeAnimationPath = 'assets/character/tree2.json';
             } else if (treePoints >= 1) {
                 treeAnimationPath = 'assets/character/tree1.json';
