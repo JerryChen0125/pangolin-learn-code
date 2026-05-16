@@ -44,8 +44,25 @@ document.addEventListener("DOMContentLoaded", () => {
         if(Math.random() > 0.6) {
             const particle = document.createElement('div');
             particle.classList.add('magic-particle');
-            particle.style.left = (window.innerWidth / 2 - 60 + Math.random() * 120) + 'px';
-            particle.style.bottom = (20 + Math.random() * 20) + 'px';
+            
+            // 抓取小樹苗容器的位置，以此為發光點的基準
+            const saplingContainer = document.querySelector('.sapling-container');
+            
+            if (saplingContainer) {
+                // 動態計算小樹苗在畫面中的確實座標
+                const rect = saplingContainer.getBoundingClientRect();
+                const saplingBottom = window.innerHeight - rect.bottom; 
+                const saplingCenterLeft = rect.left + rect.width / 2;
+
+                // 讓光點在小樹苗周圍產生 (調整 X 軸與 Y 軸的亂數擴散範圍)
+                particle.style.left = (saplingCenterLeft - 50 + Math.random() * 100) + 'px';
+                particle.style.bottom = (saplingBottom - 10 + Math.random() * 40) + 'px';
+            } else {
+                // 如果找不到樹苗（防呆機制），則維持原本在畫面正下方中間的設定
+                particle.style.left = (window.innerWidth / 2 - 60 + Math.random() * 120) + 'px';
+                particle.style.bottom = (20 + Math.random() * 20) + 'px';
+            }
+
             particle.style.width = (3 + Math.random() * 4) + 'px';
             particle.style.height = particle.style.width;
             particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
