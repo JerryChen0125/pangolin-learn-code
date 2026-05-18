@@ -21,31 +21,6 @@
           </div>
           <p class="loading-text">穿山甲運動中...</p>
       </div>
-  </div>
-    
-    <div class="modal-overlay" id="sapling-modal">
-        <div class="modal-box">
-            <button class="close-btn" id="close-modal-btn">✖</button>
-            <h2 class="modal-title">櫻花樹苗成長進度</h2>
-            <div class="progress-wrapper">
-                <div class="progress-bg">
-                    <div class="progress-fill" id="progress-fill"></div>
-                    <div class="milestone-marker" style="left: 12.5%;"></div>   <div class="milestone-marker" style="left: 25%;"></div>   <div class="milestone-marker" style="left: 37.5%;"></div>   <div class="milestone-marker" style="left: 50%;"></div>  <div class="milestone-marker" style="left: 62.5%;"></div>  <div class="milestone-marker" style="left: 75%;"></div>  <div class="milestone-marker" style="left: 87.5%;"></div>  </div>
-                <div class="progress-labels">
-                    <span class="label" style="left: 0%;">0</span>
-                    <span class="label" style="left: 12.5%;">1</span>
-                    <span class="label" style="left: 25%;">3</span>
-                    <span class="label" style="left: 37.5%;">8</span>
-                    <span class="label" style="left: 50%;">15</span>
-                    <span class="label" style="left: 62.5%;">25</span>
-                    <span class="label" style="left: 75%;">45</span>
-                    <span class="label" style="left: 87.5%;">80</span>
-                    <span class="label" style="left: 100%;">140</span>
-                </div>
-            </div>
-            <div class="progress-text" id="progress-text">0 / 140</div>
-            <button class="fertilize-btn" id="fertilize-btn">💧 灌肥料</button>
-        </div>
     </div>
 
     <div class="scene">
@@ -83,6 +58,35 @@
             </div>
         </div>
 
+        <div class="tree-panel-container">
+            <div class="status-header">🌸 櫻花樹苗進度</div>
+            <div class="progress-text" id="progress-text">0 / 140</div>
+            <div class="progress-wrapper">
+                <div class="progress-bg">
+                    <div class="progress-fill" id="progress-fill"></div>
+                    <div class="milestone-marker" style="left: 12.5%;"></div>   
+                    <div class="milestone-marker" style="left: 25%;"></div>   
+                    <div class="milestone-marker" style="left: 37.5%;"></div>   
+                    <div class="milestone-marker" style="left: 50%;"></div>  
+                    <div class="milestone-marker" style="left: 62.5%;"></div>  
+                    <div class="milestone-marker" style="left: 75%;"></div>  
+                    <div class="milestone-marker" style="left: 87.5%;"></div>  
+                </div>
+                <div class="progress-labels">
+                    <span class="label" style="left: 0%;">0</span>
+                    <span class="label" style="left: 12.5%;">1</span>
+                    <span class="label" style="left: 25%;">3</span>
+                    <span class="label" style="left: 37.5%;">8</span>
+                    <span class="label" style="left: 50%;">15</span>
+                    <span class="label" style="left: 62.5%;">25</span>
+                    <span class="label" style="left: 75%;">45</span>
+                    <span class="label" style="left: 87.5%;">80</span>
+                    <span class="label" style="left: 100%;">140</span>
+                </div>
+            </div>
+            <button class="panel-fertilize-btn" id="fertilize-btn">💧 灌肥料</button>
+        </div>
+
         <div class="objects-container" id="objects">
             <div class="butterfly-wrapper">
                 <div class="butterfly">
@@ -109,7 +113,7 @@
                 <div class="hole" id="hole-1" title="準備進入！"></div>
             </div>
             
-            </div>
+        </div>
     </div>
 
     <script src="./js/levels.js"></script>

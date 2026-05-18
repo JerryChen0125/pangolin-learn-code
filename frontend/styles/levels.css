@@ -223,23 +223,22 @@ body {
 5. 互動關卡區 (地洞與告示牌) 
 ========================================= */
 
-/* 🌟 新增：中央關卡區域 (放置地洞與告示牌) */
+/* 🌟 中央關卡區域 (放置地洞與告示牌) */
 .center-level-zone {
     position: absolute;
     left: 50%; 
-    top: 78%;  /* 🔧 放置在小樹苗正前方 (從 140% 改為 78%，相對於整個螢幕) */
+    top: 78%;  
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
     pointer-events: auto;
-    z-index: 5; /* 確保層級在樹苗前方且可點擊 */
+    z-index: 5; 
 }
 
-/* 原本的 level-zone 專門留給穿山甲與對話框 */
 .level-zone {
     position: absolute;
-    left: 68%;  /* 🔧 修改：從原本的 80% 改為 68%，讓穿山甲往左移到紅框處 */
-    top: 78%;   /* 🔧 保持與地洞一樣的水平高度 (從 70% 改為 78% 讓牠確實踩在地上) */
+    left: 68%;  
+    top: 78%;   
     transform: translate(-50%, -50%);
     width: 120px;
     height: 100px;
@@ -331,67 +330,46 @@ body {
 }
 
 /* =========================================
-6. 樹苗互動彈出視窗
+6. 右上角獨立的樹苗進度與灌溉面板
 ========================================= */
-.modal-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(4px);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 1000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-
-.modal-overlay.active {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.modal-box {
-    background: linear-gradient(to bottom right, #fff0f5, #ffe4e1);
-    border: 4px solid #ffb7c5;
-    border-radius: 25px;
-    padding: 35px 40px;
-    width: 380px;
-    text-align: center;
-    box-shadow: 0 15px 40px rgba(0,0,0,0.3), inset 0 0 20px rgba(255, 255, 255, 0.8);
-    position: relative;
-    transform: translateY(30px) scale(0.9);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.modal-overlay.active .modal-box {
-    transform: translateY(0) scale(1);
-}
-
-.modal-title {
-    color: #d81b60;
-    font-size: 1.8rem;
-    margin-top: 0;
-    margin-bottom: 25px;
-    text-shadow: 2px 2px 0 #fff;
-    font-weight: 900;
-    letter-spacing: 2px;
-}
-
-.close-btn {
+.tree-panel-container {
     position: absolute;
-    top: 15px; right: 20px;
-    background: none; border: none;
-    font-size: 1.8rem;
-    color: #ffb7c5;
-    cursor: pointer;
-    transition: transform 0.2s, color 0.2s;
+    top: 20px;
+    right: 20px; /* 🌟 釘在右上角 */
+    width: 270px;
+    
+    /* 套用與左側選單一樣的玻璃風格 */
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(255, 228, 225, 0.7) 100%);
+    backdrop-filter: blur(5px);
+    border: 2px solid rgba(255, 183, 197, 0.8); 
+    border-radius: 8px;
+    padding: 15px;
+    box-shadow: 2px 4px 15px rgba(255, 183, 197, 0.4); 
+    z-index: 100;
+    
+    text-align: center;
+    font-family: '微軟正黑體', sans-serif;
 }
 
-.close-btn:hover {
-    transform: rotate(90deg) scale(1.1);
-    color: #ff69b4;
+.tree-panel-container .status-header {
+    color: #d81b60;
+    font-weight: 900;
+    font-size: 1.1rem;
+    margin-bottom: 5px;
+    text-shadow: 1px 1px 0 #fff;
+    letter-spacing: 1px;
+    
+    /* 加上虛線下底線，呼應左側 */
+    border-bottom: 2px dashed rgba(255, 183, 197, 0.8); 
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+}
+
+.tree-panel-container .progress-text {
+    font-size: 1.2rem;
+    color: #4e342e;
+    font-weight: bold;
+    margin-bottom: 12px;
 }
 
 .progress-wrapper {
@@ -403,84 +381,73 @@ body {
 .progress-bg {
     position: relative;
     width: 100%;
-    height: 30px;
-    background: #e0e0e0;
-    border-radius: 15px;
+    height: 20px; 
+    background: rgba(255, 255, 255, 0.9);
+    border-radius: 10px;
     overflow: hidden;
-    box-shadow: inset 0 3px 6px rgba(0,0,0,0.2);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+    border: 1px solid rgba(255, 183, 197, 0.5);
 }
 
 .progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #a8ff78, #78ffd6);
+    background: linear-gradient(90deg, #ff9a9e, #D81B60); 
     width: 0%;
     transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .milestone-marker {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: rgba(255, 255, 255, 0.95);
+    top: 0; bottom: 0; width: 3px;
+    background: rgba(255, 255, 255, 0.9);
     z-index: 5;
-    box-shadow: -1px 0 4px rgba(0,0,0,0.2);
+    box-shadow: -1px 0 2px rgba(0,0,0,0.1);
     transform: translateX(-50%);
 }
 
 .progress-labels {
     position: relative;
     width: 100%;
-    height: 25px; /* 🌟 恢復原本的單排高度 */
-    margin-top: 8px;
+    height: 15px;
+    margin-top: 6px;
 }
 
 .progress-labels .label {
     position: absolute;
     transform: translateX(-50%);
-    font-size: 0.75rem;
+    font-size: 0.65rem; 
     color: #d81b60;
     font-weight: bold;
     text-shadow: 1px 1px 0 #fff;
     white-space: nowrap;
 }
 
-.progress-labels .label:first-child {
-    transform: translateX(5px);
-}
+.progress-labels .label:first-child { transform: translateX(2px); }
+.progress-labels .label:last-child { transform: translateX(calc(-100% - 2px)); }
 
-.progress-labels .label:last-child {
-    transform: translateX(calc(-100% - 5px));
-}
-
-.progress-text {
-    font-size: 1.2rem;
-    color: #555;
-    font-weight: bold;
-    margin-bottom: 25px;
-}
-
-.fertilize-btn {
-    background: linear-gradient(135deg, #a8ff78, #4CAF50);
+.panel-fertilize-btn {
+    background: linear-gradient(135deg, #F06292, #D81B60);
     border: none;
-    padding: 12px 35px;
-    font-size: 1.3rem;
+    padding: 10px 0;
+    font-size: 1.1rem;
     color: white;
-    border-radius: 30px;
+    border-radius: 25px;
     cursor: pointer;
-    box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
-    transition: all 0.2s;
+    width: 100%;
     font-weight: bold;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3);
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    margin-top: 5px;
 }
 
-.fertilize-btn:hover {
-    transform: translateY(-3px) scale(1.05);
-    box-shadow: 0 8px 20px rgba(76, 175, 80, 0.6);
+.panel-fertilize-btn:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 6px 15px rgba(216, 27, 96, 0.5);
 }
 
-.fertilize-btn:active {
-    transform: translateY(1px) scale(0.95);
+.panel-fertilize-btn:active {
+    transform: translateY(1px) scale(0.98);
 }
 
 /* =========================================
@@ -505,14 +472,12 @@ body {
 }
 
 /* =========================================
-   🌟 穿山甲引導員與對話框 (已移動到樹苗旁邊並修正結構)
+   🌟 穿山甲引導員與對話框
 ========================================= */
 .pangolin-guide {
     position: absolute;
-    /* 🌟 修改：將穿山甲移到場景的 60% 處 (小樹苗是 50%)，並對齊底部 */
     left: 60%; 
     top: 66%;
-    /* 使用 transform 來讓穿山甲的底邊中心點對齊 (left, top) 所定義的點 */
     transform: translate(-50%, -100%); 
     
     display: flex;
@@ -522,7 +487,6 @@ body {
     pointer-events: none; 
 }
 
-/* 以下的 CSS 可以保持不變，因為它們是相對於 .pangolin-guide 定位的 */
 .pangolin-img {
     width: 180px;
     height: 180px; 
@@ -530,7 +494,6 @@ body {
     animation: breathe 3s ease-in-out infinite; 
 }
 
-/* 對話框仍然維持在穿山甲的左上方 */
 .speech-bubble {
     background: #fff;
     border: 3px solid #ffb7c5;
@@ -552,7 +515,6 @@ body {
     animation: floatUpDn 2s ease-in-out infinite alternate;
 }
 
-/* 對話框底部的三角箭頭 */
 .speech-bubble::after {
     content: '';
     position: absolute;
@@ -586,28 +548,21 @@ body {
 /* 🌟 設定狗狗容器的大小與初始位置 */
 #dog-container {
     position: absolute;
-    top: 50%;              /* 放在畫面垂直正中間 */
-    /* 🌟 核心修改：加上 scaleX(-1) 讓狗狗水平翻轉，這樣他就會面向右邊了！ */
+    top: 50%;              
     transform: translateY(-50%) scaleX(-1); 
-    left: -300px;          /* 初始位置設定在畫面左側很外面 */
-    width: 250px;          /* 把狗狗放大！ */
+    left: -300px;          
+    width: 250px;          
     height: 250px;
     z-index: 9999;
 }
 
-/* 🌟 當 JS 加上這個 class 時，就會觸發跑動的 CSS 動畫 */
 .run-dog {
     animation: runRight 1.5s linear forwards; 
 }
 
-/* 🌟 從左側移動到右側的關鍵影格 */
 @keyframes runRight {
-    0% {
-        left: -300px;
-    }
-    100% {
-        left: 100vw; /* 跑到右側畫面外 */
-    }
+    0% { left: -300px; }
+    100% { left: 100vw; }
 }
 
 /* =========================================
@@ -615,20 +570,19 @@ body {
 ========================================= */
 .custom-loader {
     position: absolute;
-    top: 65%; /* 放在狗狗的下方 */
-    left: 0; /* 🌟 改為從畫面最左側開始 */
-    width: 100%; /* 🌟 寬度改為 100%，貫穿整個螢幕 */
+    top: 65%; 
+    left: 0; 
+    width: 100%; 
     text-align: center;
-    z-index: 9998; /* 確保不會擋到狗狗 */
+    z-index: 9998; 
 }
 
 .custom-loader .transition-progress-wrapper {
     width: 100%;
     height: 12px;
-    background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
-    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
+    background-color: rgba(255, 183, 197, 0.3); 
+    border-radius: 0; 
     overflow: hidden;
-    /* 🌟 改成只有上下邊框，避免左右邊緣產生奇怪的縫隙 */
     border-top: 2px solid #ffb7c5; 
     border-bottom: 2px solid #ffb7c5;
     border-left: none;
@@ -638,21 +592,20 @@ body {
 
 .custom-loader .transition-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
+    background: linear-gradient(90deg, #ffb7c5, #ff69b4); 
     width: 0%;
-    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
+    border-radius: 0; 
 }
 
 .custom-loader .loading-text {
     margin-top: 10px;
-    color: #d81b60; /* 深櫻花粉字體 */
+    color: #d81b60; 
     font-weight: bold;
     letter-spacing: 2px;
     font-size: 14px;
-    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; /* 白邊效果確保文字清晰 */
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; 
 }
 
-/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合狗狗跑動時間) */
 .transition-active .transition-progress-fill {
     animation: fillProgress 1.5s linear forwards;
 }
@@ -664,7 +617,6 @@ body {
 
 /* levels.css */
 #watering-can-container {
-    /* 確保澆水壺在樹苗上方稍微偏移，看起來像在澆水 */
     margin-left: 20px; 
     filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
 }

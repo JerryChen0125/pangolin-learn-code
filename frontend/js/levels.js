@@ -170,11 +170,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 樹苗互動視窗與肥料進度條邏輯
+    // 面板樹苗進度與肥料邏輯 (已移除彈出視窗)
     // =========================================
     const saplingTrigger = document.getElementById('sapling-trigger');
-    const modalOverlay = document.getElementById('sapling-modal');
-    const closeModalBtn = document.getElementById('close-modal-btn');
     const fertilizeBtn = document.getElementById('fertilize-btn');
     const progressFill = document.getElementById('progress-fill');
     const progressText = document.getElementById('progress-text');
@@ -248,24 +246,6 @@ document.addEventListener("DOMContentLoaded", () => {
         fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
     }
 
-    if (saplingTrigger && modalOverlay) {
-        saplingTrigger.addEventListener('click', () => {
-            if (isTransitioning) return;
-            updateProgressBar();
-            updateFertilizerBtn();
-            modalOverlay.classList.add('active');
-        });
-    }
-
-    if (closeModalBtn && modalOverlay) {
-        closeModalBtn.addEventListener('click', () => {
-            modalOverlay.classList.remove('active');
-        });
-        modalOverlay.addEventListener('click', (e) => {
-            if (e.target === modalOverlay) modalOverlay.classList.remove('active');
-        });
-    }
-
     if (fertilizeBtn) {
         fertilizeBtn.addEventListener('click', async () => {
             if (fertilizerCount <= 0) {
@@ -284,7 +264,7 @@ document.addEventListener("DOMContentLoaded", () => {
             updateProgressBar();
             updateFertilizerBtn();
             
-            // 🌟 核心同步更新：施肥後立即重新渲染樹苗動畫！
+            // 🌟 核心同步更新：施肥後立即重新渲染樹苗動畫！(現在在背景直接看得到)
             renderTreeAnimation(currentExp);
 
             playFertilizeEffect();
@@ -318,12 +298,21 @@ document.addEventListener("DOMContentLoaded", () => {
             setTimeout(() => {
                 const particle = document.createElement('div');
                 particle.classList.add('magic-particle'); 
-                particle.style.left = (window.innerWidth / 2 - 40 + Math.random() * 80) + 'px';
-                particle.style.bottom = (20 + Math.random() * 80) + 'px'; 
+                
+                // 🌟 特效改為從小樹苗的周圍產生，而不是正中間
+                const saplingContainer = document.querySelector('.sapling-container');
+                if(saplingContainer) {
+                    const rect = saplingContainer.getBoundingClientRect();
+                    const saplingBottom = window.innerHeight - rect.bottom; 
+                    const saplingCenterLeft = rect.left + rect.width / 2;
+                    particle.style.left = (saplingCenterLeft - 40 + Math.random() * 80) + 'px';
+                    particle.style.bottom = (saplingBottom + 20 + Math.random() * 80) + 'px'; 
+                }
+
                 particle.style.width = '8px';
                 particle.style.height = '8px';
-                particle.style.background = '#81C784'; 
-                particle.style.boxShadow = '0 0 10px #81C784';
+                particle.style.background = '#ff9a9e'; // 特效也改成粉色
+                particle.style.boxShadow = '0 0 10px #ff9a9e';
                 particle.style.zIndex = '1001'; 
                 objectsContainer.appendChild(particle);
                 
