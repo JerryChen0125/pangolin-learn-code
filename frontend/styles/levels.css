@@ -431,7 +431,7 @@ body {
 .progress-labels {
     position: relative;
     width: 100%;
-    height: 25px;
+    height: 25px; /* 🌟 恢復原本的單排高度 */
     margin-top: 8px;
 }
 

@@ -121,6 +121,55 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
+    // 🌟 定義共用的樹苗動畫渲染函式 (同步更新用)
+    // =========================================
+    let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
+
+    function renderTreeAnimation(treePoints) {
+        const saplingLottieContainer = document.getElementById('sapling-lottie-container');
+        if (!saplingLottieContainer) return;
+
+        // 依據真實點數切換路徑
+        let treeAnimationPath = 'assets/character/tree0.json'; 
+
+        if (treePoints >= 140) {
+            treeAnimationPath = 'assets/character/tree8.json';
+        } else if (treePoints >= 80) {
+            treeAnimationPath = 'assets/character/tree7.json'; 
+        } else if (treePoints >= 45) {
+            treeAnimationPath = 'assets/character/tree6.json'; 
+        } else if (treePoints >= 25) {
+            treeAnimationPath = 'assets/character/tree5.json'; 
+        } else if (treePoints >= 15) {
+            treeAnimationPath = 'assets/character/tree4.json'; 
+        } else if (treePoints >= 8) {
+            treeAnimationPath = 'assets/character/tree3.json'; 
+        } else if (treePoints >= 3) {
+            treeAnimationPath = 'assets/character/tree2.json';
+        } else if (treePoints >= 1) {
+            treeAnimationPath = 'assets/character/tree1.json';
+        }
+
+        console.log(`目前樹苗成長值為: ${treePoints}，準備載入動畫: ${treeAnimationPath}`);
+
+        // ⚠️ 必須先銷毀舊的動畫，否則多個 SVG 會疊加在一起
+        if (currentTreeAnimInstance) {
+            currentTreeAnimInstance.destroy();
+        } else {
+            saplingLottieContainer.innerHTML = ''; // 備用的防呆清除
+        }
+
+        // 執行 Lottie 動畫渲染並存入實例變數
+        currentTreeAnimInstance = lottie.loadAnimation({
+            container: saplingLottieContainer, 
+            renderer: 'svg',           
+            loop: true,                
+            autoplay: true,            
+            path: treeAnimationPath            
+        });
+    }
+
+    // =========================================
     // 樹苗互動視窗與肥料進度條邏輯
     // =========================================
     const saplingTrigger = document.getElementById('sapling-trigger');
@@ -152,17 +201,44 @@ document.addEventListener("DOMContentLoaded", () => {
                 
                 updateProgressBar();
                 updateFertilizerBtn();
+                
+                // 🌟 初次取得資料後渲染樹苗
+                renderTreeAnimation(currentExp);
             }
         } catch (error) {
             console.error('取得樹苗資料失敗', error);
         }
     }
     
+    // 初始化呼叫
     fetchTreeData();
 
     function updateProgressBar() {
         if (!progressFill || !progressText) return;
-        const percentage = Math.min((currentExp / maxExp) * 100, 100);
+        
+        // 🌟 定義櫻花樹成長的各個里程碑
+        const milestones = [0, 1, 3, 8, 15, 25, 45, 80, maxExp];
+        let percentage = 0;
+
+        if (currentExp >= maxExp) {
+            percentage = 100;
+        } else {
+            // 將每個區間在視覺上視為等寬 (100% / 8個區間 = 12.5%)
+            for (let i = 0; i < milestones.length - 1; i++) {
+                if (currentExp >= milestones[i] && currentExp < milestones[i+1]) {
+                    const segmentStart = milestones[i];
+                    const segmentEnd = milestones[i+1];
+                    // 計算在當前「這個小區間」內的真實進度比例
+                    const segmentProgress = (currentExp - segmentStart) / (segmentEnd - segmentStart);
+                    
+                    const segmentWidth = 100 / 8; // 每個視覺區間佔 12.5%
+                    // 基礎視覺百分比 + 小區間內的進展
+                    percentage = (i * segmentWidth) + (segmentProgress * segmentWidth);
+                    break;
+                }
+            }
+        }
+
         progressFill.style.width = percentage + '%';
         progressText.innerText = `${currentExp} / ${maxExp}`;
     }
@@ -171,7 +247,6 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!fertilizeBtn) return;
         fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
     }
-
 
     if (saplingTrigger && modalOverlay) {
         saplingTrigger.addEventListener('click', () => {
@@ -208,6 +283,9 @@ document.addEventListener("DOMContentLoaded", () => {
             
             updateProgressBar();
             updateFertilizerBtn();
+            
+            // 🌟 核心同步更新：施肥後立即重新渲染樹苗動畫！
+            renderTreeAnimation(currentExp);
 
             playFertilizeEffect();
 
@@ -224,10 +302,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 console.error(error);
                 alert('哎呀！網路似乎有點問題，肥料沒有成功紀錄喔。');
                 
+                // 若後端請求失敗則退回前端狀態
                 fertilizerCount += 1;
                 currentExp -= 1;
                 updateProgressBar();
                 updateFertilizerBtn();
+                renderTreeAnimation(currentExp); // 狀態退回時也把動畫退回
             }
         });
     }
@@ -291,70 +371,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 🌟 載入小樹苗 Lottie JSON 動畫 (連接資料庫)
-    // =========================================
-    async function loadSaplingAnimation() {
-        const saplingLottieContainer = document.getElementById('sapling-lottie-container');
-        if (!saplingLottieContainer) return;
-
-        try {
-            // 1. 向後端請求使用者的資源狀態 (記得帶上 credentials 以通過 user_id 驗證)
-            const response = await fetch('http://localhost:5000/api/user/petals', {
-                method: 'GET',
-                credentials: 'include' 
-            });
-
-            let treePoints = 0;
-            if (response.ok) {
-                const userData = await response.json();
-                // 🌟 從資料庫取得真實的樹苗成長階段
-                treePoints = userData.tree_growing; 
-                
-                // 如果你的 UI 上有顯示肥料數量的地方，也可以在這裡順便更新
-                // document.getElementById('你的肥料數量ID').textContent = userData.fertilizer;
-            }
-
-            // 2. 依據真實點數切換路徑：1點變 tree1.json，3點變 tree2.json等
-            let treeAnimationPath = 'assets/character/tree0.json'; 
-
-            if (treePoints >= 140) {
-                treeAnimationPath = 'assets/character/tree8.json'; // 假設你未來有 tree8.json
-            } else if (treePoints >= 80) {
-                treeAnimationPath = 'assets/character/tree7.json'; 
-            } else if (treePoints >= 45) {
-                treeAnimationPath = 'assets/character/tree6.json'; 
-            } else if (treePoints >= 25) {
-                treeAnimationPath = 'assets/character/tree5.json'; 
-            } else if (treePoints >= 15) {
-                treeAnimationPath = 'assets/character/tree4.json'; 
-            } else if (treePoints >= 8) {
-                treeAnimationPath = 'assets/character/tree3.json'; 
-            } else if (treePoints >= 3) {
-                treeAnimationPath = 'assets/character/tree2.json';
-            } else if (treePoints >= 1) {
-                treeAnimationPath = 'assets/character/tree1.json';
-            }
-
-            console.log(`目前樹苗成長值為: ${treePoints}，準備載入動畫: ${treeAnimationPath}`);
-
-            // 3. 執行 Lottie 動畫渲染
-            lottie.loadAnimation({
-                container: saplingLottieContainer, 
-                renderer: 'svg',           
-                loop: true,                
-                autoplay: true,            
-                path: treeAnimationPath            
-            });
-
-        } catch (error) {
-            console.error('獲取樹苗狀態失敗:', error);
-        }
-    }
-
-    // 執行載入動畫的函數
-    loadSaplingAnimation();
-
-    // =========================================
     // 🌟 載入澆水壺 Lottie JSON 動畫 (wmg_water.json)
     // =========================================
     const waterContainer = document.getElementById('watering-can-container');
@@ -387,18 +403,14 @@ document.addEventListener("DOMContentLoaded", () => {
             // 動畫播完後隱藏
             waterContainer.style.display = 'none';
             console.log("澆水完成！");
-            
-            // 這裡可以觸發原本長大或彈出視窗的邏輯
-            // openSaplingModal(); 
         };
     }
 
     // === 綁定點擊事件 ===
-    // ⚠️ 這裡的 const saplingTrigger... 整行刪除，因為上面第 125 行已經宣告過了！
     if (saplingTrigger) {
         saplingTrigger.addEventListener('click', () => {
             // 點擊樹苗時先播放澆水動畫
             playWateringAction();
         });
     }
-}); 
+});
