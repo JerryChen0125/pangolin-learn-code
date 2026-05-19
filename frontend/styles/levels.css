@@ -47,8 +47,10 @@ body {
     display: flex;
     align-items: center;
     border-bottom: 2px dashed rgba(255, 183, 197, 0.8); 
-    padding-bottom: 8px;
+    padding-bottom: 12px; /* 🌟 增加下方留白，將虛線往下推 */
     margin-bottom: 15px; 
+    padding-left: 42px; /* 稍微增加左側空間給圓形按鈕 */
+    min-height: 36px; /* 🌟 確保標題區塊高度足以容納圓形按鈕 */
 }
 
 .header-icon {
@@ -335,10 +337,9 @@ body {
 .tree-panel-container {
     position: absolute;
     top: 20px;
-    right: 20px; /* 🌟 釘在右上角 */
+    right: 20px; 
     width: 270px;
     
-    /* 套用與左側選單一樣的玻璃風格 */
     background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(255, 228, 225, 0.7) 100%);
     backdrop-filter: blur(5px);
     border: 2px solid rgba(255, 183, 197, 0.8); 
@@ -355,14 +356,19 @@ body {
     color: #d81b60;
     font-weight: 900;
     font-size: 1.1rem;
-    margin-bottom: 5px;
     text-shadow: 1px 1px 0 #fff;
     letter-spacing: 1px;
     
-    /* 加上虛線下底線，呼應左側 */
     border-bottom: 2px dashed rgba(255, 183, 197, 0.8); 
-    padding-bottom: 8px;
+    padding-bottom: 12px; /* 🌟 增加下方留白，將虛線往下推 */
     margin-bottom: 12px;
+    
+    display: flex;               /* 🌟 增加 flex 確保高度撐開且文字對齊 */
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;            /* 🌟 確保標題區塊高度足以容納圓形按鈕 */
+    padding-right: 38px;         /* 🌟 右側預留空間，避免文字跟按鈕太擠 */
+    padding-left: 10px;          /* 平衡左側視覺 */
 }
 
 .tree-panel-container .progress-text {
@@ -615,17 +621,16 @@ body {
     100% { width: 100%; }
 }
 
-/* levels.css */
 #watering-can-container {
     margin-left: 20px; 
     filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
 }
 
 /* =========================================
-   8. 面板摺疊功能
+   8. 面板摺疊功能 (🌟 左右完美對稱圓形外框設計)
 ========================================= */
 
-/* --- 左側面板動畫與隱藏狀態 --- */
+/* --- 🌟 左側面板與按鈕 --- */
 .quest-panel {
     transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -634,35 +639,47 @@ body {
     transform: translateX(calc(-100% - 20px));
 }
 
-/* 左側切換按鈕 (掛在面板右側邊緣) */
+/* 展開時：圓形內嵌在左上角 */
 .left-toggle-btn {
     position: absolute;
-    right: -35px; 
-    top: 15px;
-    width: 35px;
-    height: 50px;
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    left: 15px; 
+    top: 15px; /* 🌟 確保垂直置中，與容器內距齊平 */
+    width: 34px; 
+    height: 34px;
+    background: rgba(255, 255, 255, 0.6);
     border: 2px solid rgba(255, 183, 197, 0.8);
-    border-left: none; 
-    border-radius: 0 10px 10px 0;
+    border-radius: 50%; 
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     color: #d81b60;
     font-weight: bold;
-    font-size: 1.2rem;
-    box-shadow: 4px 4px 10px rgba(255, 183, 197, 0.3);
+    font-size: 1.1rem;
     z-index: 101;
-    transition: all 0.2s ease;
+    box-shadow: 0 2px 5px rgba(255, 183, 197, 0.2);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .left-toggle-btn:hover {
     background: #ffb7c5;
     color: white;
+    transform: scale(1.1); 
 }
 
-/* --- 右側面板動畫與隱藏狀態 --- */
+/* 摺疊時：滑到面板右側凸出 */
+.quest-panel.collapsed .left-toggle-btn {
+    left: calc(100% + 12px); 
+    top: 15px;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    border: 2px solid rgba(255, 183, 197, 0.8); 
+    border-radius: 50%; 
+    box-shadow: 4px 4px 10px rgba(255, 183, 197, 0.3);
+}
+
+/* --- 🌟 右側面板與按鈕 --- */
 .tree-panel-container {
     transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -671,30 +688,42 @@ body {
     transform: translateX(calc(100% + 20px));
 }
 
-/* 🌟 右側切換按鈕：與左側按鈕完全對稱 (掛在面板左側邊緣) */
+/* 展開時：圓形內嵌在右上角 */
 .right-toggle-btn {
     position: absolute;
-    left: -35px; /* 凸出面板左側 */
-    top: 15px;
-    width: 35px; /* 與左邊寬度一致 */
-    height: 50px; /* 與左邊高度一致 */
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    right: 15px; 
+    top: 15px; /* 🌟 確保垂直置中，與容器內距齊平 */
+    width: 34px; 
+    height: 34px;
+    background: rgba(255, 255, 255, 0.6);
     border: 2px solid rgba(255, 183, 197, 0.8);
-    border-right: none; /* 與面板連接處不顯示邊框 */
-    border-radius: 10px 0 0 10px; /* 改為左側圓角 */
+    border-radius: 50%; 
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
     color: #d81b60;
     font-weight: bold;
-    font-size: 1.2rem;
-    box-shadow: -4px 4px 10px rgba(255, 183, 197, 0.3); /* 陰影往左投射 */
+    font-size: 1.1rem;
     z-index: 101;
-    transition: all 0.2s ease;
+    box-shadow: 0 2px 5px rgba(255, 183, 197, 0.2);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .right-toggle-btn:hover {
     background: #ffb7c5;
     color: white;
+    transform: scale(1.1);
+}
+
+/* 摺疊時：滑到面板左側凸出 */
+.tree-panel-container.collapsed .right-toggle-btn {
+    right: calc(100% + 12px); 
+    top: 15px;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    border: 2px solid rgba(255, 183, 197, 0.8); 
+    border-radius: 50%; 
+    box-shadow: -4px 4px 10px rgba(255, 183, 197, 0.3);
 }
