@@ -402,4 +402,25 @@ document.addEventListener("DOMContentLoaded", () => {
             playWateringAction();
         });
     }
+
+    // =========================================
+    // 🌟 面板摺疊與展開邏輯
+    // =========================================
+    const questPanel = document.querySelector('.quest-panel');
+    const leftToggleBtn = document.getElementById('left-toggle');
+    
+    if (questPanel && leftToggleBtn) {
+        leftToggleBtn.addEventListener('click', () => {
+            questPanel.classList.toggle('collapsed');
+        });
+    }
+
+    const treePanel = document.querySelector('.tree-panel-container');
+    const rightToggleBtn = document.getElementById('right-toggle');
+    
+    if (treePanel && rightToggleBtn) {
+        rightToggleBtn.addEventListener('click', () => {
+            treePanel.classList.toggle('collapsed');
+        });
+    }
 });

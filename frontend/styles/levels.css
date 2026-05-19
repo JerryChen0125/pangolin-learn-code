@@ -426,7 +426,7 @@ body {
 .progress-labels .label:last-child { transform: translateX(calc(-100% - 2px)); }
 
 .panel-fertilize-btn {
-    background: linear-gradient(135deg, #F06292, #D81B60);
+    background: linear-gradient(135deg, #ffb7c5, #ff8da1);
     border: none;
     padding: 10px 0;
     font-size: 1.1rem;
@@ -435,15 +435,15 @@ body {
     cursor: pointer;
     width: 100%;
     font-weight: bold;
-    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
-    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.3);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 10px rgba(255, 141, 161, 0.4);
     transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     margin-top: 5px;
 }
 
 .panel-fertilize-btn:hover {
     transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 6px 15px rgba(216, 27, 96, 0.5);
+    box-shadow: 0 6px 15px rgba(255, 141, 161, 0.6);
 }
 
 .panel-fertilize-btn:active {
@@ -619,4 +619,82 @@ body {
 #watering-can-container {
     margin-left: 20px; 
     filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.5));
+}
+
+/* =========================================
+   8. 面板摺疊功能
+========================================= */
+
+/* --- 左側面板動畫與隱藏狀態 --- */
+.quest-panel {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.quest-panel.collapsed {
+    transform: translateX(calc(-100% - 20px));
+}
+
+/* 左側切換按鈕 (掛在面板右側邊緣) */
+.left-toggle-btn {
+    position: absolute;
+    right: -35px; 
+    top: 15px;
+    width: 35px;
+    height: 50px;
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    border: 2px solid rgba(255, 183, 197, 0.8);
+    border-left: none; 
+    border-radius: 0 10px 10px 0;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #d81b60;
+    font-weight: bold;
+    font-size: 1.2rem;
+    box-shadow: 4px 4px 10px rgba(255, 183, 197, 0.3);
+    z-index: 101;
+    transition: all 0.2s ease;
+}
+
+.left-toggle-btn:hover {
+    background: #ffb7c5;
+    color: white;
+}
+
+/* --- 右側面板動畫與隱藏狀態 --- */
+.tree-panel-container {
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.tree-panel-container.collapsed {
+    transform: translateX(calc(100% + 20px));
+}
+
+/* 🌟 右側切換按鈕：與左側按鈕完全對稱 (掛在面板左側邊緣) */
+.right-toggle-btn {
+    position: absolute;
+    left: -35px; /* 凸出面板左側 */
+    top: 15px;
+    width: 35px; /* 與左邊寬度一致 */
+    height: 50px; /* 與左邊高度一致 */
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95), rgba(255, 228, 225, 0.9));
+    border: 2px solid rgba(255, 183, 197, 0.8);
+    border-right: none; /* 與面板連接處不顯示邊框 */
+    border-radius: 10px 0 0 10px; /* 改為左側圓角 */
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #d81b60;
+    font-weight: bold;
+    font-size: 1.2rem;
+    box-shadow: -4px 4px 10px rgba(255, 183, 197, 0.3); /* 陰影往左投射 */
+    z-index: 101;
+    transition: all 0.2s ease;
+}
+
+.right-toggle-btn:hover {
+    background: #ffb7c5;
+    color: white;
 }
