@@ -20,19 +20,7 @@
         <h1 class="level-title">第一關 讀取中...</h1>
         
         <div class="control-panel">
-            <div class="ai-toggle-container">
-                <span class="ai-toggle-label">🤖 AI 即時偵測</span>
-                <label class="switch">
-                    <input type="checkbox" id="ai-detect-switch">
-                    <span class="slider round"></span>
-                </label>
-            </div>
-
-            <select id="theme-selector">
-                    <option value="light">預設</option>
-                    <option value="dark">黑色</option>
-                    <option value="image">櫻花</option>
-            </select>
+            <button id="settings-btn" class="ctrl-btn" title="系統設定">⚙️</button>
             <button class="play-btn" id="btn-play">🚀 執行判題</button>
         </div>
     </header>
@@ -172,6 +160,30 @@
 
             </div>
 
+        </div>
+    </div>
+
+    <div id="settings-overlay" class="galgame-overlay">
+        <div class="galgame-dialog settings-dialog">
+            <button id="close-settings-btn" class="close-dialog-btn">✖</button>
+            <h2 class="dialog-name" style="text-align: center; margin-bottom: 25px;">⚙️ 系統設定</h2>
+            
+            <div class="settings-row">
+                <span class="settings-label">🤖 AI 即時偵測</span>
+                <label class="switch">
+                    <input type="checkbox" id="ai-detect-switch">
+                    <span class="slider round"></span>
+                </label>
+            </div>
+
+            <div class="settings-row">
+                <span class="settings-label">🎨 介面主題</span>
+                <select id="theme-selector">
+                    <option value="light">預設</option>
+                    <option value="dark">黑色</option>
+                    <option value="image">櫻花</option>
+                </select>
+            </div>
         </div>
     </div>
     

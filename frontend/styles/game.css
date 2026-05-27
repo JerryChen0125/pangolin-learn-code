@@ -306,6 +306,8 @@ body {
     display: flex; 
     gap: 8px; 
     flex-shrink: 0; /* 🌟 確保輸入區域不會因為縮排而被壓扁消失 */
+    padding-bottom: 6px; /* 🌟 新增：預留底部立體陰影與按壓時的空間 */
+    padding-right: 2px;  /* 🌟 新增：避免右側邊緣被捲軸或容器裁切 */
 }
 
 .chat-input-area input { 
@@ -891,4 +893,36 @@ body.theme-dark .play-btn {
 #vis-resizer-y::after {
     content: '⋯';
     line-height: 10px; 
+}
+
+/* =========================================
+   ⚙️ 系統設定面板專用樣式
+   ========================================= */
+.settings-dialog {
+    width: 90%;
+    max-width: 450px; /* 設定面板不需要像對話框那麼寬 */
+    padding: 30px;
+}
+
+.settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--bg-body);
+    padding: 15px 20px;
+    border-radius: 15px;
+    margin-bottom: 15px;
+    border: 2px solid var(--border-light);
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+}
+
+.settings-label {
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: var(--text-main);
+}
+
+/* 微調下拉選單在設定面板中的寬度 */
+.settings-row #theme-selector {
+    min-width: 120px;
 }

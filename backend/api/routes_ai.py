@@ -14,7 +14,7 @@ from rag import get_context_for_tutor
 
 from api.websockets import manager
 from agents.reflexion_loop import reflexion_generate
-from agents.prompts import SCAFFOLD_SYSTEM_PROMPT, SCAFFOLD_USER_MESSAGE
+from agents.prompts import SCAFFOLD_SYSTEM_PROMPT, SCAFFOLD_USER_MESSAGE, CHAT_SYSTEM_PROMPT
 from api.dependencies import get_current_user
 
 load_dotenv()
@@ -30,18 +30,20 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            safe_code = req.code[:1500] + "\n...(程式碼過長已截斷)" if len(req.code) > 1500 else req.code
-            safe_error = req.error_message[:1000] + "\n...(報錯過長已截斷)" if len(req.error_message) > 1000 else req.error_message
-            safe_message = req.message[:500] + "..." if len(req.message) > 500 else req.message
+            # 🛡️ 新增防呆保護：確保變數為 None 時不會讓 len() 崩潰
+            safe_code = (req.code[:1500] + "\n...(程式碼過長已截斷)") if req.code else ""
+            safe_error = (req.error_message[:1000] + "\n...(報錯過長已截斷)") if req.error_message else ""
+            safe_message = (req.message[:500] + "...") if req.message else ""
 
             # 🌟 修改：使用 conn.fetchrow 並更換佔位符
             level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             
             # 檢索教材
             retrieved_docs = await get_context_for_tutor(safe_message)
-            safe_docs = retrieved_docs[:2000] + "\n...(知識庫過長已截斷)" if len(retrieved_docs) > 2000 else retrieved_docs
+            safe_docs = (retrieved_docs[:2000] + "\n...(知識庫過長已截斷)") if retrieved_docs else ""
             
-            system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(
+            # 🌟 修正：改用專為聊天室設計的 CHAT_SYSTEM_PROMPT
+            system_prompt = CHAT_SYSTEM_PROMPT.format(
                 safe_docs=safe_docs,
                 level_title=level_info['title'] if level_info else '未知',
                 level_desc=level_info['description'] if level_info else '未知',
@@ -50,8 +52,12 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             )
 
             messages = [{"role": "system", "content": system_prompt}]
-            for msg in req.history[-4:]:
-                messages.append({"role": msg.role, "content": msg.content[:500]})
+            
+            # 🛡️ 確保 history 不是 None
+            if req.history:
+                for msg in req.history[-4:]:
+                    if msg.content:
+                        messages.append({"role": msg.role, "content": msg.content[:500]})
                 
             messages.append({"role": "user", "content": safe_message})
 
@@ -63,12 +69,26 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             )
             
             raw_content = response.choices[0].message.content
-            cleaned_content = clean_json_string(raw_content)
-            return json.loads(cleaned_content)
+            
+            # 🛡️ 新增 JSON 解析與相容性保護
+            try:
+                cleaned_content = clean_json_string(raw_content)
+                parsed_data = json.loads(cleaned_content)
+                
+                # 直接抓取 "reply"，若 AI 不聽話再嘗試抓取其他常見的對話鍵值
+                reply_text = parsed_data.get("reply", 
+                             parsed_data.get("message", 
+                             parsed_data.get("answer", "我收到你的訊息了！")))
+                             
+                return {"reply": reply_text}
+                
+            except Exception as json_err:
+                print(f"JSON 解析失敗: {json_err}, 內容: {raw_content}")
+                return {"reply": "穿山甲大腦有點錯亂，請換個方式再問一次看看！"}
             
     except Exception as e:
         print(f"AI Error Trace: {e}")
-        return {"reply": "連線大腦時發生了一點小錯誤"}
+        return {"reply": f"連線大腦時發生了一點小錯誤 (除錯提示: {e})"}
 
 # ==========================================
 # 2. 背景執行的 AI 反思任務

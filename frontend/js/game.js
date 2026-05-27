@@ -1165,4 +1165,34 @@ function triggerProactiveHelp(aiData) {
         isVisResizingY = false;
     });
     
+    // ==========================================
+    // 🌟 10. 系統設定面板互動邏輯
+    // ==========================================
+    const settingsBtn = document.getElementById('settings-btn');
+    const settingsOverlay = document.getElementById('settings-overlay');
+    const closeSettingsBtn = document.getElementById('close-settings-btn');
+
+    // 開啟設定面板
+    if (settingsBtn && settingsOverlay) {
+        settingsBtn.addEventListener('click', () => {
+            settingsOverlay.classList.add('active');
+        });
+    }
+
+    // 點擊叉叉關閉
+    if (closeSettingsBtn && settingsOverlay) {
+        closeSettingsBtn.addEventListener('click', () => {
+            settingsOverlay.classList.remove('active');
+        });
+    }
+    
+    // 點擊半透明黑底也能關閉面板
+    if (settingsOverlay) {
+        settingsOverlay.addEventListener('click', (e) => {
+            if (e.target === settingsOverlay) {
+                settingsOverlay.classList.remove('active');
+            }
+        });
+    }
+
 });
