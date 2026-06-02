@@ -580,6 +580,31 @@ function triggerProactiveHelp(aiData) {
     if (currentChatLog.length > 0) currentChatLog.forEach(m => appendMsg(m.content, m.role === 'assistant' ? 'ai' : 'user', null, false));
     else appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
 
+    // 🌟 新增：齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
+    const clearChatBtn = document.getElementById('clear-chat-btn');
+    if (clearChatBtn) {
+        clearChatBtn.addEventListener('click', () => {
+            if (confirm("確定要清空所有的對話紀錄嗎？（刪除後無法恢復）")) {
+                // 1. 清空記憶體陣列與快取
+                currentChatLog = [];
+                safeSet(chatKey, JSON.stringify(currentChatLog));
+                
+                // 2. 刷新聊天歷史畫面，恢復初始打招呼狀態
+                if (history) {
+                    history.innerHTML = '';
+                    appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
+                }
+
+                // 3. 貼心導航：清空後自動關閉設定面板，讓學生看到重置後的聊天室
+                const settingsOverlay = document.getElementById('settings-overlay');
+                if (settingsOverlay) {
+                    settingsOverlay.classList.remove('active');
+                }
+            }
+        });
+    }
+
+
     function sendChat() {
         const text = chatInput.value.trim(); if (!text) return;
         appendMsg(text, 'user'); chatInput.value = '';
