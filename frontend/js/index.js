@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 dogContainer.classList.add('run-dog');
             }
 
-            // 3. 等待 1.5 秒讓狗狗跑過去，再進行網頁跳轉
+            // 3. 🌟 等待 1.5 秒 (1500毫秒) 讓穿山甲跑完，再進行網頁跳轉
             setTimeout(() => {
                 window.location.href = targetUrl;
             }, 1500); 
