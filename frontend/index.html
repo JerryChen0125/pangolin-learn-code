@@ -7,21 +7,31 @@
   <link rel="stylesheet" href="styles/index.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/sakura_rain.css">
-  <!-- 🌟 引入 Lottie 函式庫 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 </head>
 
 <body>
-  <!-- 🌟 轉場遮罩：包含狗狗與進度條 -->
   <div id="page-transition">
       <div id="dog-container"></div>
       
-      <!-- 🌟 新增：進度條與載入文字區塊 -->
       <div class="custom-loader">
-          <div class="transition-progress-wrapper">
+          <div class="loader-text-top">
+              <span>目前進度：跑步中...</span>
+          </div>
+          <div class="transition-progress-wrapper vine-style">
               <div class="transition-progress-fill"></div>
           </div>
-          <p class="loading-text">穿山甲運動中...</p>
+      </div>
+          <div class="loader-labels">
+              <span style="left: 0%;">0</span>
+              <span style="left: 12.5%;">1</span>
+              <span style="left: 25%;">3</span>
+              <span style="left: 37.5%;">8</span>
+              <span style="left: 50%;">15</span>
+              <span style="left: 62.5%;">25</span>
+              <span style="left: 75%;">80</span>
+              <span style="left: 100%;">140</span>
+          </div>
       </div>
   </div>
 
