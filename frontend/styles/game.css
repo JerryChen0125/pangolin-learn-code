@@ -162,7 +162,12 @@ body {
     font-size: 15px;
     border-radius: 25px;
 }
-
+/* 滑鼠懸浮按鈕時稍微抬起並微微發光 */
+.back-btn:hover, .ctrl-btn:hover, .theme-selector-game:hover, .btn-play-game:hover, .tab-btn:not(.active):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--btn-shadow); /* 陰影加深，讓按鈕看起來變厚 */
+    filter: brightness(1.05); /* 微微提亮，增加互動感 */
+}
 /* 立體按壓動畫 */
 .back-btn:active, .ctrl-btn:active, .theme-selector-game:active, .btn-play-game:active, .tab-btn:active {
     transform: translateY(4px);
@@ -198,16 +203,41 @@ body {
 .resizer-y { height: 12px; cursor: row-resize; }
 .resizer-y::after { content: '⋯'; font-size: 20px; letter-spacing: 2px; }
 
-/* 讓面板變成可愛的圓角卡片 */
+/* 🛠️ 進階版：工藝級立體儀表板風（保留立體感，消除按鍵感） */
 .left-panel, .bottom-area, .editor-area {
     background: var(--bg-panel); 
     border-radius: 20px;
-    border: 3px solid var(--border-light);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.03);
+    
+    /* 1. 雙層精細線外框：外層用深咖啡框，內層利用 inset 陰影逼出一道奶油白細線，營造極高的工藝細節 */
+    border: 3px solid var(--border-dark);
+    
+    /* 2. 多層次軟陰影 (Layered Soft Shadows)：
+       第一層 inset 逼出內部奶油白高光邊。
+       第二層 0 2px 0 咖啡色細線，在框線下方壓出立體陰影。
+       第三、四層柔和環境光（Ambient Occlusion），讓面板穩重地「坐」在底色上，顯出厚度而非空洞。 */
+    box-shadow: inset 0 0 0 3px #ffffff,
+                0 3px 0 rgba(139, 109, 81, 0.3), 
+                0 6px 16px rgba(92, 75, 81, 0.06),
+                0 1px 3px rgba(0, 0, 0, 0.05);
+                
     overflow: hidden;
-    transition: background-color 0.3s;
+    /* 轉場動畫聚焦在邊框色與陰影的柔和過渡 */
+    transition: background-color 0.3s, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
+/* 🌟 滑鼠懸浮時：工作區完全不位移（不跳動）
+   改為邊框顏色稍微飽和加深（或變亮），且底部的軟陰影自然向外微微暈開，
+   營造出「視覺焦點聚焦、面板極具分量」的高級遊戲介面質感。 */
+.left-panel:hover, .bottom-area:hover, .editor-area:hover {
+    /* 讓咖啡色邊框在滑鼠靠近時，呈現精緻的發光/加深質感 */
+    border-color: #72563c; 
+    
+    /* 內部白邊維持，外部軟陰影擴散範圍變大、透明度稍微增加，產生極微幅的「環境光呼吸感」 */
+    box-shadow: inset 0 0 0 3px #ffffff,
+                0 3px 0 rgba(114, 86, 60, 0.4), 
+                0 12px 28px rgba(92, 75, 81, 0.12),
+                0 2px 5px rgba(0, 0, 0, 0.05);
+}
 .left-panel { width: 30%; display: flex; flex-direction: column; }
 .right-panel { flex: 1; display: flex; flex-direction: column; border: none; background: transparent; box-shadow: none; border-radius: 0; }
 .editor-area { height: 60%; display: flex; flex-direction: column; }
@@ -582,6 +612,9 @@ body.theme-dark #theme-selector {
 
 .play-btn:hover {
     background: #b9ff91; /* 滑鼠移過去稍微提亮 */
+    /* 🌟 新增：專屬的上浮與陰影加重效果 */
+    transform: translateY(-3px);
+    box-shadow: 0 7px 0 #388E3C, 0 10px 20px rgba(76, 175, 80, 0.4); 
 }
 
 /* 在極簡黑主題下，讓執行按鈕也融入整體風格 */
