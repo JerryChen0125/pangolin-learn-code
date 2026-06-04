@@ -244,24 +244,62 @@ h1 {
   display: none;
 }
 
-/* 🌟 設定狗狗容器的大小與初始位置 */
-#dog-container {
-    position: absolute;
-    top: 50%;              /* 放在畫面垂直正中間 */
-    /* 🌟 核心修改：加上 scaleX(-1) 讓狗狗水平翻轉，這樣他就會面向右邊了！ */
-    transform: translateY(-50%) scaleX(-1); 
-    left: -300px;          /* 初始位置設定在畫面左側很外面 */
-    width: 250px;          /* 把狗狗放大！ */
-    height: 250px;
-    z-index: 9999;
+/* =========================================
+   🌟 轉場遮罩專屬設定 (修復首頁排版消失問題)
+========================================= */
+#page-transition {
+    /* 1. 讓遮罩浮動於視窗上方，絕對不會推擠到原本的首頁元素 */
+    position: fixed; 
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9997; /* 確保它能覆蓋整個網站 (原本的 navbar 是 1000) */
+    
+    /* 2. 背景圖片設定 */
+    background-image: url('../assets/10.png');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    
+    /* 3. 核心修復：預設為透明隱藏，且不阻擋滑鼠點擊 */
+    opacity: 0; 
+    pointer-events: none; 
+    transition: opacity 0.4s ease; /* 柔和的淡入淡出效果 */
 }
 
-/* 🌟 當 JS 加上這個 class 時，就會觸發跑動的 CSS 動畫 */
+/* 🌟 當 JavaScript 觸發轉場時，才顯示這個遮罩 */
+#page-transition.transition-active {
+    opacity: 1;
+    pointer-events: auto; /* 轉場期間阻擋點擊，防止使用者亂按 */
+}
+
+/* =========================================
+   🌟 轉場角色容器設定 (恢復橫向跑法，草地位置)
+========================================= */
+/* 🌟 設定角色容器的大小與初始位置 */
+#dog-container {
+    position: absolute;
+    /* 🌟 將角色放置在畫面高度約 68% 的位置，讓他剛好踩在下方的草地上 */
+    top: 68%;              
+    /* 核心修改：角色水平翻轉，讓他面向右邊跑 */
+    transform: translateY(-50%) scaleX(-1); 
+    /* 初始位置：畫面左側外面 */
+    left: -300px;          
+    width: 250px;          
+    height: 250px;
+    z-index: 9999;
+    opacity: 1;            /* 恢復直接顯示 */
+    pointer-events: none;
+}
+
+/* 🌟 當 JS 觸發轉場時，執行橫向跑步動畫 */
 .run-dog {
+    /* 1.5 秒內完成跑步，線性移動 */
     animation: runRight 1.5s linear forwards; 
 }
 
-/* 🌟 從左側移動到右側的關鍵影格 */
+/* 🌟 從左側移動到右側的簡單位移 */
 @keyframes runRight {
     0% {
         left: -300px;
@@ -272,48 +310,52 @@ h1 {
 }
 
 /* =========================================
-   🌟 轉場進度條樣式
+   🌟 轉場進度條樣式 (藤蔓風格版 - 精簡文字)
 ========================================= */
 .custom-loader {
     position: absolute;
-    top: 65%; /* 放在狗狗的下方 */
-    left: 0; /* 🌟 改為從畫面最左側開始 */
-    width: 100%; /* 🌟 寬度改為 100%，貫穿整個螢幕 */
+    bottom: 5%; 
+    left: 50%; 
+    transform: translateX(-50%);
+    width: 85%; 
+    max-width: 650px; 
     text-align: center;
-    z-index: 9998; /* 確保不會擋到狗狗 */
+    z-index: 9998; 
 }
 
-.custom-loader .transition-progress-wrapper {
+/* 🌟 進度條上方的文字排版 */
+.loader-text-top {
+    display: flex;
+    /* 🌟 核心修改：將原本的 space-between 改為 center，讓剩下的文字置中 */
+    justify-content: center; 
+    color: #4e342e; /* 深咖啡色文字 */
+    font-weight: 900;
+    font-size: 1.1rem;
+    margin-bottom: 8px;
+    padding: 0 10px;
+    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
+}
+
+/* 🌟 藤蔓風格的外框 */
+.custom-loader .transition-progress-wrapper.vine-style {
+    position: relative;
     width: 100%;
-    height: 12px;
-    background-color: rgba(255, 183, 197, 0.3); /* 淺粉色軌道 */
-    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
-    overflow: hidden;
-    /* 🌟 改成只有上下邊框，避免左右邊緣產生奇怪的縫隙 */
-    border-top: 2px solid #ffb7c5; 
-    border-bottom: 2px solid #ffb7c5;
-    border-left: none;
-    border-right: none;
-    box-shadow: 0 0 10px rgba(255, 183, 197, 0.5);
+    height: 24px;
+    background-color: rgba(255, 228, 225, 0.9); 
+    border: 4px solid #6d4c41; /* 樹幹般的深色邊框 */
+    border-radius: 15px; 
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
+/* 🌟 漸層進度條本體 */
 .custom-loader .transition-progress-fill {
     height: 100%;
-    background: linear-gradient(90deg, #ffb7c5, #ff69b4); /* 深淺粉色漸層 */
+    background: linear-gradient(90deg, #ff748c, #d81b60); 
     width: 0%;
-    border-radius: 0; /* 🌟 滿版貼齊建議把圓角拿掉 */
+    border-radius: 10px; 
 }
 
-.custom-loader .loading-text {
-    margin-top: 10px;
-    color: #d81b60; /* 深櫻花粉字體 */
-    font-weight: bold;
-    letter-spacing: 2px;
-    font-size: 14px;
-    text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff; /* 白邊效果確保文字清晰 */
-}
-
-/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合狗狗跑動時間) */
+/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合剛剛改慢的狗狗跑動時間) */
 .transition-active .transition-progress-fill {
     animation: fillProgress 1.5s linear forwards;
 }

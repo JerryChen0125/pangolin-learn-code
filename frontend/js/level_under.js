@@ -77,10 +77,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     if (!Array.isArray(levelsData)) levelsData = [];
 
-    // --- 3. 恢復你原本的渲染邏輯 (使用 .stone 與百分比座標) ---
+    // --- 3. 渲染邏輯 (使用 .stone 與百分比座標) ---
     const mapContainer = document.getElementById('map-container');
-    const pathBg = document.getElementById('path-bg');
-    const pathLine = document.getElementById('path-line');
     const world = document.getElementById('underground-world');
     
     // 恢復你原本的間距計算
@@ -94,7 +92,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     levelsData.forEach((level, index) => {
         const levelId = level.id || level.level_id;
 
-        // 🌟 恢復你原本的左右晃動演算法 (35% vs 65%)
+        // 🌟 左右晃動演算法 (35% vs 65%)
         const isLeft = index % 2 === 0;
         const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
         const yPos = START_Y + (index * VERTICAL_SPACING);
@@ -109,7 +107,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         const stone = document.createElement('div');
-        stone.className = `stone ${level.status}`; // 🌟 確保使用 .stone 而非 .level-node
+        stone.className = `stone ${level.status}`; 
         stone.id = `stone-${levelId}`;
         stone.style.left = `${xPos}px`;
         stone.style.top = `${yPos}px`;
@@ -131,7 +129,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         mapContainer.appendChild(stone);
     });
 
-    if (pathBg) pathBg.setAttribute('d', pathD);
+    // 🌟 將生成的座標套用到遮罩挖洞系統與引導線上
+    const maskPathOuter = document.getElementById('mask-path-outer');
+    const maskPathInner = document.getElementById('mask-path-inner');
+    const pathLine = document.getElementById('path-line');
+
+    if (maskPathOuter) maskPathOuter.setAttribute('d', pathD);
+    if (maskPathInner) maskPathInner.setAttribute('d', pathD);
     if (pathLine) pathLine.setAttribute('d', pathD);
 
     // --- 4. 建立穿山甲吉祥物 (完全保留原版) ---

@@ -43,6 +43,7 @@ body {
     display: flex;
     flex-direction: column;
     background-color: transparent; /* 改為透明，讓外層毛玻璃透出來 */
+    overflow: hidden; /* 🌟 加上這行，確保外層容器不會被內容撐開，進而觸發內部的滾動條 */
 }
 
 .leaderboard-box {
