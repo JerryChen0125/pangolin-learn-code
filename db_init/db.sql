@@ -230,7 +230,7 @@ INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES
 (18, '20.0 30.0', '體積為: 37680.00 cm', FALSE),
 (18, '30.5 40.7', '體積為: 118884.09 cm', FALSE),
 (18, '3.55 7.0', '體積為: 277.01 cm', TRUE),
-(18, '8.05 7.6', '體積為: 1546.45 cm', TRUE);
+(18, '8.05 7.6', '體積為: 1546.45 cm', TRUE),
 (19, '5', '奇數', FALSE),
 (19, '18', '偶數', FALSE),
 (19, '6', '偶數', TRUE),
