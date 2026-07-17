@@ -7,18 +7,21 @@
     <title>地下關卡 - C語言學習平台</title>
     <link rel="stylesheet" href="./styles/level_under.css">
     <link rel="stylesheet" href="./styles/base.css">
+    <!-- 🌟 新增引入商店的返回鍵樣式 -->
+    <link rel="stylesheet" href="./styles/back_btn.css">
 </head>
 <body>
     <div class="particles" id="particles-container"></div>
 
-    <a href="levels.html" class="home-btn">返回地面</a>
+    <!-- 🌟 加入 back-btn 類別，並保留「返回地面」文字 -->
+    <a href="levels.html" class="home-btn back-btn">返回地面</a>
 
     <div class="petals-container">
         <div class="petal-stat">
-            擁有的花瓣：<span id="history-petals">0</span>
+            擁有的花瓣 <span class="coin-icon">🌸</span> <span id="history-petals">0</span>
         </div>
         <div class="petal-stat">
-            擁有的礦石：<span id="trade-petals">0</span>
+            擁有的礦石 <span class="coin-icon">🪨</span> <span id="trade-petals">0</span>
         </div>
     </div>
 

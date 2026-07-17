@@ -49,40 +49,52 @@ body::before {
     2. UI 元件 (返回鍵)
 ========================================= */
 .home-btn {
-    position: fixed; top: 20px; left: 20px;
-    font-size: 1.1rem; text-decoration: none; z-index: 100;
+    position: fixed; 
+    top: 20px; 
+    left: 20px;
+    z-index: 100;
+    text-decoration: none; 
+
+    /* 解除寬高限制，裝下四個字 */
+    width: auto !important;           
+    height: auto !important;
+    aspect-ratio: unset !important;   
     
-    /* 背景使用跟地道底色一樣深邃的顏色，營造洞穴感 */
-    background: #211411; 
-    color: #ffca28; /* 透出像螢火蟲或礦石的暗金色 */
-    font-weight: 900;
-    padding: 10px 20px; 
-    border-radius: 12px; 
-    border: 1px solid #1a0f0c;
+    /* 內距與不換行 */
+    white-space: nowrap !important;   
+    padding: 10px 22px !important;     
+    
+    /* 🌸 核心關鍵：強制指定花瓣的絕對圓角弧度 */
+    /* 左上(20px)、右上(6px)、右下(20px)、左下(6px) */
+    border-radius: 20px 6px 20px 6px !important;
 
-    box-shadow: 
-        inset 0 6px 12px rgba(0, 0, 0, 0.8), 
-        inset 0 -2px 4px rgba(255, 255, 255, 0.05),
-        0 1px 1px rgba(255, 255, 255, 0.1); 
-
-    transition: all 0.2s ease;
-    text-shadow: 0 0 5px rgba(255, 202, 40, 0.4); 
+    /* 確保字體排版置中 */
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    
+    /* 🌟 強制加上櫻花粉色背景與白色字體，解決字體不明顯的問題 */
+    background: #ffb7c5 !important;
+    color: #ffffff !important;
+    font-weight: bold !important;
+    font-size: 16px !important;
+    
+    /* 加上陰影與過渡動畫設定 */
+    box-shadow: 0 4px 10px rgba(255, 183, 197, 0.5) !important;
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+    border: none !important;
 }
 
-.home-btn:hover { 
-    color: #fff3e0;
-    text-shadow: 0 0 10px rgba(255, 202, 40, 0.8), 0 0 20px rgba(255, 202, 40, 0.6);
-    box-shadow: 
-        inset 0 6px 12px rgba(0, 0, 0, 0.95), 
-        inset 0 -2px 4px rgba(255, 255, 255, 0.08),
-        0 1px 1px rgba(255, 255, 255, 0.15); 
+/* 🌟 因為強制寫了背景色，所以要把 Hover 跟 Active 的動畫補回來 */
+.home-btn:hover {
+    background: #ff8fa3 !important;
+    transform: translateY(-3px) scale(1.05) !important;
+    box-shadow: 0 6px 15px rgba(255, 183, 197, 0.7) !important;
 }
 
 .home-btn:active {
-    transform: translateY(1px) scale(0.98);
-    box-shadow: 
-        inset 0 8px 15px rgba(0, 0, 0, 0.95), 
-        inset 0 -1px 2px rgba(255, 255, 255, 0.02); 
+    transform: translateY(1px) scale(0.98) !important;
+    box-shadow: 0 2px 5px rgba(255, 183, 197, 0.4) !important;
 }
 
 /* =========================================
@@ -299,29 +311,351 @@ body::before {
 }
 
 .petal-stat {
-    font-size: 1.1rem; 
-    background: #211411; 
-    color: #ffca28; 
-    font-weight: 900;
-    padding: 10px 20px; 
-    border-radius: 12px; 
-    border: 1px solid #1a0f0c;
-    box-shadow: 
-        inset 0 6px 12px rgba(0, 0, 0, 0.8), 
-        inset 0 -2px 4px rgba(255, 255, 255, 0.05),
-        0 1px 1px rgba(255, 255, 255, 0.1); 
-    text-shadow: 0 0 5px rgba(255, 202, 40, 0.4); 
-    transition: all 0.2s ease;
-    cursor: default; 
+    /* 🌟 替換為商店風格 */
+    background: #f8f9fa;
+    padding: 8px 20px;
+    border-radius: 30px;
+    color: #666;
+    font-weight: bold;
+    font-size: 16px; 
     display: flex;
     align-items: center;
+    gap: 8px;
+    border: 1px solid #eee;
+
+    /* 移除原本的深色陰影與發光 */
+    box-shadow: none; 
+    text-shadow: none; 
+    transition: all 0.2s ease;
+    cursor: default; 
 }
 
 .petal-stat:hover { 
-    color: #fff3e0;
-    text-shadow: 0 0 10px rgba(255, 202, 40, 0.8), 0 0 20px rgba(255, 202, 40, 0.6);
-    box-shadow: 
-        inset 0 6px 12px rgba(0, 0, 0, 0.95), 
-        inset 0 -2px 4px rgba(255, 255, 255, 0.08),
-        0 1px 1px rgba(255, 255, 255, 0.15); 
+    color: #333;
+    background: #eee;
+    text-shadow: none;
+    box-shadow: none; 
+}
+
+/* 🌟 新增：對應商店中 .points-value 的粉紅色數字樣式 */
+.petal-stat span {
+    color: #ff6b81; /* =========================================
+    1. 基本設定與沉浸式背景
+========================================= */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+body {
+    margin: 0; padding: 0;
+    font-family: "Huninn", system-ui, -apple-system, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+    /* 🌟 修改：被挖開後露出的「地底深淵」底色 */
+    background-color: #050201; 
+    background-image: radial-gradient(circle at center, #140804 0%, #050201 100%);
+    background-attachment: fixed;
+    color: white;
+    overflow-x: hidden;
+    overflow-y: auto;
+    user-select: none; /* 防止遊戲介面被反白 */
+}
+
+/* 🌟 新增：畫面邊緣的強烈環境暗角 (彷彿手電筒只能照亮中間) */
+body::before {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none;
+    box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.98), inset 0 0 60px rgba(0,0,0,0.8); 
+    z-index: 99; /* 在背景之上，但在按鈕(100)之下 */
+}
+
+/* 漂浮的地下孢子/螢火蟲特效 */
+.particles {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 0;
+}
+.particle {
+    position: absolute;
+    width: 4px; height: 4px;
+    background: rgba(255, 200, 100, 0.6);
+    border-radius: 50%;
+    box-shadow: 0 0 10px rgba(255, 200, 100, 0.8);
+    animation: floatParticle 8s infinite ease-in-out alternate;
+}
+@keyframes floatParticle {
+    0% { transform: translateY(0) translateX(0) scale(1); opacity: 0.2; }
+    50% { opacity: 0.8; }
+    100% { transform: translateY(-100px) translateX(30px) scale(1.5); opacity: 0; }
+}
+
+/* =========================================
+    2. UI 元件 (返回鍵)
+========================================= */
+.home-btn {
+    /* 這裡只保留固定在左上角的位置設定 */
+    position: fixed; 
+    top: 20px; 
+    left: 20px;
+    z-index: 100;
+    text-decoration: none; 
+
+    /* 🌟 解除 back-btn 原本給單一圖示用的寬高限制 */
+    width: auto !important;           
+    height: auto !important;
+    aspect-ratio: unset !important;   
+    
+    /* 確保「返回地面」絕對不換行，並給予舒適的內距 */
+    white-space: nowrap !important;   
+    padding: 8px 25px !important;     
+    
+    /* ⚠️ 絕對不要在這裡寫 background、color、box-shadow、transition 或 border-radius */
+    /* 全部交給 back_btn.css 控制，確保顏色與動畫 100% 一模一樣！ */
+}
+
+/* =========================================
+    3. 地下地圖與地道
+========================================= */
+.underground-world {
+    position: relative;
+    width: 100vw;
+    min-height: 100vh; 
+    padding-top: 50px;
+    z-index: 1;
+}
+
+.tunnel-svg {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 1; pointer-events: none;
+}
+
+/* 🌟 發光的導引路線 (現在會懸浮在深坑之上) */
+.tunnel-path {
+    fill: none;
+    stroke: #ffca28; 
+    stroke-width: 6;
+    stroke-dasharray: 15 15; 
+    stroke-linecap: round;
+    opacity: 0.7;
+    filter: drop-shadow(0 0 8px #ffb300);
+    animation: dashMove 2s linear infinite;
+}
+@keyframes dashMove {
+    to { stroke-dashoffset: -30; }
+}
+
+/* =========================================
+    4. 關卡石頭 (Level Stones)
+========================================= */
+.stone {
+    position: absolute;
+    width: 85px; height: 75px;
+    border-radius: 45% 55% 40% 60% / 55% 45% 60% 40%;
+    display: flex; justify-content: center; align-items: center;
+    font-size: 1.8rem; font-weight: 900; color: white;
+    cursor: pointer; z-index: 2;
+    transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), filter 0.2s;
+    transform: translate(-50%, -50%); 
+    text-shadow: 2px 2px 0px rgba(0,0,0,0.5);
+}
+.stone:hover { transform: translate(-50%, -50%) scale(1.15); }
+.stone::after {
+    content: ''; position: absolute; top: 10%; left: 15%;
+    width: 30%; height: 20%; background: rgba(255,255,255,0.2);
+    border-radius: 50%; transform: rotate(-30deg); pointer-events: none;
+}
+
+.stone.completed {
+    background: linear-gradient(135deg, #66bb6a, #2e7d32);
+    border: 4px solid #1b5e20;
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.4), 0 8px 15px rgba(0,0,0,0.5);
+}
+.stone.completed::before {
+    content: '🌸'; position: absolute; top: -15px; right: -10px;
+    font-size: 1.2rem; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+}
+
+.stone.unlocked {
+    background: linear-gradient(135deg, #ffd54f, #ff8f00);
+    border: 4px solid #e65100;
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3), 0 0 25px #ffca28;
+    animation: glowPulse 1.5s infinite alternate;
+}
+@keyframes glowPulse {
+    from { box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3), 0 0 15px #ffca28, 0 0 5px #fff; }
+    to { box-shadow: inset -5px -5px 10px rgba(0,0,0,0.3), 0 0 35px #ffb300, 0 0 15px #fff; }
+}
+
+.stone.locked {
+    background: linear-gradient(135deg, #757575, #424242);
+    border: 4px solid #212121; color: #9e9e9e;
+    box-shadow: inset -5px -5px 10px rgba(0,0,0,0.5), 0 5px 10px rgba(0,0,0,0.4);
+    cursor: not-allowed; 
+}
+.stone.locked::before {
+    content: '🔒'; position: absolute; font-size: 2rem;
+    opacity: 0.5; z-index: -1; text-shadow: none;
+}
+
+/* =========================================
+    5. 穿山甲吉祥物 (更精緻的 CSS 繪製)
+========================================= */
+.pangolin {
+    position: absolute;
+    width: 50px; height: 35px; z-index: 3;
+    transform: translate(30px, -20px); 
+    transition: left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), 
+                top 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pangolin .body {
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #d84315 0%, #bf360c 100%);
+    border-radius: 30px 25px 10px 10px; 
+    box-shadow: inset -3px -5px 0 rgba(0,0,0,0.3), 0 5px 10px rgba(0,0,0,0.4);
+    position: relative;
+}
+.pangolin .body::after {
+    content: ''; position: absolute; top: 5px; left: 15px;
+    width: 25px; height: 15px;
+    background: radial-gradient(circle, rgba(0,0,0,0.15) 30%, transparent 40%);
+    background-size: 10px 10px;
+}
+.pangolin .face {
+    position: absolute; left: 0; top: 12px;
+    width: 15px; height: 15px;
+    background: #ffe0b2; border-radius: 50% 0 0 50%;
+}
+.pangolin .eye {
+    position: absolute; left: 4px; top: 3px; width: 4px; height: 4px;
+    background-color: #000; border-radius: 50%;
+}
+.pangolin .eye::after {
+    content:''; position: absolute; top: 0; left: 0; width: 2px; height: 2px;
+    background: #fff; border-radius: 50%;
+}
+.pangolin .hand {
+    position: absolute; bottom: -2px; left: 10px;
+    width: 8px; height: 10px; background: #ffe0b2; border-radius: 5px;
+    box-shadow: inset -1px -2px 0 rgba(0,0,0,0.2);
+    animation: dig 0.5s infinite alternate;
+}
+@keyframes dig {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-20deg) translateY(2px); }
+}
+
+/* =========================================
+    6. 資訊卡片彈出視窗 (RPG 風格)
+========================================= */
+.info-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(3px); z-index: 200;
+    display: flex; justify-content: center; align-items: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s ease;
+}
+.info-modal-overlay.active { opacity: 1; pointer-events: auto; }
+
+.info-card {
+    background: #f4e8d3; 
+    color: #4e342e;
+    width: 320px; padding: 30px; border-radius: 20px;
+    position: relative; text-align: center;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(141, 110, 99, 0.3);
+    transform: translateY(40px) scale(0.9); 
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 6px solid #5d4037;
+}
+.info-modal-overlay.active .info-card { transform: translateY(0) scale(1); }
+
+.close-btn {
+    position: absolute; top: -15px; right: -15px; 
+    width: 40px; height: 40px; border-radius: 50%;
+    background: #d32f2f; border: 3px solid #fff;
+    font-size: 1.2rem; color: #fff; font-weight: bold; cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.4); transition: transform 0.2s;
+}
+.close-btn:hover { transform: scale(1.1) rotate(90deg); }
+
+#card-title {
+    margin-top: 0; font-size: 1.6rem; font-weight: 900;
+    text-shadow: 1px 1px 0 rgba(255,255,255,0.8);
+    border-bottom: 2px dashed #8d6e63; padding-bottom: 10px;
+}
+
+.card-details {
+    background: rgba(255, 255, 255, 0.6); 
+    padding: 15px; border-radius: 12px;
+    margin: 20px 0; text-align: left; 
+    border: 2px solid #bcaaa4;
+    font-size: 1.1rem; font-weight: bold;
+}
+.card-details p { margin: 8px 0; display: flex; align-items: center; }
+.card-details span { margin-left: auto; color: #d84315; font-size: 1.3rem; }
+
+.start-btn {
+    background: linear-gradient(to bottom, #4fc3f7, #0288d1);
+    color: white; border: none; font-size: 1.2rem;
+    padding: 12px 20px; border-radius: 30px; font-weight: 900; cursor: pointer;
+    width: 100%; 
+    border: 2px solid #01579b;
+    box-shadow: 0 6px 0 #01579b, 0 10px 10px rgba(0,0,0,0.3);
+    transition: all 0.1s; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+}
+.start-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 0px 0 #01579b, 0 4px 5px rgba(0,0,0,0.3);
+}
+.start-btn.retry {
+    background: linear-gradient(to bottom, #81c784, #388e3c);
+    border-color: #1b5e20; box-shadow: 0 6px 0 #1b5e20, 0 10px 10px rgba(0,0,0,0.3);
+}
+.start-btn.retry:active {
+    transform: translateY(6px); box-shadow: 0 0px 0 #1b5e20, 0 4px 5px rgba(0,0,0,0.3);
+}
+
+/* =========================================
+    7. 右上角花瓣資訊顯示
+========================================= */
+.petals-container {
+    position: fixed; 
+    top: 20px; 
+    right: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px; 
+    z-index: 100;
+}
+
+.petal-stat {
+    /* 🌟 替換為商店風格 */
+    background: #f8f9fa;
+    padding: 8px 20px;
+    border-radius: 30px;
+    color: #666;
+    font-weight: bold;
+    font-size: 16px; 
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid #eee;
+
+    /* 移除原本的深色陰影與發光 */
+    box-shadow: none; 
+    text-shadow: none; 
+    transition: all 0.2s ease;
+    cursor: default; 
+}
+
+.petal-stat:hover { 
+    color: #333;
+    background: #eee;
+    text-shadow: none;
+    box-shadow: none; 
+}
+
+/* 🌟 新增：對應商店中 .points-value 的粉紅色數字樣式 */
+.petal-stat span {
+    color: #ff6b81; 
+    font-size: 20px; 
+    font-weight: bold; 
+}
+    font-size: 20px; 
+    font-weight: bold; 
 }
