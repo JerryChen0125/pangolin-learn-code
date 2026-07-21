@@ -240,61 +240,101 @@ body::before {
 .info-modal-overlay.active { opacity: 1; pointer-events: auto; }
 
 .info-card {
-    background: #f4e8d3; 
+    /* 🌟 套用側邊欄 .quest-panel 的櫻花粉色半透明漸層與邊框 */
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95) 0%, rgba(255, 228, 225, 0.9) 100%);
+    backdrop-filter: blur(5px);
+    border: 2px solid rgba(255, 183, 197, 0.8);
+    border-radius: 8px;
     color: #4e342e;
-    width: 320px; padding: 30px; border-radius: 20px;
+    width: 320px; padding: 30px; 
     position: relative; text-align: center;
-    box-shadow: 0 20px 40px rgba(0,0,0,0.8), inset 0 0 20px rgba(141, 110, 99, 0.3);
+    /* 保留原本的彈出動畫設定，將陰影改為帶粉色光暈 */
+    box-shadow: 2px 4px 15px rgba(255, 183, 197, 0.4), 0 20px 40px rgba(0,0,0,0.8);
     transform: translateY(40px) scale(0.9); 
     transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    border: 6px solid #5d4037;
 }
 .info-modal-overlay.active .info-card { transform: translateY(0) scale(1); }
 
 .close-btn {
     position: absolute; top: -15px; right: -15px; 
-    width: 40px; height: 40px; border-radius: 50%;
-    background: #d32f2f; border: 3px solid #fff;
-    font-size: 1.2rem; color: #fff; font-weight: bold; cursor: pointer;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.4); transition: transform 0.2s;
+    width: 36px; height: 36px; border-radius: 50%;
+    /* 🌟 改用側邊欄的按鈕風格 */
+    background: rgba(255, 255, 255, 0.9);
+    border: 2px solid rgba(255, 183, 197, 0.8);
+    font-size: 1.2rem; color: #d81b60; font-weight: bold; cursor: pointer;
+    box-shadow: 0 2px 5px rgba(255, 183, 197, 0.2); 
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
-.close-btn:hover { transform: scale(1.1) rotate(90deg); }
+.close-btn:hover { 
+    background: #ffb7c5;
+    color: white;
+    transform: scale(1.1) rotate(90deg); 
+}
 
 #card-title {
-    margin-top: 0; font-size: 1.6rem; font-weight: 900;
-    text-shadow: 1px 1px 0 rgba(255,255,255,0.8);
-    border-bottom: 2px dashed #8d6e63; padding-bottom: 10px;
+    margin-top: 0; font-size: 1.2rem; font-weight: bold;
+    /* 🌟 對應 .header-title 的顏色與底線 */
+    color: #d81b60;
+    letter-spacing: 1px;
+    border-bottom: 2px dashed rgba(255, 183, 197, 0.8); 
+    padding-bottom: 12px;
+    text-shadow: none;
 }
 
 .card-details {
-    background: rgba(255, 255, 255, 0.6); 
-    padding: 15px; border-radius: 12px;
+    /* 去除原本的整塊背景與外框 */
+    background: transparent; 
+    padding: 0; border-radius: 0;
     margin: 20px 0; text-align: left; 
-    border: 2px solid #bcaaa4;
-    font-size: 1.1rem; font-weight: bold;
+    border: none;
+    font-size: 0.95rem; font-weight: bold;
 }
-.card-details p { margin: 8px 0; display: flex; align-items: center; }
-.card-details span { margin-left: auto; color: #d84315; font-size: 1.3rem; }
+
+.card-details p { 
+    /* 🌟 將每一列文字改為對應 .quest-list li 的白底半透明風格 */
+    background: rgba(255, 255, 255, 0.6);
+    padding: 8px 10px; border-radius: 4px;
+    margin: 6px 0; display: flex; align-items: center; 
+    color: #4e342e;
+    transition: all 0.2s ease;
+}
+
+.card-details span { 
+    margin-left: auto; 
+    /* 🌟 對應粉色系強調色 */
+    color: #d81b60; 
+    font-size: 1.1rem; 
+}
 
 .start-btn {
-    background: linear-gradient(to bottom, #4fc3f7, #0288d1);
-    color: white; border: none; font-size: 1.2rem;
-    padding: 12px 20px; border-radius: 30px; font-weight: 900; cursor: pointer;
+    /* 🌟 改為與 .panel-fertilize-btn 相同的粉色漸層按鈕 */
+    background: linear-gradient(135deg, #ffb7c5, #ff8da1);
+    color: white; border: none; font-size: 1.1rem;
+    padding: 12px 20px; border-radius: 25px; font-weight: bold; cursor: pointer;
     width: 100%; 
-    border: 2px solid #01579b;
-    box-shadow: 0 6px 0 #01579b, 0 10px 10px rgba(0,0,0,0.3);
-    transition: all 0.1s; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.15);
+    box-shadow: 0 4px 10px rgba(255, 141, 161, 0.4);
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+.start-btn:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 6px 15px rgba(255, 141, 161, 0.6);
 }
 .start-btn:active {
-    transform: translateY(6px);
-    box-shadow: 0 0px 0 #01579b, 0 4px 5px rgba(0,0,0,0.3);
+    transform: translateY(1px) scale(0.98);
 }
+
 .start-btn.retry {
-    background: linear-gradient(to bottom, #81c784, #388e3c);
-    border-color: #1b5e20; box-shadow: 0 6px 0 #1b5e20, 0 10px 10px rgba(0,0,0,0.3);
+    /* 🌟 再次挑戰按鈕稍微加深漸層做區分 */
+    background: linear-gradient(135deg, #ff8da1, #d81b60);
+    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.4);
+}
+.start-btn.retry:hover {
+    transform: translateY(-3px) scale(1.02);
+    box-shadow: 0 6px 15px rgba(216, 27, 96, 0.6);
 }
 .start-btn.retry:active {
-    transform: translateY(6px); box-shadow: 0 0px 0 #1b5e20, 0 4px 5px rgba(0,0,0,0.3);
+    transform: translateY(1px) scale(0.98);
 }
 
 /* =========================================
