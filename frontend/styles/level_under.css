@@ -186,7 +186,7 @@ body::before {
 ========================================= */
 .pangolin {
     position: absolute;
-    width: 50px; height: 35px; z-index: 3;
+    width: 100px; height: 80px; z-index: 3;
     transform: translate(30px, -20px); 
     transition: left 0.8s cubic-bezier(0.34, 1.56, 0.64, 1), 
                 top 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
