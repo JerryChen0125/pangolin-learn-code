@@ -935,24 +935,48 @@ body.theme-dark .play-btn {
     width: 90%;
     max-width: 450px; /* 設定面板不需要像對話框那麼寬 */
     padding: 30px;
+    
+    /* 🌸 新增：跟選擇關卡側欄 (.quest-panel) 一樣的毛玻璃風格 */
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(255, 228, 225, 0.7) 100%) !important;
+    backdrop-filter: blur(5px) !important;
+    border: 2px solid rgba(255, 183, 197, 0.8) !important;
+    border-radius: 8px !important;
+    box-shadow: 2px 4px 15px rgba(255, 183, 197, 0.4) !important;
 }
 
 .settings-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    background: var(--bg-body);
+    /* background: var(--bg-body); */
+    /* 🌸 修改：配合關卡側欄列表的半透明白 */
+    background: rgba(255, 255, 255, 0.6); 
     padding: 15px 20px;
-    border-radius: 15px;
+    /* border-radius: 15px; */
+    border-radius: 4px; /* 改成與任務列表一致的微圓角 */
     margin-bottom: 15px;
-    border: 2px solid var(--border-light);
-    box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    /* border: 2px solid var(--border-light); */
+    /* box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); */
+    
+    /* 🌸 新增：左側光條特效的預留邊框 */
+    border: none;
+    border-left: 3px solid transparent;
+    transition: all 0.2s ease;
+    color: #4e342e; /* 改為與側欄一致的深咖啡色文字 */
+}
+
+/* 🌸 新增：Hover 效果，左側亮起粉色光條並稍微右移 */
+.settings-row:hover {
+    background: rgba(255, 183, 197, 0.4); 
+    border-left: 3px solid #d81b60; 
+    transform: translateX(5px); 
 }
 
 .settings-label {
     font-size: 1.1rem;
     font-weight: bold;
-    color: var(--text-main);
+    /* color: var(--text-main); */
+    color: #d81b60; /* 🌸 修改：與 quest-panel 標題色呼應 */
 }
 
 /* 微調下拉選單在設定面板中的寬度 */
