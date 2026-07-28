@@ -6,10 +6,66 @@ import time
 import re
 import json
 import resource  # 🌟 引入 Linux 系統資源限制套件
+from pycparser import c_parser, c_ast # 🌟 新增：引入 AST 解析套件
 
 # ==========================================
 # 🛡️ 靜態程式碼安全安檢 (防禦 root 越權)
 # ==========================================
+class SecurityVisitor(c_ast.NodeVisitor):
+    def __init__(self):
+        self.forbidden_funcs = {
+            "system", "popen", "fork", "clone", "exec", "execvp", 
+            "remove", "rename", "socket", "fopen", "freopen", "open"
+        }
+        self.violation = None
+
+    # 🌟 掃描所有的「識別字 (ID)」，防堵函數指標與各種變形
+    def visit_ID(self, node):
+        if node.name in self.forbidden_funcs:
+            self.violation = node.name
+        self.generic_visit(node)
+
+def ast_security_check(code_str: str) -> dict:
+    """使用 AST 進行深度的語法結構安全掃描"""
+    if not code_str:
+        return {"status": "safe"}
+
+    # 🌟 1. 暴力清除所有註解 (避免中文註解導致 pycparser 崩潰)
+    # 這是為了修補 Lexer 無法處理非 ASCII 字元的缺陷
+    clean_code = re.sub(r'//.*', '', code_str)
+    clean_code = re.sub(r'/\*.*?\*/', '', clean_code, flags=re.DOTALL)
+    
+    # 🌟 2. 拔除所有的前置處理器指令 (#include, #define 等)
+    # 因為 pycparser 在沒有預處理的情況下看不懂巨集與標頭檔
+    clean_code = re.sub(r'^\s*#.*', '', clean_code, flags=re.MULTILINE)
+    
+    # 3. 為了讓 pycparser 認識標準類型，我們給它一點假提示
+    fake_typedefs = "typedef int size_t; typedef int bool;\n"
+    clean_code = fake_typedefs + clean_code
+
+    parser = c_parser.CParser()
+    
+    try:
+        # 4. 生成抽象語法樹 (AST)
+        ast = parser.parse(clean_code)
+        
+        # 5. 派出巡邏員去爬樹
+        visitor = SecurityVisitor()
+        visitor.visit(ast)
+        
+        if visitor.violation:
+            msg = f"⚠️ 安全攔截：禁止使用系統層級或危險的函數 -> {visitor.violation}"
+            return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
+            
+        return {"status": "safe"}
+
+    except Exception as e:
+        # 🌟 暫時將 except 放行改為「拋出錯誤」，幫助我們看清盲點！
+        # 如果學生寫了完全無法編譯的爛 Code，原本會直接放行
+        # 現在我們把錯誤印出來，看看是不是 AST 本身的 Bug
+        msg = f"⚠️ AST 解析器崩潰：{str(e)}"
+        return {"status": "error", "output": msg, "user_output": msg, "raw_error": "AST Parse Error", "time": "0s"}
+
 def check_code_security(code: str) -> dict:
     """在編譯前掃描程式碼，攔截危險的標頭檔與系統操作"""
     
@@ -26,7 +82,13 @@ def check_code_security(code: str) -> dict:
             # 回傳多種 key 以相容不同的函式出口
             return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
 
-    # 2. 擋下危險的系統函數 (開程序、刪除檔案、網路連線、開檔案)
+    # 🌟 新增防禦：禁止包含本地檔案或絕對路徑 (阻擋編譯器診斷訊息洩漏 LFI 漏洞)
+    # 攔截使用雙引號的本地引入 ("...")，以及使用斜線或上一層符號的絕對/相對路徑 (< /... > 或 < ../... >)
+    if re.search(r'#include\s*".*?"', code) or re.search(r'#include\s*<\s*[/\\\.].*?>', code):
+        msg = "⚠️ 安全攔截：禁止引入本地端檔案或絕對路徑"
+        return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
+
+    # 2. 擋下危險的系統函數 (開程序、刪除檔案、網路連線、開檔案) - 保留正則作為雙重防護
     forbidden_funcs = [
         "system", "popen", "fork", "clone", "exec", "execvp", 
         "remove", "rename", "socket",
@@ -37,6 +99,11 @@ def check_code_security(code: str) -> dict:
         if re.search(fr'\b{func}\s*\(', code):
             msg = f"⚠️ 安全攔截：禁止使用系統層級或危險的函數 -> {func}()"
             return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
+
+    # 🌟 3. 啟動 AST 語法層級檢測 (精準捕捉函數指標與變數賦值)
+    ast_result = ast_security_check(code)
+    if ast_result["status"] != "safe":
+        return ast_result
 
     return {"status": "safe"}
 
