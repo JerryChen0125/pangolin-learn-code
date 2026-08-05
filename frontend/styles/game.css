@@ -613,13 +613,13 @@ body.theme-dark #theme-selector {
 }
 
 /* =========================================
-   🚀 執行判題按鈕樣式 (立體遊戲感)
+   🚀 執行判題按鈕樣式 (立體遊戲感 - 亮眼草綠色)
    ========================================= */
 .play-btn {
-    background: #a8ff78;
-    color: #1b5e20;
-    border: 2px solid #4CAF50;
-    box-shadow: 0 4px 0 #388E3C;
+    background: #88d47e; /* 🌟 提高亮度的開心果草綠色，更吸睛 */
+    color: #0f4014; /* 🌟 改用深墨綠色文字，對比度更高，字體更清晰 */
+    border: 2px solid #5bb84d; /* 鮮明的綠色邊框 */
+    box-shadow: 0 4px 0 #3a8a2d; /* 扎實的深草綠色陰影 */
     padding: 10px 22px;
     font-size: 16px;
     font-weight: 900;
@@ -631,6 +631,7 @@ body.theme-dark #theme-selector {
     display: flex;
     align-items: center;
     justify-content: center;
+    /* 移除深色文字的陰影，讓畫面更乾淨 */
 }
 
 .play-btn:active {
@@ -639,18 +640,17 @@ body.theme-dark #theme-selector {
 }
 
 .play-btn:hover {
-    background: #b9ff91; /* 滑鼠移過去稍微提亮 */
-    /* 🌟 新增：專屬的上浮與陰影加重效果 */
+    background: #9aeb8f; /* 滑鼠移過去時呈現更發亮的青蘋果綠 */
     transform: translateY(-3px);
-    box-shadow: 0 7px 0 #388E3C, 0 10px 20px rgba(76, 175, 80, 0.4); 
+    box-shadow: 0 7px 0 #3a8a2d, 0 10px 20px rgba(91, 184, 77, 0.4); 
 }
 
-/* 在極簡黑主題下，讓執行按鈕也融入整體風格 */
+/* 在極簡黑主題下的設定保持不變 */
 body.theme-dark .play-btn {
-    background: #4ade80;
-    color: #064e3b;
-    border-color: #16a34a;
-    box-shadow: 0 4px 0 #15803d;
+    background: #34d399;
+    color: #022c22;
+    border-color: #059669;
+    box-shadow: 0 4px 0 #047857;
 }
 
 /* =========================================
