@@ -113,6 +113,8 @@ body {
     box-shadow: 0 6px 15px var(--header-shadow);
     margin-bottom: 10px; 
     z-index: 10;
+    /* 🌟 加入這行：設定為相對定位，當作標題置中的基準點 */
+    position: relative; 
 }
 
 .level-title { 
@@ -120,9 +122,18 @@ body {
     font-size: 1.6rem; 
     font-weight: 900;
     text-shadow: 1px 1px 0px rgba(0,0,0,0.1);
+    /* 🌟 加入以下這三行：強制絕對置中，讓「第 1 關 - 輸入」永遠在正中間 */
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap; /* 避免文字因為擠壓而換行 */
 }
 
-.control-panel { display: flex; align-items: center; gap: 12px; }
+.control-panel { 
+    display: flex; 
+    align-items: center; 
+    gap: 15px; /* 🌟 統一所有按鈕之間的間隔 */
+}
 
 #timer-display { 
     font-weight: 900; 
@@ -489,24 +500,41 @@ body.theme-image .ace_marker-layer .ace_active-line { background-color: rgba(0, 
 /* =========================================
    AI 即時偵測切換開關 (Toggle Switch)
 ========================================= */
+/* 🌟 將原本單純漂浮的開關，改造成立體遊戲風的藥丸按鈕 */
 .ai-toggle-container {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-right: 15px;
+    justify-content: center;
+    gap: 10px;
+    height: 45px; /* 🌟 關鍵：強制與旁邊的齒輪按鈕、返回鍵一樣高 */
+    padding: 0 15px;
+    background: var(--tab-btn-bg);
+    border: 2px solid var(--btn-border);
+    border-radius: 25px;
+    box-shadow: 0 4px 0 var(--btn-shadow);
+    transition: all 0.1s;
+}
+
+/* 加入滑鼠懸浮的互動感 */
+.ai-toggle-container:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--btn-shadow);
+    filter: brightness(1.05);
 }
 
 .ai-toggle-label {
     font-size: 0.95rem;
     font-weight: bold;
     color: var(--text-main);
+    margin-bottom: 2px; /* 微調文字垂直置中 */
 }
 
+/* 開關本身微調，讓它更小巧精緻一點 */
 .switch {
     position: relative;
     display: inline-block;
-    width: 46px;
-    height: 24px;
+    width: 42px;
+    height: 22px;
 }
 
 .switch input {
@@ -526,8 +554,8 @@ body.theme-image .ace_marker-layer .ace_active-line { background-color: rgba(0, 
 .slider:before {
     position: absolute;
     content: "";
-    height: 18px;
-    width: 18px;
+    height: 16px;
+    width: 16px;
     left: 3px;
     bottom: 3px;
     background-color: white;
@@ -539,7 +567,7 @@ input:checked + .slider {
 }
 
 input:checked + .slider:before {
-    transform: translateX(22px);
+    transform: translateX(20px);
 }
 
 .slider.round {
