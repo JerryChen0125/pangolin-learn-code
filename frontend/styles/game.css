@@ -1043,6 +1043,7 @@ body.theme-dark .play-btn {
 }
 
 .settings-row {
+    width: 100%; /* 新增這行：讓設定列撐滿對話框寬度 */
     display: flex;
     justify-content: space-between;
     align-items: center;
