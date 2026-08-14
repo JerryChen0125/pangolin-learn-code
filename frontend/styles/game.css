@@ -305,6 +305,11 @@ body {
     display: block !important; 
 }
 
+/* 🌟 新增：針對含有程式視覺化區塊的頁籤，強制關閉垂直捲動，消除無意義的滾輪 */
+.tab-pane:has(.vis-tab-container) {
+    overflow-y: hidden !important;
+}
+
 /* =========================================
    🌟 AI 聊天室 (氣泡框與輸入欄修正)
    ========================================= */
@@ -730,7 +735,8 @@ body.theme-dark .play-btn {
 /* 啟動區塊樣式 (維持不變) */
 .vis-tab-container {
     text-align: center;
-    padding: 40px 20px;
+    padding: 20px;
+    width: 100%; /* 確保容器撐滿以利置中 */
 }
 .vis-tab-text {
     margin-bottom: 20px;
@@ -769,7 +775,7 @@ body.theme-dark .play-btn {
     display: flex;
     flex: 1;
     gap: 0 !important; /* 🌟 強制歸零，不讓間距影響縮放條 */
-    overflow: hidden;
+    overflow: hidden !important;
 }
 
 #vis-right-column {
@@ -784,7 +790,7 @@ body.theme-dark .play-btn {
     flex-direction: column;
     border: 3px solid var(--border-light);
     border-radius: 15px;
-    overflow: hidden; /* 防止內容溢出 */
+    overflow: hidden !important; /* 防止內容溢出 */
 }
 
 /* 左側：程式碼預覽區 (使用 Ace Editor) */
@@ -834,7 +840,7 @@ body.theme-dark .play-btn {
 .vis-controls-panel {
     display: flex;
     align-items: center;
-    justify-content: flex-start; /* 讓內容從頭開始排，靠左放置播放鍵 */
+    justify-content: center; /* 讓內容從頭開始排，靠左放置播放鍵 */
     padding: 0 20px !important;
     background: transparent !important; /* 去除背景 */
     border: none !important; /* 去除邊框 */
