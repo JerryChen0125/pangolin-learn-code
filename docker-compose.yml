@@ -60,6 +60,14 @@ services:
     networks:
       - public_net    # 需要連接外部與前端
       - judge_net     # 也需要連接判題內網來下指令
+    # 🌟 之前完全沒設定，container 就不會拿到 GPU，即使宿主機驅動跟 nvidia-container-toolkit 都裝好也沒用
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
 
   # 4. 判題機
   judge_worker:
