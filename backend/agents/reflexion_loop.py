@@ -1,6 +1,7 @@
 import os
 import sys
 import re
+import asyncio  # 🌟 新增：引入非同步標準函式庫
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
 
@@ -50,7 +51,9 @@ async def reflexion_generate(system_prompt: str, user_message: str, max_retries:
             
         # 3. Evaluator：背景偷跑編譯與執行測試
         print(f"🔍 [第 {attempt + 1} 次嘗試] Evaluator 正在背景測試 AI 生成的程式碼...")
-        judge_result = run_c_code(c_code)
+        # 🌟 核心修改：取得當前事件迴圈，並將同步的 requests 丟到背景執行緒，避免卡死伺服器
+        loop = asyncio.get_running_loop()
+        judge_result = await loop.run_in_executor(None, run_c_code, c_code)
         
         if judge_result["status"] == "success":
             print("✅ AI 程式碼測試完美通關！")
