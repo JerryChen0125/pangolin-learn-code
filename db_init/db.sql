@@ -259,7 +259,7 @@ INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES
 (24, E'3\n2 0 4','2',FALSE),
 (24, E'9\n0 5 3 0 6 4 0 1 0','10',FALSE),
 (25, '3', E'*\n**\n***', FALSE),
-(25, '5', E'*\n**\n***\n****\n*****', FALSE);
+(25, '5', E'*\n**\n***\n****\n*****', FALSE),
 (26, '3', E'  *\n  **\n  ***', FALSE),
 (26, '5', E'    *\n   **\n  ***\n ****\n*****', FALSE),
 (27, '3', E'  *  \n *** \n*****', FALSE),
