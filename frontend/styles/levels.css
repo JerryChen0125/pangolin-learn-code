@@ -664,7 +664,7 @@ body {
 
 /* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合剛剛改慢的狗狗跑動時間) */
 .transition-active .transition-progress-fill {
-    animation: fillProgress 1.5s linear forwards;
+    animation: fillProgress 3s linear forwards;
 }
 
 @keyframes fillProgress {
