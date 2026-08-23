@@ -50,6 +50,7 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - JUDGE_URL=http://judge_worker:5001  # 告訴後端判題機在哪裡
       - TZ=Asia/Taipei  # 強制使用台北時區
+      - HF_HOME=/root/.cache/huggingface  # 🌟 指定 HuggingFace 模型的快取路徑
     depends_on:
       - db
       - judge_worker # 確保判題機先啟動
@@ -57,6 +58,7 @@ services:
       - ./backend:/app
       - ./knowledge:/knowledge
       - ./pangolin_vdb:/app/pangolin_vdb
+      - hf_cache:/root/.cache/huggingface # 🌟將模型快取掛載出來，避免每次重抓
     networks:
       - public_net    # 需要連接外部與前端
       - judge_net     # 也需要連接判題內網來下指令
@@ -106,6 +108,7 @@ services:
 # 宣告資料庫的持久化儲存空間
 volumes:
   pgdata:
+  hf_cache:
 
 # 網路的定義
 networks:
