@@ -332,10 +332,10 @@ INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES
 (50, '50', '沒猜到', FALSE),
 (50, '6', '沒猜到', FALSE),
 (50, '37', '猜對了', FALSE),
-(50, '2', '28', FALSE),
-(50, '7', '31', FALSE),
-(50, '11', '30', FALSE),
-(50, '13', '輸入錯誤', FALSE);
+(51, '2', '28', FALSE),
+(51, '7', '31', FALSE),
+(51, '11', '30', FALSE),
+(51, '13', '輸入錯誤', FALSE);
 -- 迴圈
 
 -- 陣列
