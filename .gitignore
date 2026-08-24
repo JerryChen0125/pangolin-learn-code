@@ -51,3 +51,7 @@ Thumbs.db
 # ==========================================
 # 如果 Qdrant 向量資料庫的儲存空間掛載在本地，請忽略它
 qdrant_storage/
+
+# 忽略 ChromaDB 
+pangolin_vdb/
+knowledge/

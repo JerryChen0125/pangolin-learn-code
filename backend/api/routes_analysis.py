@@ -11,20 +11,14 @@ from agents.prompts import ANALYSIS_SYSTEM_PROMPT
 from rag import get_links_for_dashboard
 
 router = APIRouter(tags=["Analysis"])
-# 建議 API_KEY 讀取失敗時給予提示
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "your_key_here"))
 
-# ==========================================
-# 🌟 1. AI 深度分析 API (已修正驗證與欄位)
-# ==========================================
 @router.get("/api/user/analysis/{level_id}")
 async def get_personal_learning_report(level_id: int, user_id: int = Depends(get_current_user)):
     uid = user_id 
-    # 🌟 修改：取得連線池
     pool = await db.get_async_db_connection()
     
     try:
-        # 🌟 修改：使用連線池借用機制
         async with pool.acquire() as conn:
             # 1. 檢查快取
             cache_query = "SELECT analysis_data, last_updated FROM analysis_cache WHERE user_id = $1 AND level_id = $2"
@@ -33,15 +27,26 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             if cache_record:
                 last_updated = cache_record['last_updated']
                 new_error_query = """
-                    SELECT COUNTSHIFT FROM submission_logs 
+                    SELECT COUNT(*) FROM submission_logs 
                     WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND created_at > $3
                 """
-                # 🌟 修正：這裡應該是 COUNT(*)
-                new_error_query = new_error_query.replace("COUNTSHIFT", "COUNT(*)")
                 new_errors_count = await conn.fetchval(new_error_query, uid, level_id, last_updated)
 
                 if new_errors_count == 0:
-                    return json.loads(cache_record['analysis_data'])
+                    cached_data = json.loads(cache_record['analysis_data'])
+                    
+                    # 🌟 快取穿透修正：如果沒有連結，重新搜尋並「寫回資料庫」
+                    if not cached_data.get("trusted_links"):
+                        # 擷取 summary 的前 50 個字作為核心搜尋關鍵字，避免雜訊
+                        core_summary = cached_data.get('summary', '')[:50]
+                        search_query = f"{core_summary} C語言"
+                        cached_data["trusted_links"] = await get_links_for_dashboard(search_query)
+                        
+                        # 🌟 寫回資料庫！下次進來就不會再重跑了！
+                        update_query = "UPDATE analysis_cache SET analysis_data = $1 WHERE user_id = $2 AND level_id = $3"
+                        await conn.execute(update_query, json.dumps(cached_data), uid, level_id)
+                        
+                    return cached_data
 
             # 2. 準備呼叫 AI (Cache Miss)
             log_query = """
@@ -68,9 +73,10 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             
             report_data = json.loads(response.choices[0].message.content)
             
-            # 3. RAG 檢索推薦連結
-            ai_summary = report_data.get("summary", "基礎語法")
-            trusted_links = await get_links_for_dashboard(ai_summary)
+            # 3. RAG 檢索推薦連結 (🌟 使用乾淨的短字串搜尋)
+            core_summary = report_data.get("summary", "")[:50]
+            search_query = f"{core_summary} C語言"
+            trusted_links = await get_links_for_dashboard(search_query)
             report_data["trusted_links"] = trusted_links
 
             # 4. 更新快取

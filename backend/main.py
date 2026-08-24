@@ -5,15 +5,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from dotenv import load_dotenv
 
-# 🌟 引入資料庫連線池管理
+#  引入資料庫連線池管理
 from core.database import init_async_pool, close_async_pool
 # 引入 RAG 初始化
 from rag import init_knowledge_base
-# 🌟 引入主動式助教服務與 WebSocket 路由
+#  引入主動式助教服務與 WebSocket 路由
 from api.proactive_tutor import proactive_monitoring_task
 from api import websockets
 
-# 🌟 引入我們拆分的所有 API 路由
+#  引入我們拆分的所有 API 路由
 from api import routes_tools
 from api import routes_ai
 from api import routes_levels
@@ -28,10 +28,11 @@ app = FastAPI(title="Pangolin Learn Code API")
 # 伺服器啟動時，自動初始化向量知識庫
 @app.on_event("startup")
 async def startup_event():
-    # 🌟 優先初始化資料庫連線池
+    #  優先初始化資料庫連線池
     await init_async_pool()
-    await init_knowledge_base()
-    # 🌟 在伺服器啟動時，也一併啟動背景監控任務
+    # 🌟 關鍵修改：不要用 await 等它！用 create_task 把它踢到背景執行
+    asyncio.create_task(init_knowledge_base())
+    #  在伺服器啟動時，也一併啟動背景監控任務
     asyncio.create_task(proactive_monitoring_task())
 
 # 🌟 新增：伺服器關閉時安全釋放連線池

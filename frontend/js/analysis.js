@@ -210,15 +210,57 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             // 教學連結
             if (linksContainer) {
-                linksContainer.innerHTML = (data.trusted_links || []).map(link => 
-                    `<a href="${link.url}" target="_blank" class="trusted-link">📖 ${link.title}</a>`
-                ).join('') || "<p style='color: #888;'>無特定補救推薦。</p>";
+                if (data.trusted_links && data.trusted_links.length > 0) {
+                    linksContainer.innerHTML = data.trusted_links.map(link => {
+                        let badge = "";
+                        let displayTitle = link.title || "參考教材";
+                        
+                        try { displayTitle = decodeURIComponent(displayTitle); } catch(e){}
+
+                        if (link.url.includes("microsoft.com")) {
+                            badge = `<span style="background:#0078D4; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">Microsoft</span>`;
+                            if(displayTitle.includes("https://") || displayTitle.length > 40) displayTitle = "Microsoft C/C++ 官方語法參考";
+                        } else if (link.url.includes("llvm.org")) {
+                            badge = `<span style="background:#5319e7; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">LLVM</span>`;
+                            if(displayTitle.includes("https://") || displayTitle.length > 40) displayTitle = "LLVM / Clang 靜態分析文件";
+                        } else {
+                            badge = `<span style="background:#4b5563; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">教材</span>`;
+                        }
+
+                        return `<a href="${link.url}" target="_blank" class="trusted-link" style="display:block; margin-bottom:10px; text-decoration:none; color:#1f2937; transition:0.2s;">
+                                   ${badge} <span style="text-decoration:underline;">${displayTitle}</span>
+                                </a>`;
+                    }).join('');
+                } else {
+                    linksContainer.innerHTML = "<p style='color: #888;'>無特定補救推薦。</p>";
+                }
             }
 
         } catch (error) {
             console.error("❌ 分析錯誤:", error);
             if (!isTextRendered) summaryEl.innerText = "無法連線至分析中心，請檢查登入狀態。";
         }
+    }
+    // 🌟 4. 重新強制分析按鈕邏輯
+    // =========================================
+    const forceAnalyzeBtn = document.getElementById('force-analyze-btn');
+    if (forceAnalyzeBtn) {
+        forceAnalyzeBtn.addEventListener('click', () => {
+            const selectedLevel = levelSelect.value;
+            if (selectedLevel) {
+                // 給予使用者視覺回饋
+                forceAnalyzeBtn.innerText = "分析中...";
+                forceAnalyzeBtn.style.opacity = "0.7";
+                summaryEl.innerText = "穿山甲助教正在重新翻閱你的程式碼與教材...";
+                
+                // 重新呼叫分析 API
+                fetchAndRenderAnalysis(selectedLevel).then(() => {
+                    // 恢復按鈕狀態
+                    forceAnalyzeBtn.innerText = "重新強制分析";
+                    forceAnalyzeBtn.style.opacity = "1";
+                });
+            }
+        });
     }
 
     initDropdown();
