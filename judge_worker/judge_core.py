@@ -29,6 +29,9 @@ def ast_security_check(code_str: str) -> dict:
     """使用 AST 進行深度的語法結構安全掃描"""
     if not code_str:
         return {"status": "safe"}
+    
+    # 將 Windows 風格的 \r\n 統一替換為 \n，並濾除單獨的 \r
+    code_str = code_str.replace('\r\n', '\n').replace('\r', '\n')
 
     # 🌟 1. 暴力清除所有註解 (避免中文註解導致 pycparser 崩潰)
     # 這是為了修補 Lexer 無法處理非 ASCII 字元的缺陷
