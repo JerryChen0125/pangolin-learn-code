@@ -16,7 +16,9 @@ for(let i=0; i<30; i++) {
 document.addEventListener("DOMContentLoaded", async () => {
     let questions = [];
     let currentIndex = 0;
-    let answers = {}; // { q_id: selected_index }
+    let answers = {}; 
+    let reviewDetails = {}; // 儲存後端回傳的批改結果
+    let isReviewMode = false; // 是否處於檢討模式的開關
 
     const loading = document.getElementById('loading');
     const quizContent = document.getElementById('quiz-content');
@@ -37,7 +39,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
     } catch(e) {
-        console.error("狀態檢查失敗", e);
+        console.warn("狀態檢查失敗", e);
     }
 
     // Fetch questions
@@ -58,19 +60,23 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function renderQuestion() {
         const q = questions[currentIndex];
-        document.getElementById('q-title').innerText = `題目 ${currentIndex + 1} / ${questions.length}`;
+        
+        // 改變標題：作答模式 vs 檢討模式
+        const modeTitle = isReviewMode ? "檢討模式" : "作答模式";
+        document.getElementById('q-title').innerText = `${modeTitle}：第 ${currentIndex + 1} / ${questions.length} 題`;
         document.getElementById('progress-fill').style.width = `${((currentIndex) / questions.length) * 100}%`;
         
-        // 圖片處理
+        // 🌟 圖片與排版處理 (處理 DB NULL 的情況)
+        const leftPanel = document.getElementById('q-left-panel');
         const imgEl = document.getElementById('q-image');
-        const altEl = document.getElementById('q-image-alt');
-        if (q.image) {
+        
+        if (q.image && q.image.trim() !== "") {
+            // 有圖片：顯示左側面板，並載入圖片
             imgEl.src = q.image;
-            imgEl.style.display = 'block';
-            altEl.style.display = 'none';
+            leftPanel.style.display = 'flex';
         } else {
-            imgEl.style.display = 'none';
-            altEl.style.display = 'block';
+            // 沒有圖片 (NULL)：直接隱藏左側面板，右側會自動撐滿 100% 寬度
+            leftPanel.style.display = 'none';
         }
         
         document.getElementById('q-text').innerText = q.text;
@@ -83,29 +89,64 @@ document.addEventListener("DOMContentLoaded", async () => {
             btn.className = 'option-btn';
             btn.innerText = optText;
             
-            // 恢復之前選擇的答案
-            if (answers[q.id] === index) {
-                btn.classList.add('selected');
-            }
+            if (isReviewMode) {
+                // 檢討模式：上色與鎖死
+                btn.classList.add('review-mode');
+                const detail = reviewDetails[q.id.toString()];
+                
+                if (detail) {
+                    if (index === detail.correct_answer) {
+                        btn.classList.add('correct-ans');
+                        btn.innerHTML += ' ✅ (正確解答)';
+                    } else if (index === detail.user_answer && !detail.is_correct) {
+                        btn.classList.add('wrong-ans');
+                        btn.innerHTML += ' ❌ (你的選擇)';
+                    } else if (index === detail.user_answer && detail.is_correct) {
+                        btn.innerHTML += ' (你的選擇)';
+                    }
+                }
+            } else {
+                // 作答模式：正常點擊邏輯
+                if (answers[q.id] === index) {
+                    btn.classList.add('selected');
+                }
 
-            btn.onclick = () => {
-                // 清除其他選項的選取狀態
-                document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
-                btn.classList.add('selected');
-                answers[q.id] = index;
-            };
+                btn.onclick = () => {
+                    document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    answers[q.id] = index;
+                };
+            }
             optionsContainer.appendChild(btn);
         });
+
+        // 🌟 詳解區塊顯示邏輯 (改從資料庫讀取 q.explanation)
+        const explanationContainer = document.getElementById('explanation-container');
+        if (isReviewMode) {
+            explanationContainer.style.display = 'block';
+            // 從資料庫讀取，如果還是空值就給預設文字
+            const expText = q.explanation || "這題主要考驗對 C 語言基本語法的熟悉度喔！如果不清楚，可以進入關卡後到知識庫翻閱相關教材。";
+            document.getElementById('q-explanation').innerText = expText;
+        } else {
+            explanationContainer.style.display = 'none';
+        }
 
         // 按鈕狀態控制
         document.getElementById('btn-prev').disabled = (currentIndex === 0);
         
         if (currentIndex === questions.length - 1) {
             document.getElementById('btn-next').style.display = 'none';
-            document.getElementById('btn-submit').style.display = 'block';
+            if (isReviewMode) {
+                document.getElementById('btn-submit').style.display = 'none';
+                document.getElementById('btn-finish-review').style.display = 'block';
+            } else {
+                document.getElementById('btn-submit').style.display = 'block';
+                document.getElementById('btn-finish-review').style.display = 'none';
+            }
         } else {
             document.getElementById('btn-next').style.display = 'block';
             document.getElementById('btn-submit').style.display = 'none';
+            document.getElementById('btn-finish-review').style.display = 'none';
         }
     }
 
@@ -124,7 +165,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     };
 
     document.getElementById('btn-submit').onclick = async () => {
-        // 🌟 檢查是否全答：如果作答數小於總題數，強制阻擋提交
         if (Object.keys(answers).length < questions.length) {
             alert("還有題目尚未作答喔！請確認 10 題都已選擇答案再提交。");
             return;
@@ -146,6 +186,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 quizContent.style.display = 'none';
                 resultContent.style.display = 'block';
                 document.getElementById('score-display').innerText = result.score;
+                
+                reviewDetails = result.details; 
             } else {
                 alert("提交失敗，請重試！");
                 document.getElementById('btn-submit').disabled = false;
@@ -157,4 +199,51 @@ document.addEventListener("DOMContentLoaded", async () => {
             document.getElementById('btn-submit').innerText = "提交答案";
         }
     };
+
+    // 觸發檢討模式
+    const btnReview = document.getElementById('btn-review');
+    if (btnReview) {
+        btnReview.onclick = () => {
+            isReviewMode = true; 
+            currentIndex = 0;    
+            resultContent.style.display = 'none';
+            quizContent.style.display = 'block';
+            renderQuestion();
+        };
+    }
+
+    // 結束檢討
+    const btnFinish = document.getElementById('btn-finish-review');
+    if(btnFinish) {
+        btnFinish.onclick = () => {
+            window.location.href = 'level_under.html';
+        };
+    }
+
+    // 🌟 圖片放大 (Modal) 邏輯
+    const imageContainer = document.getElementById('image-container');
+    const imageModal = document.getElementById('image-modal');
+    const zoomedImage = document.getElementById('zoomed-image');
+    const closeModal = document.getElementById('close-modal');
+
+    if (imageContainer && imageModal) {
+        imageContainer.onclick = () => {
+            const currentImg = document.getElementById('q-image');
+            if (currentImg && currentImg.src) {
+                zoomedImage.src = currentImg.src;
+                imageModal.style.display = 'flex';
+            }
+        };
+
+        closeModal.onclick = () => {
+            imageModal.style.display = 'none';
+        };
+
+        // 點擊黑色背景也能關閉
+        imageModal.onclick = (e) => {
+            if (e.target === imageModal) {
+                imageModal.style.display = 'none';
+            }
+        };
+    }
 });

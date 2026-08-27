@@ -144,13 +144,14 @@ CREATE TABLE IF NOT EXISTS story (
     UNIQUE(level_id, dialogue_order) -- 防呆：確保同一關的順序不會重複
 );
 
--- 14.前測題目資料表 (🌟 必須在 INSERT 之前先建立好)
+-- 14.前測題目資料表
 CREATE TABLE IF NOT EXISTS pretest_questions (
     question_id BIGSERIAL PRIMARY KEY,
     image_url TEXT,
     question_text TEXT NOT NULL,
     options JSONB NOT NULL,
-    correct_answer_index INTEGER NOT NULL
+    correct_answer_index INTEGER NOT NULL,
+    explanation TEXT
 );
 
 -- 15.前測結果資料表 (🌟 獨立拆分，並關聯 users 表)
@@ -361,14 +362,14 @@ INSERT INTO shop (good_name, goods_price, goods_info) VALUES
 
 
 -- 插入預設的 10 道題目 (選項使用 JSONB 陣列儲存)
-INSERT INTO pretest_questions (image_url, question_text, options, correct_answer_index) VALUES
-('./assets/pretest/q1.png', 'a, b的值為何?', '["a=15.5, b=10.5", "a=16, b=11", "a=10, b=5", "a=10.5, b=5.5" , "程式錯誤"]', 1),
-('./assets/pretest/q2.png', '請問 printf() 函數是放在哪一個標頭檔中？', '["<stdlib.h>", "<stdio.h>", "<string.h>", "<math.h>"]', 1),
-('./assets/pretest/q3.png', '若要讀取使用者輸入的整數，應該使用下列何者？', '["printf(\"%d\", &x);", "scanf(\"%d\", x);", "scanf(\"%d\", &x);", "cin >> x;"]', 2),
-('./assets/pretest/q4.png', 'C語言中，陣列的第一個元素的索引值是多少？', '["1", "0", "-1", "依照長度決定"]', 1),
-('./assets/pretest/q5.png', '這段 for(int i=0; i<5; i++) 迴圈會執行幾次？', '["4次", "5次", "6次", "無限次"]', 1),
-('./assets/pretest/q6.png', '下列哪一個符號用來表示『且 (AND)』的邏輯運算？', '["||", "!", "&&", "=="]', 2),
-('./assets/pretest/q7.png', '請問指標 (Pointer) 變數存放的是什麼？', '["變數的值", "記憶體位址", "函數名稱", "陣列大小"]', 1),
-('./assets/pretest/q8.png', '要取得變數 x 的記憶體位址，應使用哪一個運算子？', '["*x", "&x", "x->", "#x"]', 1),
-('./assets/pretest/q9.png', '下列哪一種型態適合用來儲存單一字元？', '["int", "float", "char", "double"]', 2),
-('./assets/pretest/q10.png', '程式執行完畢，main 函數通常會回傳什麼值代表正常結束？', '["return 1;", "return -1;", "return 0;", "return null;"]', 2);
+INSERT INTO pretest_questions (image_url, question_text, options, correct_answer_index, explanation) VALUES
+('./assets/pretest/q1.png', 'a, b的值為何?', '["a=15.5, b=10.5", "a=16, b=11", "a=10, b=5", "a=10.5, b=5.5" , "程式錯誤"]', 1, '解釋 1'),
+('./assets/pretest/q2.png', '請問 printf() 函數是放在哪一個標頭檔中？', '["<stdlib.h>", "<stdio.h>", "<string.h>", "<math.h>"]', 1, '解釋 2'),
+('./assets/pretest/q3.png', '若要讀取使用者輸入的整數，應該使用下列何者？', '["printf(\"%d\", &x);", "scanf(\"%d\", x);", "scanf(\"%d\", &x);", "cin >> x;"]', 2, '解釋 3'),
+('./assets/pretest/q4.png', 'C語言中，陣列的第一個元素的索引值是多少？', '["1", "0", "-1", "依照長度決定"]', 1, '解釋 4'),
+('./assets/pretest/q5.png', '這段 for(int i=0; i<5; i++) 迴圈會執行幾次？', '["4次", "5次", "6次", "無限次"]', 1, '解釋 5'),
+('./assets/pretest/q6.png', '下列哪一個符號用來表示『且 (AND)』的邏輯運算？', '["||", "!", "&&", "=="]', 2, '解釋 6'),
+('./assets/pretest/q7.png', '請問指標 (Pointer) 變數存放的是什麼？', '["變數的值", "記憶體位址", "函數名稱", "陣列大小"]', 1, '解釋 7'),
+('./assets/pretest/q8.png', '要取得變數 x 的記憶體位址，應使用哪一個運算子？', '["*x", "&x", "x->", "#x"]', 1, '解釋 8'),
+('./assets/pretest/q9.png', '下列哪一種型態適合用來儲存單一字元？', '["int", "float", "char", "double"]', 2, '解釋 9'),
+('./assets/pretest/q10.png', '程式執行完畢，main 函數通常會回傳什麼值代表正常結束？', '["return 1;", "return -1;", "return 0;", "return null;"]', 2, '解釋 10');

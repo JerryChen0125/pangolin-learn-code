@@ -26,14 +26,31 @@
             
             <div class="question-card" id="question-card">
                 <h3 id="q-title">題目 1 / 10</h3>
-                <div class="q-image-placeholder">
-                    <img id="q-image" src="" alt="題目圖片" onerror="this.style.display='none'">
-                    <span id="q-image-alt" style="color:#888;">(此題無圖片或圖片載入失敗)</span>
-                </div>
-                <p id="q-text" class="q-text">題目文字</p>
                 
-                <div class="options-container" id="options-container">
-                    <!-- 選項將由 JS 動態生成 -->
+                <!-- 🌟 左右排版區塊 -->
+                <div class="q-layout">
+                    <!-- 左側：圖片區 -->
+                    <div class="q-left" id="q-left-panel">
+                        <div class="q-image-placeholder" id="image-container">
+                            <img id="q-image" src="" alt="題目圖片">
+                            <div class="zoom-hint">🔍 點擊放大</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右側：題目與選項區 -->
+                    <div class="q-right" id="q-right-panel">
+                        <p id="q-text" class="q-text">題目文字</p>
+                        
+                        <div class="options-container" id="options-container">
+                            <!-- 選項將由 JS 動態生成 -->
+                        </div>
+
+                        <!-- 詳解區塊 (預設隱藏，檢討模式時顯示) -->
+                        <div id="explanation-container" class="explanation-container" style="display: none;">
+                            <h4>💡 穿山甲的詳解</h4>
+                            <p id="q-explanation">詳解內容將顯示於此...</p>
+                        </div>
+                    </div>
                 </div>
             </div>
             
@@ -41,6 +58,8 @@
                 <button id="btn-prev" class="quiz-btn outline" disabled>上一步</button>
                 <button id="btn-next" class="quiz-btn">下一步</button>
                 <button id="btn-submit" class="quiz-btn primary" style="display: none;">提交答案</button>
+                <!-- 檢討模式的最後一步按鈕 -->
+                <button id="btn-finish-review" class="quiz-btn primary" style="display: none;">結束檢討並進入關卡</button>
             </div>
         </div>
         
@@ -49,8 +68,18 @@
             <p>你的得分是：</p>
             <div class="score-display" id="score-display">100</div>
             <p>系統已記錄你的實力，準備好前往地下關卡了嗎？</p>
-            <button class="quiz-btn primary" onclick="window.location.href='level_under.html'">進入地下關卡</button>
+            
+            <div class="result-actions">
+                <button id="btn-review" class="quiz-btn outline">查看作答結果</button>
+                <button class="quiz-btn primary" onclick="window.location.href='level_under.html'">進入地下關卡</button>
+            </div>
         </div>
+    </div>
+
+    <!-- 🌟 新增：圖片放大專用的遮罩 (預設隱藏) -->
+    <div id="image-modal" class="image-modal" style="display: none;">
+        <span class="close-image-modal" id="close-modal">&times;</span>
+        <img class="modal-content" id="zoomed-image">
     </div>
 
     <script src="./js/pretest.js"></script>

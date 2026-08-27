@@ -25,8 +25,8 @@ async def get_pretest_questions(user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 從資料庫撈取題目
-            query = "SELECT question_id, image_url, question_text, options FROM pretest_questions ORDER BY question_id ASC;"
+            # 🌟 新增：從資料庫撈取 explanation 欄位
+            query = "SELECT question_id, image_url, question_text, options, explanation FROM pretest_questions ORDER BY question_id ASC;"
             rows = await conn.fetch(query)
             
             safe_q = []
@@ -39,9 +39,10 @@ async def get_pretest_questions(user_id: int = Depends(get_current_user)):
                 # 傳給前端時拔除 answer 欄位，防止作弊
                 safe_q.append({
                     "id": row["question_id"],
-                    "image": row["image_url"],
+                    "image": row["image_url"], # 若資料庫為 NULL，這裡會是 None，轉 JSON 後變成 null
                     "text": row["question_text"],
-                    "options": opts
+                    "options": opts,
+                    "explanation": row["explanation"] # 🌟 將詳解一起丟給前端
                 })
             return {"questions": safe_q}
     except Exception as e:
@@ -87,7 +88,8 @@ async def submit_pretest(req: PretestSubmit, user_id: int = Depends(get_current_
                 user_id, score, json.dumps(details)
             )
             
-        return {"success": True, "score": score}
+        # 回傳成績的同時，也把批改完的 details 丟給前端
+        return {"success": True, "score": score, "details": details}
     except Exception as e:
         print(f"前測成績儲存失敗: {e}")
         raise HTTPException(status_code=500, detail="成績儲存失敗")
