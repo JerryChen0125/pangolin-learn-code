@@ -150,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         renderer: 'svg',
         loop: true,
         autoplay: true,
-        path: './assets/character/wmg_sit.json' // ⚠️ 注意：請將這裡替換成您實際存放 JSON 檔案的路徑
+        path: './assets/character/揮手.json' // ⚠️ 注意：請將這裡替換成您實際存放 JSON 檔案的路徑
     });
 
     function moveMascotTo(levelId) {
