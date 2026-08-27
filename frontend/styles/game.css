@@ -766,6 +766,9 @@ body.theme-dark .play-btn {
     max-height: none !important;
     display: flex;
     flex-direction: column;
+    /* 🌟 修復嚴重壓縮：覆蓋掉 .galgame-dialog 的置中設定，強制撐滿兩側 */
+    align-items: stretch !important; 
+    text-align: left !important; /* 確保內部文字與編輯器排版正常 */
     padding: 20px;
     border-radius: 15px;
 }
@@ -784,6 +787,8 @@ body.theme-dark .play-btn {
 .vis-layout {
     display: flex;
     flex: 1;
+    width: 100%; 
+    height: 100%;
     gap: 0 !important; /* 🌟 強制歸零，不讓間距影響縮放條 */
     overflow: hidden !important;
 }
@@ -847,18 +852,20 @@ body.theme-dark .play-btn {
 }
 
 /* 2. 壓低底部控制面板 (低矮化設計) */
+/* 2. 壓低底部控制面板 (低矮化設計) */
 .vis-controls-panel {
     display: flex;
     align-items: center;
-    justify-content: center; /* 讓內容從頭開始排，靠左放置播放鍵 */
+    justify-content: flex-start; /* 🌟 修復重疊：強制最外層靠左，讓自動播放鍵待在左邊 */
     padding: 0 20px !important;
-    background: transparent !important; /* 去除背景 */
-    border: none !important; /* 去除邊框 */
-    box-shadow: none !important; /* 去除陰影 */
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
     height: 60px !important;
-    position: relative; /* 關鍵：讓內部的 group 可以絕對置中 */
+    position: relative; /* 讓內部的 group 可以絕對置中 */
     margin-top: 0px !important; 
 }
+
 /* 新增：中心固定控制組 */
 .vis-step-control-group {
     position: absolute;
@@ -866,15 +873,40 @@ body.theme-dark .play-btn {
     transform: translateX(-50%); /* 絕對置中 */
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 15px; /* 稍微縮小按鈕間距 */
 }
 
-/* 3. 讓按鈕更扁平 */
+/* 3. 讓按鈕更小巧、解除最小寬度限制 */
 .vis-control-btn {
-    padding: 4px 12px !important;
-    font-size: 0.9rem !important;
-    height: 32px;
+    padding: 6px 16px !important;
+    font-size: 0.95rem !important;
+    height: 36px !important; /* 壓低高度 */
     line-height: 1 !important;
+    min-width: 0 !important; /* 🌟 核心修復：強制解除 unified-btn 預設的 200px 寬度 */
+    border-width: 2px !important; /* 邊框變細 */
+    box-shadow: 0 4px 0 #ff9a9e !important; /* 減輕陰影厚度 */
+}
+
+/* 統一按鈕的懸浮與按壓特效 */
+.vis-control-btn:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 6px 0 #ad1457 !important; 
+}
+
+.vis-control-btn:active {
+    transform: translateY(4px) !important;
+    box-shadow: 0 0 0 transparent !important;
+}
+
+/* 自動播放按鈕專屬陰影 (綠色系覆蓋) */
+.vis-play-btn {
+    box-shadow: 0 4px 0 #388E3C !important;
+}
+.vis-play-btn:hover {
+    box-shadow: 0 6px 0 #1b5e20 !important;
+}
+.vis-play-btn.playing {
+    box-shadow: 0 4px 0 #ca8a04 !important;
 }
 
 /* 4. 讓 Step 文字寬度固定，避免數字變化時按鈕抖動 */

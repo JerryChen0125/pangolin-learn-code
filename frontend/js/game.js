@@ -1060,6 +1060,10 @@ function triggerProactiveHelp(aiData) {
                 }
                 
                 visOverlay.classList.add('active');
+                // 🌟 修復嚴重壓縮：Ace Editor 在隱藏狀態下會計算錯尺寸，必須在畫面顯示後強制重繪
+                if (visualizerEditor) {
+                    setTimeout(() => visualizerEditor.resize(), 50);
+                }
                 
                 visAnimStage.style.position = 'relative';
                 // 🌟 將 Lottie 容器放進 dynamic-content 這個可滾動的 div 裡面

@@ -63,11 +63,12 @@ def ast_security_check(code_str: str) -> dict:
         return {"status": "safe"}
 
     except Exception as e:
-        # 🌟 暫時將 except 放行改為「拋出錯誤」，幫助我們看清盲點！
-        # 如果學生寫了完全無法編譯的爛 Code，原本會直接放行
-        # 現在我們把錯誤印出來，看看是不是 AST 本身的 Bug
-        msg = f"⚠️ AST 解析器崩潰：{str(e)}"
-        return {"status": "error", "output": msg, "user_output": msg, "raw_error": "AST Parse Error", "time": "0s"}
+        # 🌟 恢復為「安全放行」模式，將語法錯誤交由 GCC 處理
+        # 如果學生寫了完全無法編譯的爛 Code (如誤打中文、少括號)，
+        # pycparser 會崩潰。此時我們不該擋下，而是回傳 safe，
+        # 讓這份爛 Code 送去給 GCC 編譯，這樣學生才會看到真正的「編譯錯誤」！
+        print(f"[背景日誌] AST 遇到無法解析的語法，直接交由 GCC 處理: {str(e)}")
+        return {"status": "safe"}
 
 def check_code_security(code: str) -> dict:
     """在編譯前掃描程式碼，攔截危險的標頭檔與系統操作"""
