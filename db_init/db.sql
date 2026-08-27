@@ -361,7 +361,7 @@ INSERT INTO shop (good_name, goods_price, goods_info) VALUES
 ('普通肥料', 10, '單價為10花瓣，可以增加培育值。');
 
 
--- 插入預設的 10 道題目 (選項使用 JSONB 陣列儲存)
+-- 前測的10題
 INSERT INTO pretest_questions (image_url, question_text, options, correct_answer_index, explanation) VALUES
 ('./assets/pretest/q1.png', 'a, b的值為何?', '["a=15.5, b=10.5", "a=16, b=11", "a=10, b=5", "a=10.5, b=5.5" , "程式錯誤"]', 1, '解釋 1'),
 ('./assets/pretest/q2.png', '已知執行結果為右圖。則左圖程式碼第7行，黃色部分應為?', '["j<i", "j>i", "j<=i", "j>=i"]', 0, '解釋 2'),

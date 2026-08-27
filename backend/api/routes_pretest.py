@@ -15,8 +15,21 @@ async def check_pretest_status(user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            record = await conn.fetchrow("SELECT score FROM user_pretest WHERE user_id = $1", user_id)
-            return {"has_completed": bool(record), "score": record["score"] if record else None}
+            # 🌟 新增：把 answers (作答明細) 一併撈出來
+            record = await conn.fetchrow("SELECT score, answers FROM user_pretest WHERE user_id = $1", user_id)
+            if record:
+                # 處理 asyncpg 回傳 JSONB 可能為字串的情況
+                ans_data = record["answers"]
+                if isinstance(ans_data, str):
+                    ans_data = json.loads(ans_data)
+                    
+                return {
+                    "has_completed": True, 
+                    "score": record["score"], 
+                    "details": ans_data # 🌟 將批改細節傳給前端檢討用
+                }
+            else:
+                return {"has_completed": False, "score": None}
     except Exception as e:
         raise HTTPException(status_code=500, detail="狀態檢查失敗")
 
@@ -54,6 +67,12 @@ async def submit_pretest(req: PretestSubmit, user_id: int = Depends(get_current_
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
+            # 🌟 資安防護 1 (後端邏輯層)：強制檢查是否已經作答過
+            # 即使駭客繞過前端畫面，直接用 Postman 打 API，也會在這裡被擋下
+            existing_record = await conn.fetchrow("SELECT score FROM user_pretest WHERE user_id = $1", user_id)
+            if existing_record:
+                raise HTTPException(status_code=403, detail="您已經完成過前測，無法重複提交！")
+
             # 撈取正確答案來做比對
             query = "SELECT question_id, correct_answer_index FROM pretest_questions;"
             rows = await conn.fetch(query)
@@ -82,14 +101,21 @@ async def submit_pretest(req: PretestSubmit, user_id: int = Depends(get_current_
                     "is_correct": is_correct
                 }
             
-            # 寫入成績與作答明細 (如果有衝突代表已做過，忽略或更新皆可，這邊採保留第一次成績)
+            # 🌟 資安防護 2 (資料庫層)：寫入成績與作答明細
+            # 拿掉原本的 ON CONFLICT DO NOTHING，因為如果發生極端併發攻擊 (Race Condition) 導致重複寫入，
+            # 資料庫的 PRIMARY KEY 約束會強制引發例外錯誤，進入下方的 except 區塊，達到完美防禦
             await conn.execute(
-                "INSERT INTO user_pretest (user_id, score, answers) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING",
+                "INSERT INTO user_pretest (user_id, score, answers) VALUES ($1, $2, $3)",
                 user_id, score, json.dumps(details)
             )
             
         # 回傳成績的同時，也把批改完的 details 丟給前端
         return {"success": True, "score": score, "details": details}
+        
+    except HTTPException:
+        # 捕捉我們自己丟出的 403 錯誤，直接往外拋
+        raise
     except Exception as e:
         print(f"前測成績儲存失敗: {e}")
-        raise HTTPException(status_code=500, detail="成績儲存失敗")
+        # 如果是重複寫入引發的資料庫錯誤，也會在這裡被攔截並回傳 500
+        raise HTTPException(status_code=500, detail="成績儲存失敗或已存在紀錄")

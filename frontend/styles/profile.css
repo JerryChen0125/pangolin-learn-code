@@ -258,3 +258,57 @@ body {
     20% { opacity: 0.8; }
     100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
 }
+
+.profile-actions {
+    display: flex;
+    flex-direction: column; /* 讓按鈕上下排列 */
+    gap: 12px; /* 按鈕之間的間距 */
+    margin-top: 25px; /* 與上方統計區塊拉開距離 */
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    border-radius: 12px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.2s ease-in-out;
+    border: none;
+    font-family: inherit;
+    width: 100%;
+}
+
+.action-text {
+    font-size: 1.1rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+/* 診斷報告按鈕樣式 (保留原本設計的特色並優化) */
+.diagnosis-btn {
+    background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.7));
+    border: 2px solid rgba(224, 122, 154, 0.6);
+    box-shadow: 0 4px 12px rgba(224, 122, 154, 0.15);
+    color: #d81b60;
+}
+
+.diagnosis-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(224, 122, 154, 0.25);
+    background: rgba(255, 255, 255, 1);
+}
+
+/* 前測紀錄按鈕樣式 (與其他按鈕風格統一) */
+.pretest-btn {
+    background: rgba(255, 255, 255, 0.6);
+    border: 2px solid #f472b6;
+    color: #be123c;
+}
+
+.pretest-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.1);
+    background: rgba(255, 255, 255, 0.8);
+}

@@ -22,6 +22,7 @@
                 <p class="creation-time" id="profile-created">帳號創建時間：載入中...</p>
             </div>
             
+            <!-- 🌟 修改區塊：資源統計 (置上) -->
             <div class="profile-stats">
                 <div class="stat-item">
                     <span class="stat-label">累積花瓣數</span>
@@ -31,9 +32,17 @@
                     <span class="stat-label">擁有肥料數</span>
                     <span class="stat-value" id="profile-fertilizer">--</span>
                 </div>
-                <a href="analysis.html" class="stat-item" style="text-decoration: none; display: flex; align-items: center; justify-content: center; cursor: pointer; background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(255,255,255,0.5)); border: 1px solid rgba(224, 122, 154, 0.4); box-shadow: 0 4px 12px rgba(224, 122, 154, 0.1);">
-                    <span class="stat-value" style="font-size: 1.05rem; line-height: 1.6; margin: 0; color: #d81b60; letter-spacing: 1.5px; font-weight: 700;">前往學習<br>診斷報告</span>
+            </div>
+
+            <!-- 🌟 新增區塊：功能按鈕 (置下) -->
+            <div class="profile-actions">
+                <a href="analysis.html" class="action-btn diagnosis-btn">
+                    <span class="action-text">前往學習診斷報告</span>
                 </a>
+                
+                <button onclick="window.location.href='pretest.html?mode=review'" class="action-btn pretest-btn">
+                    <span class="action-text">查看前測紀錄</span>
+                </button>
             </div>
         </div>
     </div>
