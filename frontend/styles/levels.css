@@ -602,8 +602,8 @@ body {
 
 /* 🌟 當 JS 觸發轉場時，執行橫向跑步動畫 */
 .run-dog {
-    /* 1.5 秒內完成跑步，線性移動 */
-    animation: runRight 1.5s linear forwards; 
+    /* 3 秒內完成跑步，線性移動 */
+    animation: runRight 3s linear forwards; 
 }
 
 /* 🌟 從左側移動到右側的簡單位移 */
@@ -664,7 +664,7 @@ body {
 
 /* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合剛剛改慢的狗狗跑動時間) */
 .transition-active .transition-progress-fill {
-    animation: fillProgress 1.5s linear forwards;
+    animation: fillProgress 3s linear forwards;
 }
 
 @keyframes fillProgress {

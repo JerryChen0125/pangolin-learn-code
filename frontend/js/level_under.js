@@ -138,12 +138,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (maskPathInner) maskPathInner.setAttribute('d', pathD);
     if (pathLine) pathLine.setAttribute('d', pathD);
 
-    // --- 4. 建立穿山甲吉祥物 (完全保留原版) ---
+    // --- 4. 建立穿山甲吉祥物 (替換為 JSON 動畫) ---
     const pangolin = document.createElement('div');
     pangolin.className = 'pangolin';
     pangolin.id = 'pangolin-mascot';
-    pangolin.innerHTML = `<div class="body"><div class="face"><div class="eye"></div></div><div class="hand"></div></div>`;
     mapContainer.appendChild(pangolin);
+
+    // 載入 JSON 動畫 (請確認你的 HTML 已經引入了 lottie-web)
+    lottie.loadAnimation({
+        container: pangolin, // 指定容器
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: './assets/character/揮手.json' // ⚠️ 注意：請將這裡替換成您實際存放 JSON 檔案的路徑
+    });
 
     function moveMascotTo(levelId) {
         const targetStone = document.getElementById(`stone-${levelId}`);
