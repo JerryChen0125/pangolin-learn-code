@@ -1,0 +1,172 @@
+/* frontend/styles/pretest.css */
+body {
+    /* 🌟 替換背景圖片 */
+    background-image: url('../assets/02.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    color: white;
+    display: flex;
+    justify-content: center;
+    /* 🌟 讓內容從上方開始排，避免被置中截斷 */
+    align-items: flex-start;
+    /* 🌟 允許畫面往下長，並開啟 Y 軸滾動 */
+    min-height: 100vh;
+    margin: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 60px 0; /* 增加上下留白 */
+}
+
+.particles {
+    position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+    pointer-events: none; z-index: 0;
+}
+
+.pretest-container {
+    background: linear-gradient(135deg, rgba(255, 240, 245, 0.9) 0%, rgba(255, 228, 225, 0.85) 100%);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255, 183, 197, 0.8);
+    border-radius: 20px;
+    padding: 30px 40px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 183, 197, 0.2);
+    z-index: 10;
+    color: #4e342e;
+    text-align: center;
+    margin: 0 auto; /* 🌟 確保在 flex-start 下依然水平置中 */
+}
+
+.pretest-header h2 {
+    color: #d81b60;
+    margin-top: 0;
+    border-bottom: 2px dashed rgba(216, 27, 96, 0.4);
+    padding-bottom: 10px;
+}
+
+.progress-bar-bg {
+    width: 100%;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.6);
+    border-radius: 10px;
+    margin: 20px 0;
+    overflow: hidden;
+    border: 1px solid rgba(216, 27, 96, 0.2);
+}
+
+.progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ff9a9e, #d81b60);
+    width: 0%;
+    transition: width 0.4s ease;
+}
+
+.question-card {
+    background: rgba(255, 255, 255, 0.7);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(255, 183, 197, 0.5);
+    min-height: 250px;
+}
+
+.q-image-placeholder {
+    width: 100%;
+    height: 150px;
+    background: rgba(0,0,0,0.05);
+    border-radius: 8px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 15px;
+    overflow: hidden;
+}
+
+.q-image-placeholder img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+}
+
+.q-text {
+    font-size: 1.15rem;
+    font-weight: bold;
+    margin-bottom: 20px;
+    color: #3e2723;
+}
+
+.options-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.option-btn {
+    background: white;
+    border: 2px solid #ffb7c5;
+    padding: 12px 15px;
+    border-radius: 10px;
+    font-size: 1rem;
+    color: #4e342e;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+}
+
+.option-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(216, 27, 96, 0.15);
+}
+
+.option-btn.selected {
+    background: #ffe4e1;
+    border-color: #d81b60;
+    box-shadow: inset 0 0 0 2px #d81b60;
+    color: #d81b60;
+}
+
+.quiz-controls {
+    display: flex;
+    justify-content: space-between;
+}
+
+.quiz-btn {
+    padding: 10px 25px;
+    border-radius: 20px;
+    font-size: 1rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+}
+
+.quiz-btn.outline {
+    background: rgba(255, 255, 255, 0.8);
+    border: 2px solid #ffb7c5;
+    color: #d81b60;
+}
+
+.quiz-btn.outline:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.quiz-btn.primary {
+    background: linear-gradient(135deg, #ff8da1, #d81b60);
+    box-shadow: 0 4px 15px rgba(216, 27, 96, 0.4);
+    color: white;
+}
+
+.quiz-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+}
+
+.score-display {
+    font-size: 4rem;
+    font-weight: 900;
+    color: #d81b60;
+    text-shadow: 2px 2px 0 #ffe4e1;
+    margin: 20px 0;
+}

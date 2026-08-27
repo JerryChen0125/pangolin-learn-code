@@ -22,6 +22,25 @@ function formatTime(totalSeconds) {
 
 document.addEventListener("DOMContentLoaded", async () => {
     
+
+    // 🌟 前測攔截 (Pretest Guard)
+    // =========================================
+    try {
+        const checkRes = await fetch('http://localhost:5000/api/pretest/status', { credentials: 'include' });
+        if (checkRes.ok) {
+            const checkData = await checkRes.json();
+            if (!checkData.has_completed) {
+                // 如果沒做過前測，直接強迫導向前測頁面
+                window.location.replace("pretest.html");
+                return; // 終止後續的關卡渲染
+            }
+        } else if (checkRes.status === 401) {
+            window.location.replace("login.html");
+            return;
+        }
+    } catch(e) {
+        console.warn("無法檢查前測狀態，允許放行以防死鎖", e);
+    }
     // =========================================
     // 🌟 修正 1：取得花瓣 (加入 credentials)
     // =========================================

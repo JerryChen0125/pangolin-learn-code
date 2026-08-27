@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="./js/guard.js"></script>
+    <title>進入地下關卡前測 - 穿山甲學習平台</title>
+    <link rel="stylesheet" href="./styles/base.css">
+    <link rel="stylesheet" href="./styles/pretest.css">
+</head>
+<body>
+    <div class="particles" id="particles-container"></div>
+    
+    <div class="pretest-container">
+        <div class="pretest-header">
+            <h2>🌸 穿山甲的前測挑戰</h2>
+            <p>在進入地下關卡前，讓穿山甲了解一下你的實力吧！這將決定你的探索難度喔。</p>
+        </div>
+        
+        <div id="loading" class="loading-msg">題目載入中...</div>
+        
+        <div id="quiz-content" style="display: none;">
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progress-fill"></div>
+            </div>
+            
+            <div class="question-card" id="question-card">
+                <h3 id="q-title">題目 1 / 10</h3>
+                <div class="q-image-placeholder">
+                    <img id="q-image" src="" alt="題目圖片" onerror="this.style.display='none'">
+                    <span id="q-image-alt" style="color:#888;">(此題無圖片或圖片載入失敗)</span>
+                </div>
+                <p id="q-text" class="q-text">題目文字</p>
+                
+                <div class="options-container" id="options-container">
+                    <!-- 選項將由 JS 動態生成 -->
+                </div>
+            </div>
+            
+            <div class="quiz-controls">
+                <button id="btn-prev" class="quiz-btn outline" disabled>上一步</button>
+                <button id="btn-next" class="quiz-btn">下一步</button>
+                <button id="btn-submit" class="quiz-btn primary" style="display: none;">提交答案</button>
+            </div>
+        </div>
+        
+        <div id="result-content" style="display: none;" class="result-card">
+            <h2>🎉 測驗完成！</h2>
+            <p>你的得分是：</p>
+            <div class="score-display" id="score-display">100</div>
+            <p>系統已記錄你的實力，準備好前往地下關卡了嗎？</p>
+            <button class="quiz-btn primary" onclick="window.location.href='level_under.html'">進入地下關卡</button>
+        </div>
+    </div>
+
+    <script src="./js/pretest.js"></script>
+</body>
+</html>
