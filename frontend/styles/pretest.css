@@ -7,10 +7,10 @@ body {
     color: white;
     display: flex;
     justify-content: center;
-    align-items: center; /* 🌟 恢復垂直置中 */
-    height: 100vh; /* 🌟 嚴格鎖定畫面高度，強制佔滿螢幕 */
+    align-items: center; 
+    height: 100vh; 
     margin: 0;
-    overflow: hidden; /* 🌟 徹底取消整個畫面的外層滾動 */
+    overflow: hidden; 
 }
 
 .particles {
@@ -18,20 +18,18 @@ body {
     pointer-events: none; z-index: 0;
 }
 
-/* 🌟 美化與固定卡片大小 */
+/* 🌟 配色全面改為質感褐色系 (Earth/Brown tones) */
 .pretest-container {
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.95) 0%, rgba(255, 228, 225, 0.9) 100%);
+    background: linear-gradient(135deg, rgba(245, 240, 235, 0.95) 0%, rgba(235, 225, 218, 0.9) 100%);
     backdrop-filter: blur(12px);
-    /* 加入白色內發光與粉色外框，增加立體質感 */
-    border: 2px solid rgba(255, 183, 197, 0.9);
+    border: 2px solid rgba(141, 110, 99, 0.6); /* 柔和褐色邊框 */
     border-radius: 24px;
     padding: 25px 35px;
     
-    /* 🌟 核心：鎖死卡片的長寬 */
     width: 90%; 
     max-width: 900px; 
-    height: 85vh; /* 佔螢幕高度的 85% */
-    min-height: 550px; /* 防止螢幕太扁時壓壞畫面 */
+    height: 85vh; 
+    min-height: 550px; 
     max-height: 750px; 
     
     display: flex;
@@ -44,13 +42,13 @@ body {
 }
 
 .pretest-header {
-    flex-shrink: 0; /* 確保標題區不會被擠壓 */
+    flex-shrink: 0; 
 }
 
 .pretest-header h2 {
-    color: #d81b60;
+    color: #5d4037; /* 深褐色標題 */
     margin-top: 0;
-    border-bottom: 2px dashed rgba(216, 27, 96, 0.4);
+    border-bottom: 2px dashed rgba(141, 110, 99, 0.4);
     padding-bottom: 10px;
     text-shadow: 1px 1px 0 rgba(255,255,255,0.8);
 }
@@ -58,38 +56,45 @@ body {
 #quiz-content {
     display: flex;
     flex-direction: column;
-    flex: 1; /* 撐滿剩下的高度 */
-    min-height: 0; /* 讓內部元素可以正確計算剩餘高度，避免撐破容器 */
+    flex: 1; 
+    min-height: 0; 
+}
+
+/* 🌟 核心修復 1：攔截 JS 破壞佈局！
+   當 JS 將區塊顯示並賦予 style="display: block;" 時，強制覆蓋回 flex，
+   確保內層卡片能撐滿高度，按鈕絕對不會上下跳動！ */
+#quiz-content[style*="display: block"] {
+    display: flex !important;
 }
 
 .progress-bar-bg {
     width: 100%;
-    height: 14px; /* 稍微加粗一點讓漸層更明顯 */
+    height: 14px; 
     background: rgba(255, 255, 255, 0.8);
     border-radius: 10px;
     margin: 10px 0 15px 0;
     overflow: hidden;
-    border: 1px solid rgba(216, 27, 96, 0.2);
+    border: 1px solid rgba(141, 110, 99, 0.3);
     box-shadow: inset 0 2px 4px rgba(0,0,0,0.05);
     flex-shrink: 0;
 }
 
 .progress-bar-fill {
     height: 100%;
-    background: linear-gradient(90deg, #ff9a9e, #d81b60);
+    background: linear-gradient(90deg, #bcaaa4, #6d4c41); /* 淺褐到深褐漸層 */
     width: 0%;
     transition: width 0.4s ease;
     border-radius: 10px;
 }
 
 .question-card {
-    background: rgba(255, 255, 255, 0.85); /* 稍微調亮背景 */
+    background: rgba(255, 255, 255, 0.85); 
     border-radius: 16px;
     padding: 20px;
     margin-bottom: 15px; 
-    border: 2px solid white; /* 白色立體邊框 */
-    box-shadow: 0 5px 15px rgba(216, 27, 96, 0.08), inset 0 0 10px rgba(255, 183, 197, 0.2);
-    flex: 1; /* 🌟 撐滿剩餘的可用空間 */
+    border: 2px solid white; 
+    box-shadow: 0 5px 15px rgba(93, 64, 55, 0.08), inset 0 0 10px rgba(141, 110, 99, 0.15);
+    flex: 1; 
     display: flex;
     flex-direction: column;
     min-height: 0; 
@@ -97,7 +102,7 @@ body {
 
 #q-title {
     margin-top: 0;
-    color: #881337;
+    color: #4e342e;
     flex-shrink: 0;
 }
 
@@ -110,89 +115,91 @@ body {
     line-height: 1.5;
 }
 
-/* 🌟 新增：左右排版結構 (加入虛線分隔) */
 .q-layout {
     display: flex;
     flex-direction: row;
     gap: 25px;
     align-items: stretch;
     flex: 1;
-    min-height: 0; /* 讓內部元素可以限制高度 */
+    min-height: 0; 
 }
 
 .q-left {
-    flex: 7; /* 🌟 核心修改：圖片區佔 70% 比例 */
+    flex: 7; 
     display: flex;
     flex-direction: column;
     justify-content: center; 
-    border-right: 2px dashed rgba(255, 183, 197, 0.6); 
+    border-right: 2px dashed rgba(141, 110, 99, 0.4); /* 褐色虛線 */
     padding-right: 20px;
-    min-width: 0; /* 🌟 防呆：防止超大圖片撐破 Flex 容器 */
-    min-height: 0; /* 🌟 核心修復：強制阻止內部圖片把高度撐爆 */
+    min-width: 0; 
+    min-height: 0; 
 }
 
 .q-right {
-    flex: 3; /* 🌟 核心修改：題目和選項區佔 30% 比例 */
+    flex: 3; 
     display: flex;
     flex-direction: column;
     text-align: left;
     overflow-y: auto; 
     padding-left: 5px;
     padding-right: 15px; 
+    
+    /* 🌟 核心修復 2：保留捲軸空間！
+       防止題目變長、捲軸突然出現時，畫面被往左擠壓而產生水平跳動 */
+    scrollbar-gutter: stable; 
 }
 
-/* 🌟 自訂右半部與檢討清單的可愛粉色捲軸 */
+/* 🌟 自訂右半部與檢討清單的木質系捲軸 */
 .q-right::-webkit-scrollbar, .review-list::-webkit-scrollbar {
     width: 8px;
 }
 .q-right::-webkit-scrollbar-track, .review-list::-webkit-scrollbar-track {
-    background: rgba(255, 183, 197, 0.2);
+    background: rgba(141, 110, 99, 0.15);
     border-radius: 4px;
 }
 .q-right::-webkit-scrollbar-thumb, .review-list::-webkit-scrollbar-thumb {
-    background: #ffb7c5;
+    background: #a1887f;
     border-radius: 4px;
 }
 .q-right::-webkit-scrollbar-thumb:hover, .review-list::-webkit-scrollbar-thumb:hover {
-    background: #f472b6;
+    background: #8d6e63;
 }
 
-/* 圖片容器：支援放大指標與美化 */
 .q-image-placeholder {
     position: relative;
-    flex: 1; /* 🌟 讓圖片框自動填滿 .q-left 的可用高度 */
+    flex: 1; 
     width: 100%;
-    min-height: 0; /* 🌟 核心修復：取消最低高度硬限制，讓它有彈性縮小 */
+    min-height: 0; 
     background: rgba(0,0,0,0.03);
     border-radius: 12px;
     overflow: hidden;
-    cursor: zoom-in; /* 游標變成放大鏡 */
+    cursor: zoom-in; 
     transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     border: 2px solid white;
-    box-shadow: 0 8px 16px rgba(216, 27, 96, 0.08); /* 圖片專屬陰影 */
+    box-shadow: 0 8px 16px rgba(93, 64, 55, 0.08); /* 褐色陰影 */
 }
+
 .q-image-placeholder:hover {
     transform: scale(1.03);
-    box-shadow: 0 10px 20px rgba(216, 27, 96, 0.15);
+    box-shadow: 0 10px 20px rgba(93, 64, 55, 0.15);
 }
 
 .q-image-placeholder img {
-    /* 🌟 殺手鐧：絕對定位！拔除圖片撐高容器的權利，強制它只能在框框內 */
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
     height: 100%;
-    object-fit: contain; /* 保證圖片不變形且不被裁切 */
+    object-fit: contain; 
     padding: 5px;
-    box-sizing: border-box; /* 確保 padding 不會讓圖片超出邊界 */
+    box-sizing: border-box; 
 }
 
 .zoom-hint {
     position: absolute;
     bottom: 8px;
     right: 8px;
-    background: rgba(216, 27, 96, 0.7);
+    background: rgba(93, 64, 55, 0.7); /* 深褐色半透明 */
     color: white;
     font-size: 0.8rem;
     font-weight: bold;
@@ -211,7 +218,7 @@ body {
 
 .option-btn {
     background: white;
-    border: 2px solid #ffb7c5;
+    border: 2px solid #d7ccc8; /* 淺褐邊框 */
     padding: 12px 15px;
     border-radius: 12px;
     font-size: 1.05rem;
@@ -225,23 +232,23 @@ body {
 
 .option-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(216, 27, 96, 0.1);
-    border-color: #f472b6;
+    box-shadow: 0 6px 12px rgba(93, 64, 55, 0.1);
+    border-color: #8d6e63;
 }
 
 .option-btn.selected {
-    background: #fff0f5;
-    border-color: #d81b60;
-    box-shadow: inset 0 0 0 2px #d81b60, 0 4px 10px rgba(216, 27, 96, 0.15);
-    color: #d81b60;
+    background: #efebe9;
+    border-color: #5d4037;
+    box-shadow: inset 0 0 0 2px #5d4037, 0 4px 10px rgba(93, 64, 55, 0.15);
+    color: #5d4037;
 }
 
 .quiz-controls {
     display: flex;
-    justify-content: center; /*置中對齊，讓按鈕貼齊中線 */
-    gap: 40px; /* 設定按鈕之間的距離，讓它們剛好分佈在中線兩側 */
+    justify-content: center;
+    gap: 40px;
     flex-shrink: 0;
-    padding-top: 15px; /* 稍微增加一點上方的留白 */
+    padding-top: 15px;
 }
 
 .quiz-btn {
@@ -257,22 +264,22 @@ body {
 
 .quiz-btn.outline {
     background: rgba(255, 255, 255, 0.9);
-    border: 2px solid #f472b6;
-    color: #d81b60;
-    box-shadow: 0 4px 10px rgba(216, 27, 96, 0.1);
+    border: 2px solid #8d6e63;
+    color: #5d4037;
+    box-shadow: 0 4px 10px rgba(93, 64, 55, 0.1);
 }
 
 .quiz-btn.outline:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    border-color: #ffb7c5;
-    color: #ffb7c5;
+    border-color: #bcaaa4;
+    color: #bcaaa4;
     box-shadow: none;
 }
 
 .quiz-btn.primary {
-    background: linear-gradient(135deg, #ff8da1, #d81b60);
-    box-shadow: 0 6px 15px rgba(216, 27, 96, 0.3), inset 0 2px 4px rgba(255,255,255,0.3);
+    background: linear-gradient(135deg, #8d6e63, #4e342e);
+    box-shadow: 0 6px 15px rgba(93, 64, 55, 0.3), inset 0 2px 4px rgba(255,255,255,0.2);
     color: white;
     text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
 }
@@ -282,14 +289,14 @@ body {
 }
 .quiz-btn:active:not(:disabled) {
     transform: translateY(1px);
-    box-shadow: 0 2px 5px rgba(216, 27, 96, 0.3);
+    box-shadow: 0 2px 5px rgba(93, 64, 55, 0.3);
 }
 
 .score-display {
     font-size: 5rem;
     font-weight: 900;
-    color: #d81b60;
-    text-shadow: 3px 3px 0 #ffe4e1, 0 10px 20px rgba(216, 27, 96, 0.2);
+    color: #5d4037;
+    text-shadow: 3px 3px 0 #d7ccc8, 0 10px 20px rgba(93, 64, 55, 0.2);
     margin: 15px 0;
 }
 
@@ -327,7 +334,7 @@ body {
 }
 
 .close-image-modal:hover { 
-    color: #f472b6; 
+    color: #a1887f; 
     transform: scale(1.1) rotate(90deg);
 }
 
@@ -336,10 +343,10 @@ body {
     to { transform: scale(1); opacity: 1; }
 }
 
-/* 🌟 RWD 響應式設計：如果是手機或小螢幕，自動變回上下排版 */
+/* 🌟 RWD 響應式設計 */
 @media (max-width: 768px) {
     .pretest-container { 
-        height: 95vh; /* 手機版稍微放寬高度 */
+        height: 95vh; 
         padding: 20px; 
     }
     .q-layout { 
@@ -347,10 +354,10 @@ body {
         gap: 15px; 
     }
     .q-left { 
-        flex: 0 0 200px; /* 手機版固定圖片區高度 */
+        flex: 0 0 200px; 
         width: 100%; 
         border-right: none;
-        border-bottom: 2px dashed rgba(255, 183, 197, 0.6);
+        border-bottom: 2px dashed rgba(141, 110, 99, 0.4);
         padding-right: 0;
         padding-bottom: 15px;
     }
@@ -364,30 +371,31 @@ body {
     margin-top: 30px;
 }
 
-/* 🌟 詳解區塊樣式 */
+/* 🌟 詳解區塊樣式 (木質柔和配色) */
 .explanation-container {
     margin-top: 15px;
     padding: 18px;
-    background: #fff0f5; /* 淡粉紅色背景 */
-    border: 2px dashed #f472b6;
+    background: #efebe9; 
+    border: 2px dashed #8d6e63;
     border-radius: 12px;
     text-align: left;
-    color: #831843;
+    color: #3e2723;
     animation: fadeIn 0.4s ease-in-out;
-    box-shadow: inset 0 0 10px rgba(244, 114, 182, 0.1);
+    box-shadow: inset 0 0 10px rgba(141, 110, 99, 0.1);
 }
 
 .explanation-container h4 {
     margin-top: 0;
     margin-bottom: 10px;
-    color: #be123c;
+    color: #4e342e;
     font-size: 1.15rem;
     display: flex;
     align-items: center;
     gap: 5px;
 }
 
-/* 🌟 檢討模式的選項樣式 (強制覆蓋顏色並取消點擊特效) */
+/* 🌟 檢討模式的選項樣式 */
+/* 正確答案維持綠色 (介面通用認知) */
 .option-btn.correct-ans {
     background: #dcfce7 !important;
     border-color: #22c55e !important;
@@ -395,6 +403,7 @@ body {
     box-shadow: inset 0 0 0 2px #22c55e, 0 4px 10px rgba(34, 197, 94, 0.2) !important;
 }
 
+/* 錯誤答案維持紅色 (介面通用認知) */
 .option-btn.wrong-ans {
     background: #fee2e2 !important;
     border-color: #ef4444 !important;
@@ -403,15 +412,15 @@ body {
 }
 
 .option-btn.review-mode {
-    cursor: default; /* 取消手指游標 */
+    cursor: default; 
 }
 
 .option-btn.review-mode:hover {
-    transform: none; /* 取消浮動特效 */
+    transform: none; 
     box-shadow: none;
 }
 .option-btn.correct-ans.review-mode:hover {
-    box-shadow: inset 0 0 0 2px #22c55e, 0 4px 10px rgba(34, 197, 94, 0.2) !important; /* 保留正確解答的內框 */
+    box-shadow: inset 0 0 0 2px #22c55e, 0 4px 10px rgba(34, 197, 94, 0.2) !important; 
 }
 .option-btn.wrong-ans.review-mode:hover {
     box-shadow: 0 4px 10px rgba(239, 68, 68, 0.15) !important;
