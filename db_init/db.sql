@@ -55,7 +55,7 @@ CREATE TABLE IF NOT EXISTS user_level (
     UNIQUE(user_id, level_id) --  [防呆] 確保一位玩家在同一關只有一筆主要進度紀錄
 );
 
--- 5. 建立程式碼提交表 (programSubmit)
+-- 5. 建立程式碼提交表 (programSubmit) 目前應該沒使用，放在Submission logs
 CREATE TABLE IF NOT EXISTS program_submit (
     pro_sub_id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
