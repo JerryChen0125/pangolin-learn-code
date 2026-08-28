@@ -70,6 +70,9 @@ CREATE TABLE IF NOT EXISTS program_submit (
 CREATE TABLE IF NOT EXISTS ai_chat (
     ai_chat_id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
+    level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE, -- 🌟 新增：關聯關卡
+    session_id VARCHAR(50) DEFAULT 'default', -- 🌟 新增：會話串 ID，未來支援多個對話串
+    is_visible BOOLEAN DEFAULT TRUE, -- 🌟 新增：軟刪除標記，TRUE 為玩家可見，FALSE 為已隱藏
     pro_sub_id BIGINT REFERENCES program_submit(pro_sub_id) ON DELETE SET NULL,
     role VARCHAR(10) CHECK (role IN ('ai', 'user')),
     message TEXT,

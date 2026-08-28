@@ -83,7 +83,7 @@ function triggerProactiveHelp(aiData) {
 
     Object.keys(localStorage).forEach(key => {
         if (key.startsWith('pangolin_code_level_') && key !== codeKey) localStorage.removeItem(key);
-        if (key.startsWith('pangolin_chat_level_') && key !== chatKey) localStorage.removeItem(key);
+        //if (key.startsWith('pangolin_chat_level_') && key !== chatKey) localStorage.removeItem(key);
     });
 
     let isLevelPassed = false;
@@ -526,7 +526,7 @@ function triggerProactiveHelp(aiData) {
                 isLevelPassed = true;
                 clearTimeout(idleTimeout); 
                 localStorage.removeItem(codeKey);
-                localStorage.removeItem(chatKey);
+                //localStorage.removeItem(chatKey);
 
                 const btnPlay = document.getElementById('btn-play');
                 if (btnPlay) {
@@ -560,7 +560,29 @@ function triggerProactiveHelp(aiData) {
     // ==========================================
     const chatInput = document.getElementById('chat-input'), sendBtn = document.getElementById('send-btn'), history = document.getElementById('chat-history');
     let currentChatLog = [];
-    try { currentChatLog = JSON.parse(safeGet(chatKey)) || []; } catch(e){}
+    
+    // 🌟 新增：宣告會話 ID，為了未來多會話功能鋪路，目前先寫死 default
+    let currentSessionId = 'default'; 
+
+    // 🌟 初始化時向後端請求歷史紀錄
+    fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
+        credentials: 'include' 
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.history && data.history.length > 0) {
+            currentChatLog = data.history.map(m => ({
+                role: m.role === 'ai' ? 'assistant' : 'user', 
+                content: m.content
+            }));
+            if (history) history.innerHTML = '';
+            data.history.forEach(m => appendMsg(m.content, m.role === 'ai' ? 'ai' : 'user', null, false));
+        } else {
+            if (history) history.innerHTML = '';
+            appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
+        }
+    })
+    .catch(err => console.error("無法載入對話紀錄:", err));
 
     function appendMsg(text, sender, msgId = null, save = true) {
         if (!history) return;
@@ -572,38 +594,45 @@ function triggerProactiveHelp(aiData) {
         history.scrollTop = history.scrollHeight;
         if (save && !isLevelPassed && (sender === 'user' || sender === 'ai')) {
             currentChatLog.push({ role: sender === 'ai' ? 'assistant' : 'user', content: text });
-            safeSet(chatKey, JSON.stringify(currentChatLog));
+            // 🌟 已移除 LocalStorage safeSet
         }
     }
 
-    if (history) history.innerHTML = '';
-    if (currentChatLog.length > 0) currentChatLog.forEach(m => appendMsg(m.content, m.role === 'assistant' ? 'ai' : 'user', null, false));
-    else appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
-
-    // 🌟 新增：齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
+    // 🌟 齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
     const clearChatBtn = document.getElementById('clear-chat-btn');
     if (clearChatBtn) {
         clearChatBtn.addEventListener('click', () => {
-            if (confirm("確定要清空所有的對話紀錄嗎？（刪除後無法恢復）")) {
-                // 1. 清空記憶體陣列與快取
-                currentChatLog = [];
-                safeSet(chatKey, JSON.stringify(currentChatLog));
-                
-                // 2. 刷新聊天歷史畫面，恢復初始打招呼狀態
-                if (history) {
-                    history.innerHTML = '';
-                    appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
-                }
+            if (confirm("確定要清空對話紀錄嗎？（紀錄將從畫面上隱藏）")) {
+                // 🌟 呼叫軟刪除 API
+                fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        // 1. 清空記憶體陣列與快取
+                        currentChatLog = [];
+                        
+                        // 2. 刷新聊天歷史畫面，恢復初始打招呼狀態
+                        if (history) {
+                            history.innerHTML = '';
+                            appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
+                        }
 
-                // 3. 貼心導航：清空後自動關閉設定面板，讓學生看到重置後的聊天室
-                const settingsOverlay = document.getElementById('settings-overlay');
-                if (settingsOverlay) {
-                    settingsOverlay.classList.remove('active');
-                }
+                        // 3. 貼心導航：清空後自動關閉設定面板，讓學生看到重置後的聊天室
+                        const settingsOverlay = document.getElementById('settings-overlay');
+                        if (settingsOverlay) {
+                            settingsOverlay.classList.remove('active');
+                        }
+                    } else {
+                        alert("清空失敗，請稍後再試。");
+                    }
+                })
+                .catch(err => console.error("清空紀錄失敗:", err));
             }
         });
     }
-
 
     function sendChat() {
         const text = chatInput.value.trim(); if (!text) return;
@@ -614,8 +643,16 @@ function triggerProactiveHelp(aiData) {
         fetch('http://localhost:5000/api/chat', {
             method: 'POST', 
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', // 🌟 加上這行帶入 Cookie
-            body: JSON.stringify({ level_id: currentLevelId, message: text, code: editor.getValue(), error_message: currentRawError, history: currentChatLog.slice(0, -1) })
+            credentials: 'include', 
+            // 🌟 送出時帶上 session_id
+            body: JSON.stringify({ 
+                level_id: currentLevelId, 
+                session_id: currentSessionId,
+                message: text, 
+                code: editor.getValue(), 
+                error_message: currentRawError, 
+                history: currentChatLog.slice(0, -1) 
+            })
         }).then(res => res.json()).then(data => {
             const l = document.getElementById(loadId); if (l) l.remove();
             if (data.reply) appendMsg(data.reply, 'ai');
@@ -624,8 +661,21 @@ function triggerProactiveHelp(aiData) {
             appendMsg("⚠️ 無法連線到大腦", 'ai', null, false);
         });
     }
-    sendBtn?.addEventListener('click', sendChat);
-    chatInput?.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendChat(); });
+
+    // 將按鈕與鍵盤動作綁定到 sendChat 函式
+    if (sendBtn) {
+        sendBtn.addEventListener('click', sendChat);
+    }
+
+    if (chatInput) {
+        chatInput.addEventListener('keypress', function (e) {
+            // 當使用者在輸入框按下 Enter 鍵時，也會觸發發送
+            if (e.key === 'Enter') {
+                e.preventDefault(); // 避免表單預設的送出或換行行為
+                sendChat();
+            }
+        });
+    }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => {

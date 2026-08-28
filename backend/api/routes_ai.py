@@ -26,7 +26,6 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 # ==========================================
 @router.post("/api/chat")
 async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
@@ -35,7 +34,6 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             safe_error = (req.error_message[:1000] + "\n...(報錯過長已截斷)") if req.error_message else ""
             safe_message = (req.message[:500] + "...") if req.message else ""
 
-            # 🌟 修改：使用 conn.fetchrow 並更換佔位符
             level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             
             # 檢索教材
@@ -69,16 +67,27 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             )
             
             raw_content = response.choices[0].message.content
+            total_tokens = response.usage.total_tokens if response.usage else 0 # 🌟 取得消耗 Token
             
             # 🛡️ 新增 JSON 解析與相容性保護
             try:
                 cleaned_content = clean_json_string(raw_content)
                 parsed_data = json.loads(cleaned_content)
                 
-                # 直接抓取 "reply"，若 AI 不聽話再嘗試抓取其他常見的對話鍵值
                 reply_text = parsed_data.get("reply", 
                              parsed_data.get("message", 
                              parsed_data.get("answer", "我收到你的訊息了！")))
+                             
+                # 🌟 將玩家與 AI 的發言寫入資料庫，並包含 session_id
+                await conn.execute(
+                    "INSERT INTO ai_chat (user_id, level_id, session_id, role, message, trigger_event, token_use, is_visible) VALUES ($1, $2, $3, 'user', $4, 'user_ask', 0, TRUE)",
+                    user_id, req.level_id, req.session_id, safe_message
+                )
+                
+                await conn.execute(
+                    "INSERT INTO ai_chat (user_id, level_id, session_id, role, message, trigger_event, token_use, is_visible) VALUES ($1, $2, $3, 'ai', $4, 'user_ask', $5, TRUE)",
+                    user_id, req.level_id, req.session_id, reply_text, total_tokens
+                )
                              
                 return {"reply": reply_text}
                 
@@ -89,6 +98,43 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
     except Exception as e:
         print(f"AI Error Trace: {e}")
         return {"reply": f"連線大腦時發生了一點小錯誤 (除錯提示: {e})"}
+
+# 🌟 讀取歷史聊天紀錄 API (只抓取 is_visible = TRUE)
+# ==========================================
+@router.get("/api/chat/history/{level_id}/{session_id}")
+async def get_chat_history(level_id: int, session_id: str, user_id: int = Depends(get_current_user)):
+    pool = await db.get_async_db_connection()
+    try:
+        async with pool.acquire() as conn:
+            # 🌟 只撈出未被軟刪除的紀錄
+            query = """
+                SELECT role, message 
+                FROM ai_chat 
+                WHERE user_id = $1 AND level_id = $2 AND session_id = $3 AND is_visible = TRUE
+                ORDER BY chat_at ASC
+            """
+            rows = await conn.fetch(query, user_id, level_id, session_id)
+            return {"history": [{"role": row["role"], "content": row["message"]} for row in rows]}
+    except Exception as e:
+        print(f"讀取對話紀錄失敗: {e}")
+        return {"history": []}
+
+# ==========================================
+# 🌟 清空聊天紀錄 API (軟刪除 Soft Delete)
+# ==========================================
+@router.delete("/api/chat/history/{level_id}/{session_id}")
+async def clear_chat_history(level_id: int, session_id: str, user_id: int = Depends(get_current_user)):
+    pool = await db.get_async_db_connection()
+    try:
+        async with pool.acquire() as conn:
+            # 🌟 執行軟刪除，將資料庫中的狀態改為隱藏，而非 DROP 掉資料
+            await conn.execute(
+                "UPDATE ai_chat SET is_visible = FALSE WHERE user_id = $1 AND level_id = $2 AND session_id = $3", 
+                user_id, level_id, session_id
+            )
+            return {"success": True}
+    except Exception as e:
+        return {"success": False, "error": str(e)}
 
 # ==========================================
 # 2. 背景執行的 AI 反思任務
