@@ -164,6 +164,16 @@ CREATE TABLE IF NOT EXISTS user_pretest (
     answers JSONB NOT NULL,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 16.Token 消耗紀錄表
+CREATE TABLE IF NOT EXISTS api_token_logs (
+    log_id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
+    feature_name VARCHAR(50) NOT NULL, -- 例如: 'ai_detect', 'reflexion', 'analysis'
+    model_used VARCHAR(50),            -- 例如: 'gpt-4o-mini'
+    total_tokens INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
 ---------------------------------------------------------
 -- 第二部分：新增資料 (指定欄位寫法)
 ---------------------------------------------------------

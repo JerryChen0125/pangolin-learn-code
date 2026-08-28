@@ -72,8 +72,19 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             )
             
             report_data = json.loads(response.choices[0].message.content)
+
+            # 🌟 新增：Token 消耗紀錄 (學習診斷報告)
+            total_tokens = response.usage.total_tokens if response.usage else 0
+            try:
+                await conn.execute(
+                    "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
+                    uid, "learning_analysis", "gpt-4o-mini", total_tokens
+                )
+            except Exception as db_err:
+                print(f"⚠️ Token 紀錄寫入失敗 (Learning Analysis): {db_err}")
+            # ==========================================
             
-            # 3. RAG 檢索推薦連結 (🌟 使用乾淨的短字串搜尋)
+            # 3. RAG 檢索推薦連結 (使用乾淨的短字串搜尋)
             core_summary = report_data.get("summary", "")[:50]
             search_query = f"{core_summary} C語言"
             trusted_links = await get_links_for_dashboard(search_query)
@@ -148,6 +159,18 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
                             response_format={"type": "json_object"}
                         )
                         item["refined"] = json.loads(response.choices[0].message.content)
+
+                        # 🌟 新增：Token 消耗紀錄 (錯誤時光機)
+                        # ==========================================
+                        total_tokens = response.usage.total_tokens if response.usage else 0
+                        try:
+                            await conn.execute(
+                                "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
+                                user_id, "error_timeline", "gpt-4o-mini", total_tokens
+                            )
+                        except Exception as db_err:
+                            print(f"⚠️ Token 紀錄寫入失敗 (Error Timeline): {db_err}")
+                        # ==========================================
                     except:
                         item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
                 

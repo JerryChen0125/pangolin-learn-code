@@ -165,6 +165,7 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
             ai_raw_reply = await reflexion_generate(
                 system_prompt=formatted_system_prompt,
                 user_message=formatted_user_message,
+                user_id=int(user_id),
                 max_retries=3
             )
             
@@ -179,6 +180,19 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
 
     except Exception as e:
         print(f"❌ 背景 Reflexion 錯誤: {e}")
+        # 🌟 解藥 1：發生錯誤時，必須送一個「保底」結果給前端，解除 95% 卡死狀態
+        fallback_payload = {
+            "question": "穿山甲的大腦在進行深度思考時不小心打結了 😵‍💫<br>請直接去左側的「AI 聊天記錄」發問，或是稍後再試一次！",
+            "choices": []
+        }
+        try:
+            # 傳送保底訊息讓前端順利關閉進度條
+            await manager.send_personal_json(
+                user_id, 
+                {"type": "scaffold_result", "payload": fallback_payload}
+            )
+        except Exception as ws_err:
+            print(f"⚠️ 保底訊息推播失敗: {ws_err}")
 
 
 @router.post("/api/scaffold")
@@ -196,7 +210,7 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    # 🌟 升級 1：使用 JSON Schema 強制規範 AI 的大腦結構
+    # 使用 JSON Schema 強制規範 AI 的大腦結構
     prompt = """
     你是極度精簡且專業的 C 語言程式審核助手。
     請分析以下 C 語言程式碼是否有邏輯、語法或結構上的問題（忽略單純的安全警告如 scanf 的使用）。
@@ -222,7 +236,7 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
     """
     
     try:
-        # 🌟 升級 2：改用 gpt-4o-mini (速度快 3 倍，價格便宜 1/10，且非常擅長輸出 JSON)
+        # 改用 gpt-4o-mini (速度快 3 倍，價格便宜 1/10，且非常擅長輸出 JSON)
         response = await client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
@@ -231,12 +245,28 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
             ],
             max_tokens=400,
             temperature=0.2, # 降低溫度讓輸出更穩定
-            response_format={"type": "json_object"} # 🌟 升級 3：鎖死 JSON 模式
+            response_format={"type": "json_object"} # 鎖死 JSON 模式
         )
         
         # 取得 AI 回傳的 JSON 字串，並轉換為 Python 字典
         raw_content = response.choices[0].message.content
         ai_result = json.loads(raw_content)
+        
+        # ==========================================
+        #  新增：Token 消耗紀錄
+        # ==========================================
+        total_tokens = response.usage.total_tokens if response.usage else 0
+        
+        try:
+            pool = await db.get_async_db_connection()
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
+                    user_id, "ai_detect", "gpt-4o-mini", total_tokens
+                )
+        except Exception as db_err:
+            print(f"⚠️ Token 紀錄寫入失敗 (AI Detect): {db_err}")
+        # ==========================================
         
         return {
             "ok": True, 

@@ -130,6 +130,18 @@ async def check_and_intervene(user_id: str, level_id: int):
                 ai_content = response.choices[0].message.content
                 quiz_data = json.loads(ai_content)
 
+                # 🌟 新增：Token 消耗紀錄 (主動關懷推播)
+                # ==========================================
+                total_tokens = response.usage.total_tokens if response.usage else 0
+                try:
+                    await conn.execute(
+                        "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
+                        int(user_id), "proactive_tutor", "gpt-4o-mini", total_tokens
+                    )
+                except Exception as db_err:
+                    print(f"⚠️ Token 紀錄寫入失敗 (Proactive Tutor): {db_err}")
+                # ==========================================
+
                 # 透過 WebSocket 推播給前端
                 await manager.send_personal_json(str(user_id), {
                     "type": "proactive_help",
@@ -145,7 +157,6 @@ async def check_and_intervene(user_id: str, level_id: int):
 
     except Exception as e:
         print(f"[即時監控錯誤]: {e}")
-    # 🌟 修改：原本的 finally: conn.close() 已移除，由 async with 自動處理
 
 # ==============================================================
 # 保留原本的定期輪詢機制 (作為備用防護網)

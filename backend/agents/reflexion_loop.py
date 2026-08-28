@@ -1,9 +1,12 @@
 import os
 import sys
 import re
-import asyncio  # 🌟 新增：引入非同步標準函式庫
+import asyncio
+import json  
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
+
+import core.database as db # 引入資料庫模組
 
 # 確保可以正確載入 backend 根目錄的 judge 模組
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -13,13 +16,29 @@ load_dotenv()
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 def extract_c_code(text: str) -> str:
-    """從 AI 的回覆中萃取出 C 語言程式碼區塊"""
+    """從 AI 的回覆中萃取出 C 語言程式碼區塊 (支援 JSON 解析)"""
+    try:
+        # 優先嘗試直接解析 JSON
+        data = json.loads(text)
+        if "ai_test_code" in data:
+            code = data["ai_test_code"]
+            code = re.sub(r'^```c?\n?', '', code)
+            code = re.sub(r'\n?```$', '', code)
+            return code.strip()
+    except:
+        pass
+    
+    # 備用方案：使用正則表達式，並處理被跳脫的換行符號
     match = re.search(r'```c\n(.*?)\n```', text, re.DOTALL)
     if match:
         return match.group(1).strip()
+    
+    match2 = re.search(r'```c\\n(.*?)\\n```', text, re.DOTALL)
+    if match2:
+        return match2.group(1).replace('\\n', '\n').strip()
+        
     return ""
-
-async def reflexion_generate(system_prompt: str, user_message: str, max_retries: int = 3) -> str:
+async def reflexion_generate(system_prompt: str, user_message: str, user_id: int = 0, max_retries: int = 3) -> str:
     """
     AI 自我反思與修正迴圈 (Self-Reflection Loop)
     1. AI 產出回答與程式碼
@@ -41,6 +60,22 @@ async def reflexion_generate(system_prompt: str, user_message: str, max_retries:
         )
         
         ai_reply = response.choices[0].message.content
+        
+        # ==========================================
+        # Token 消耗紀錄 (因為是迴圈，每一次 API 呼叫都要記)
+        # ==========================================
+        total_tokens = response.usage.total_tokens if response.usage else 0
+        if user_id != 0:
+            try:
+                pool = await db.get_async_db_connection()
+                async with pool.acquire() as conn:
+                    await conn.execute(
+                        "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
+                        user_id, "reflexion_loop", "gpt-4o-mini", total_tokens
+                    )
+            except Exception as db_err:
+                print(f"⚠️ Token 紀錄寫入失敗 (Reflexion): {db_err}")
+        # ==========================================
         
         # 2. 擷取 AI 回覆中的 C 程式碼
         c_code = extract_c_code(ai_reply)
@@ -76,5 +111,12 @@ async def reflexion_generate(system_prompt: str, user_message: str, max_retries:
             messages.append({"role": "user", "content": reflection_prompt})
             
     # 5. 若達到重試上限仍未解決，附上免責聲明回傳給學生
-    warning_msg = "\n\n> ⚠️ **穿山甲助教提醒**：我剛剛試著在腦海中測試這段程式碼，但一直遇到編譯錯誤。請你當作參考，可能需要自己稍加修改喔！"
-    return ai_reply + warning_msg
+    warning_msg = "<br><br>> ⚠️ **穿山甲助教提醒**：我剛剛試著在腦海中測試這段程式碼，但一直遇到編譯錯誤。請你當作參考，可能需要自己稍加修改喔！"
+    
+    try:
+        # 🌟 關鍵修復：把警告訊息塞進 JSON 的 question 裡面，而不是直接加在字串尾巴破壞 JSON 結構
+        ai_dict = json.loads(ai_reply)
+        ai_dict["question"] = ai_dict.get("question", "") + warning_msg
+        return json.dumps(ai_dict, ensure_ascii=False)
+    except Exception:
+        return ai_reply
