@@ -143,25 +143,29 @@ async def login_user(request: Request):
             user = await conn.fetchrow(query, identifier, password)
 
         if user:
-            # 🌟 更新全域登入狀態
+            # 更新全域登入狀態
             db.CURRENT_LOGGED_IN_USER = user["user_id"]
+            
+            # 🌟 新增 1：根據身分決定跳轉路徑
+            role = user["usertype"]
+            target_url = "/admindashboard.html" if role == "admin" else "/levels.html"
+
             response = JSONResponse(content={
                 "success": True, 
                 "message": "登入成功！",
-                "redirect": "/levels.html",
+                "redirect": target_url,
                 "user": dict(user)
             })
             
-            # 🌟 關鍵修復：加上 samesite 與 httponly 屬性
+            # 原本的 user_id Cookie 保持不變
             response.set_cookie(
-                key="user_id", 
-                value=str(user["user_id"]), 
-                path="/", 
-                max_age=7*24*3600,
-                # 🌟 開發環境關鍵修正：
-                httponly=True,   # 建議設為 True 增加安全性，後端依然讀得到
-                samesite="lax",  # 在 localhost 環境下，Lax 通常比 None 穩定
-                secure=False     # 因為你目前沒有 SSL (https)，這裡必須是 False
+                key="user_id", value=str(user["user_id"]), path="/", 
+                max_age=7*24*3600, httponly=True, samesite="lax", secure=False
+            )
+            # 🌟 新增 2：把身分也存進 Cookie，這樣每次切換網頁就不用查資料庫了！
+            response.set_cookie(
+                key="usertype", value=role, path="/", 
+                max_age=7*24*3600, httponly=True, samesite="lax", secure=False
             )
             return response
         else:
@@ -174,17 +178,13 @@ async def login_user(request: Request):
 
 @router.post("/api/logout")
 async def logout_user():
-    # 🌟 清除全域登入狀態與 Cookie
+    # 清除全域登入狀態與 Cookie
     db.CURRENT_LOGGED_IN_USER = None
     response = JSONResponse(content={"success": True, "message": "登出成功！", "redirect": "/index.html"})
     
-    # 🌟 登出清除 Cookie 時，屬性要跟設定時一致才能成功刪除
-    response.delete_cookie(
-        key="user_id", 
-        path="/",
-        samesite="lax",
-        httponly=False
-    )
+    response.delete_cookie(key="user_id", path="/", samesite="lax", httponly=False)
+    # 登出時一併刪除身分 Cookie
+    response.delete_cookie(key="usertype", path="/", samesite="lax", httponly=False)
     return response
 
 @router.get("/api/user/profile")

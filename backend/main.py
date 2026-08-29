@@ -21,6 +21,7 @@ from api import routes_shop
 from api import routes_user
 from api import routes_analysis
 from api import routes_pretest
+from api import routes_admin
 
 load_dotenv()
 
@@ -31,12 +32,12 @@ app = FastAPI(title="Pangolin Learn Code API")
 async def startup_event():
     #  優先初始化資料庫連線池
     await init_async_pool()
-    # 🌟 關鍵修改：不要用 await 等它！用 create_task 把它踢到背景執行
+    # 不要用 await 等它！用 create_task 把它踢到背景執行
     asyncio.create_task(init_knowledge_base())
     #  在伺服器啟動時，也一併啟動背景監控任務
     asyncio.create_task(proactive_monitoring_task())
 
-# 🌟 新增：伺服器關閉時安全釋放連線池
+# 伺服器關閉時安全釋放連線池
 @app.on_event("shutdown")
 async def shutdown_event():
     await close_async_pool()
@@ -51,44 +52,51 @@ app.add_middleware(
     ],
     allow_credentials=True, 
     allow_methods=["*"],
-    # 🌟 建議明確列出常用 Header，有助於某些瀏覽器的穩定性
+    # 建議明確列出常用 Header，有助於某些瀏覽器的穩定性
     allow_headers=["Content-Type", "Set-Cookie", "Authorization", "Accept"],
-    # 🌟 新增：允許前端讀取 Set-Cookie 標頭
+    # 允許前端讀取 Set-Cookie 標頭
     expose_headers=["Set-Cookie"],
 )
 
 # ==========================================
-# 🌟 全域防護：擋住沒登入卻想看 HTML 的人
+#  全域防護：擋住沒登入卻想看 HTML 的人
 # ==========================================
 @app.middleware("http")
 async def check_login_middleware(request: Request, call_next):
     path = request.url.path
     user_id = request.cookies.get("user_id")
+    usertype = request.cookies.get("usertype")
 
     # 🔍 偵錯用：在終端機印出目前的請求路徑與 Cookie 狀態
     # 如果看到 user_id 是 None，代表瀏覽器根本沒把 Cookie 塞進這個請求
     if "/api/" in path:
         print(f"DEBUG: 收到 API 請求 {path}, Cookie 中的 user_id: {user_id}")
 
-    # 原有的 HTML 攔截邏輯保持不變 ...
+    
     if path.endswith(".html"):
         allowed_pages = ["/login.html", "/register.html", "/index.html", "/forgetpw.html", "/resetpw.html"]
         if not any(path.endswith(page) for page in allowed_pages):
             if not user_id:
                 return RedirectResponse(url="/login.html")
+            # 防止學生偷跑進後台
+            if path.endswith("/admindashboard.html") and usertype != "admin":
+                return RedirectResponse(url="/levels.html")
         else:
             guest_only_pages = ["/login.html", "/register.html", "/index.html"]
             if user_id and any(path.endswith(page) for page in guest_only_pages):
-                return RedirectResponse(url="/levels.html")
+                # 依據身分導向不同的專屬首頁
+                target_url = "/admindashboard.html" if usertype == "admin" else "/levels.html"
+                return RedirectResponse(url=target_url)
 
     return await call_next(request)
 
-# 🌟 像拼拼圖一樣，把所有 API 路由掛載上去
+#  像拼拼圖一樣，把所有 API 路由掛載上去
 app.include_router(routes_tools.router)
 app.include_router(routes_ai.router)
 app.include_router(routes_levels.router)
 app.include_router(routes_shop.router)
 app.include_router(routes_user.router)
-app.include_router(websockets.router) # 👈 掛載 WebSocket 路由
+app.include_router(websockets.router)
 app.include_router(routes_analysis.router)
 app.include_router(routes_pretest.router)
+app.include_router(routes_admin.router)

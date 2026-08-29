@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>C 語言練習平台 - Admin Dashboard</title>
+  <link rel="stylesheet" href="./styles/admindashboard.css" />
+</head>
+<body>
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">C</div>
+        <div>
+          <h1>Admin Dashboard</h1>
+          <p>C 語言練習平台</p>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <a href="#overview" class="nav-link active" data-view="overview">總覽</a>
+        <a href="#levels" class="nav-link" data-view="level">關卡分析</a>
+        <a href="#players" class="nav-link" data-view="player">玩家分析</a>
+      </nav>
+
+      <div class="sidebar-card">
+        <span class="sidebar-card-label">資料來源</span>
+        <strong>db.sql</strong>
+        <p>依 `users`、`level`、`user_level`、`submission_logs`、`ai_chat`、`api_token_logs` 彙整。</p>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="hero" id="overview">
+        <div class="hero-copy">
+          <span class="eyebrow">Platform Analytics</span>
+          <h2>一眼看懂平台總覽</h2>
+          <p>
+            這個後台針對 C 語言練習平台設計，總覽只放整體數據與趨勢圖。
+            關卡與玩家的清單分析會分開到各自頁面，透過側欄切換後才會看到。
+          </p>
+          <div class="hero-actions">
+            <button class="primary-btn" id="refreshBtn">更新視圖</button>
+            <button class="ghost-btn" id="exportBtn">匯出摘要</button>
+          </div>
+        </div>
+
+        <div class="hero-panel">
+          <div class="hero-panel-top">
+            <span>今日重點</span>
+            <strong id="heroHighlight">總 token 消耗持續上升</strong>
+          </div>
+          <div class="hero-mini-grid">
+            <div>
+              <span>最熱門關卡</span>
+              <strong id="topLevelName">-</strong>
+            </div>
+            <div>
+              <span>最高 token 玩家</span>
+              <strong id="topPlayerName">-</strong>
+            </div>
+            <div>
+              <span>平均完成率</span>
+              <strong id="completionRate">-</strong>
+            </div>
+            <div>
+              <span>AI 對話量</span>
+              <strong id="chatCount">-</strong>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <section class="page-view" id="overviewView">
+        <section class="stats-grid">
+          <article class="stat-card accent-a">
+            <span>總使用者</span>
+            <strong id="totalUsers">0</strong>
+            <small>含學生與管理者</small>
+          </article>
+          <article class="stat-card accent-b">
+            <span>總 token 消耗</span>
+            <strong id="totalTokens">0</strong>
+            <small>來自 `api_token_logs` 與 AI 對話</small>
+          </article>
+          <article class="stat-card accent-c">
+            <span>總提交次數</span>
+            <strong id="totalSubmissions">0</strong>
+            <small>包含正確與錯誤紀錄</small>
+          </article>
+          <article class="stat-card accent-d">
+            <span>完成率</span>
+            <strong id="overallCompletion">0%</strong>
+            <small>完成關卡 / 進度關卡</small>
+          </article>
+        </section>
+
+        <section class="charts-grid">
+          <article class="panel panel-wide">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Token Trend</span>
+                <h3>每月 token 使用趨勢</h3>
+              </div>
+              <select id="trendMetric">
+                <option value="tokens">Token</option>
+                <option value="submissions">提交次數</option>
+                <option value="aiChats">AI 對話</option>
+              </select>
+            </div>
+            <canvas id="trendChart" width="960" height="320"></canvas>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Difficulty</span>
+                <h3>關卡難度分布</h3>
+              </div>
+            </div>
+            <canvas id="difficultyChart" width="420" height="320"></canvas>
+          </article>
+        </section>
+
+        <section class="status-panel panel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-kicker">Status</span>
+              <h3>系統摘要</h3>
+            </div>
+          </div>
+          <div class="status-list">
+            <div class="status-item">
+              <span>活躍關卡</span>
+              <strong id="activeLevels">0</strong>
+            </div>
+            <div class="status-item">
+              <span>管理者數量</span>
+              <strong id="adminCount">0</strong>
+            </div>
+            <div class="status-item">
+              <span>AI 對話總 tokens</span>
+              <strong id="aiTokenCount">0</strong>
+            </div>
+            <div class="status-item">
+              <span>平均每人 token</span>
+              <strong id="avgTokenPerUser">0</strong>
+            </div>
+          </div>
+        </section>
+      </section>
+
+      <section class="page-view is-hidden" id="levelView">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow">Level View</span>
+            <h3>關卡分析</h3>
+          </div>
+          <div class="search-wrap">
+            <input id="levelSearchInput" type="search" placeholder="搜尋關卡名稱或難度..." />
+          </div>
+        </div>
+
+        <div class="view-layout">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Level List</span>
+                <h3>關卡條列</h3>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>關卡</th>
+                    <th>難度</th>
+                    <th>通過率</th>
+                    <th>平均 token</th>
+                  </tr>
+                </thead>
+                <tbody id="levelTable"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Focus</span>
+                <h3>關卡詳情</h3>
+              </div>
+            </div>
+            <div class="detail-card" id="detailCard">
+              <div class="detail-line">
+                <span>目前焦點</span>
+                <strong id="detailTitle">請先點選一個關卡</strong>
+              </div>
+              <div class="detail-metrics" id="detailMetrics"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page-view is-hidden" id="playerView">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow">Player View</span>
+            <h3>玩家分析</h3>
+          </div>
+          <div class="search-wrap">
+            <input id="playerSearchInput" type="search" placeholder="搜尋玩家、狀態或偏好關卡..." />
+          </div>
+        </div>
+
+        <div class="view-layout">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Player List</span>
+                <h3>玩家條列</h3>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>玩家</th>
+                    <th>累積 token</th>
+                    <th>完成關卡</th>
+                    <th>近期狀態</th>
+                  </tr>
+                </thead>
+                <tbody id="playerTable"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Focus</span>
+                <h3>玩家詳情</h3>
+              </div>
+            </div>
+            <div class="detail-card" id="playerDetailCard">
+              <div class="detail-line">
+                <span>目前焦點</span>
+                <strong id="playerDetailTitle">請先點選一個玩家</strong>
+              </div>
+              <div class="detail-metrics" id="playerDetailMetrics"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="./js/admindashboard.js"></script>
+</body>
+</html>
