@@ -9,6 +9,7 @@ from openai import AsyncOpenAI
 import core.database as db
 from agents.prompts import ANALYSIS_SYSTEM_PROMPT
 from rag import get_links_for_dashboard
+from utils.ast_analyzer import analyze_c_code 
 
 router = APIRouter(tags=["Analysis"])
 client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY", "your_key_here"))
@@ -35,14 +36,14 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
                 if new_errors_count == 0:
                     cached_data = json.loads(cache_record['analysis_data'])
                     
-                    # 🌟 快取穿透修正：如果沒有連結，重新搜尋並「寫回資料庫」
+                    # 快取穿透修正：如果沒有連結，重新搜尋並「寫回資料庫」
                     if not cached_data.get("trusted_links"):
                         # 擷取 summary 的前 50 個字作為核心搜尋關鍵字，避免雜訊
                         core_summary = cached_data.get('summary', '')[:50]
                         search_query = f"{core_summary} C語言"
                         cached_data["trusted_links"] = await get_links_for_dashboard(search_query)
                         
-                        # 🌟 寫回資料庫！下次進來就不會再重跑了！
+                        # 寫回資料庫！下次進來就不會再重跑了！
                         update_query = "UPDATE analysis_cache SET analysis_data = $1 WHERE user_id = $2 AND level_id = $3"
                         await conn.execute(update_query, json.dumps(cached_data), uid, level_id)
                         
@@ -59,11 +60,18 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             if not logs:
                 return {"status": "no_data", "message": "目前還沒有失敗紀錄，繼續保持喔！"}
 
+            # 擷取最新程式碼並執行 AST 分析
+            latest_code = logs[0]['code']
+            ast_report = analyze_c_code(latest_code)
+
             system_prompt = ANALYSIS_SYSTEM_PROMPT.format(
                 level_id=level_id,
                 error_history="\n".join([f"- {l['error_message']}" for l in logs if l['error_message']]),
-                latest_code=logs[0]['code']
+                latest_code=latest_code
             )
+
+            # 將 AST 報告附加到 Prompt 尾端
+            system_prompt += f"\n\n【AST 語法樹靜態分析報告】\n{ast_report}"
 
             response = await client.chat.completions.create(
                 model="gpt-4o-mini",
@@ -73,7 +81,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             
             report_data = json.loads(response.choices[0].message.content)
 
-            # 🌟 新增：Token 消耗紀錄 (學習診斷報告)
+            # 新增：Token 消耗紀錄 (學習診斷報告)
             total_tokens = response.usage.total_tokens if response.usage else 0
             try:
                 await conn.execute(
@@ -106,26 +114,28 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
         raise HTTPException(status_code=500, detail="分析功能暫時維護中")
 
 # ==========================================
-# 🌟 2. 錯誤時光機 API (已修正型別與欄位)
+# 2. 錯誤時光機 API (升級 CoT 思維鏈)
 # ==========================================
 ERROR_TRANSLATOR_PROMPT = """
 你是一位資深的 C 語言助教。請將下方的 GCC 編譯錯誤資訊轉化為結構化的 JSON 診斷報告。
+請務必採用「思維鏈 (Chain-of-Thought)」技巧，先一步步推導錯誤原因，再給出結論。
 請注意：
 1. 分類必須為：語法錯誤、連結錯誤、語意錯誤、或執行期錯誤。
-2. 'simplified' 欄位請用白話文描述（例如：你忘記在行末加上分號）。
-3. 'hint' 提供一個具體的修正方向。
+2. 'reasoning_steps' 請寫下你的推論過程（例如：看到 expected ';'，推測是上一行漏掉分號）。
+3. 'simplified' 欄位請用白話文描述最終結論。
+4. 'hint' 提供一個具體的修正方向。
 
 輸出格式範例：
 {{
+  "reasoning_steps": "編譯器在第 10 行報錯，提示 expected ';' before 'return'。通常這代表第 9 行的敘述結束時忘記加上分號。",
   "category": "語法錯誤",
-  "simplified": "括號不匹配",
-  "hint": "檢查第 10 行的 printf 函數是否漏掉了右括號。"
+  "simplified": "漏掉分號",
+  "hint": "請檢查第 9 行結尾是否忘記加上分號 ';'"
 }}
 """
 
 @router.get("/api/user/timeline/{level_id}")
 async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
@@ -160,7 +170,6 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
                         )
                         item["refined"] = json.loads(response.choices[0].message.content)
 
-                        # 🌟 新增：Token 消耗紀錄 (錯誤時光機)
                         # ==========================================
                         total_tokens = response.usage.total_tokens if response.usage else 0
                         try:
