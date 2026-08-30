@@ -1,6 +1,6 @@
-# backend/api/routes_levels.py
 from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks, Depends
 from typing import Optional
+import asyncio  # 引入 asyncio 來使用背景執行緒
 
 import core.database as db
 from models.schemas import JudgeRequest
@@ -12,12 +12,12 @@ router = APIRouter()
 
 @router.get("/api/levels")
 async def get_all_levels(user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得非同步連線池
+    # 取得非同步連線池
     pool = await db.get_async_db_connection()
     try:
         uid = user_id
         async with pool.acquire() as conn:
-            # 🌟 修改：%s 改為 $1，使用 conn.fetch
+            # %s 改為 $1，使用 conn.fetch
             levels_rows = await conn.fetch("SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer FROM level WHERE active = TRUE ORDER BY level_id ASC")
             
             # 將 Record 轉為可修改的 list of dict
@@ -49,7 +49,7 @@ async def get_level_detail(level_id: int, user_id: int = Depends(get_current_use
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 修改：使用 fetchrow 取得單筆資料，佔位符改為 $1
+            # 使用 fetchrow 取得單筆資料，佔位符改為 $1
             level_row = await conn.fetchrow("""
                 SELECT level_id, title, description, difficulty, label, 
                        input_description, output_description 
@@ -60,7 +60,7 @@ async def get_level_detail(level_id: int, user_id: int = Depends(get_current_use
             if not level_row:
                 raise HTTPException(status_code=404, detail="找不到該關卡")
 
-            # 🌟 修改：取得範例測資
+            # 取得範例測資
             examples_rows = await conn.fetch("""
                 SELECT input_data, output_data 
                 FROM testcases 
@@ -88,7 +88,8 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
             testcases = [dict(tc) for tc in testcase_rows]
             
             # 呼叫判題核心 (這部分不牽涉 DB)
-            results = run_c_code_with_testcases(req.code, testcases)
+            # 使用 to_thread 包裝，將死等的 requests 丟到背景執行，徹底解決卡死問題
+            results = await asyncio.to_thread(run_c_code_with_testcases, req.code, testcases)
 
             status = 'correct' if results["status"] == "success" else 'error'
             error_msg = results.get("output", results.get("raw_error", ""))[:1000]
@@ -99,7 +100,7 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                 uid, level_id, status, error_msg, req.code
             )
 
-            # WebSocket 廣播最新摘要與動態給後台
+            # WebSocket 廣播最新摘要與動態給所有管理員
             # ==========================================
             try:
                 username = await conn.fetchval("SELECT username FROM users WHERE user_id = $1", uid)
@@ -142,7 +143,7 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
 
             # 3. 處理成功通關邏輯
             if results["status"] == "success":
-                # 🌟 使用 transaction 確保獎勵發放的完整性
+                #使用 transaction 確保獎勵發放的完整性
                 async with conn.transaction():
                     record = await conn.fetchrow("SELECT * FROM user_level WHERE user_id = $1 AND level_id = $2", uid, level_id)
 
