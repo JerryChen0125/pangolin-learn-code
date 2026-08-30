@@ -1,3 +1,4 @@
+# backend/api/routes_levels.py
 from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks, Depends
 from typing import Optional
 
@@ -97,6 +98,33 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                 "INSERT INTO submission_logs (user_id, level_id, status, error_message, code) VALUES ($1, $2, $3, $4, $5)",
                 uid, level_id, status, error_msg, req.code
             )
+
+            # WebSocket 廣播最新摘要與動態給後台
+            # ==========================================
+            try:
+                username = await conn.fetchval("SELECT username FROM users WHERE user_id = $1", uid)
+                event_text = f"成功通關了關卡 {level_id} 🎉" if results["status"] == "success" else f"在關卡 {level_id} 發生了錯誤"
+                
+                # 直接呼叫我們拆出來的輕量級摘要運算
+                from api.routes_admin import get_summary_dashboard_data
+                latest_summary = await get_summary_dashboard_data()
+
+                ws_data = {
+                    "type": "update",
+                    "payload": {
+                        "live_feed": {
+                            "username": username or f"User_{uid}",
+                            "event": event_text
+                        },
+                        "summary": latest_summary
+                    }
+                }
+                
+                from api.websockets import manager
+                await manager.broadcast_admin(ws_data)
+            except Exception as e:
+                print(f"WS 推播動態牆失敗: {e}")
+            # ==========================================
             
             # 2. 處理主動介入邏輯
             is_proactive = False

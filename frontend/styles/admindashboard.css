@@ -555,3 +555,59 @@ table tbody tr:nth-child(odd) {
 table tbody tr:hover {
   background: rgba(247, 182, 194, 0.14);
 }
+
+/* ==========================================
+   即時動態牆 (Live Feed) 樣式
+   ========================================== */
+.feed-container {
+  max-height: 240px;
+  overflow-y: auto;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 16px;
+  margin-top: 8px;
+}
+
+.feed-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.feed-item {
+  display: grid;
+  grid-template-columns: 85px 120px 1fr;
+  gap: 12px;
+  font-size: 0.92rem;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.5);
+  animation: fadeInDown 0.3s ease forwards;
+}
+
+.feed-time { color: var(--muted); font-size: 0.85rem; }
+.feed-user { font-weight: 600; color: #72625e; }
+.feed-event { color: var(--text); }
+
+/* 閃爍的連線指示燈 */
+.pulse-indicator {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+  animation: pulse-green 2s infinite;
+}
+
+@keyframes pulse-green {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(74, 222, 128, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+}
+
+@keyframes fadeInDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}

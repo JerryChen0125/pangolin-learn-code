@@ -18,14 +18,7 @@ const els = {
   totalSubmissions: document.getElementById("totalSubmissions"),
   overallCompletion: document.getElementById("overallCompletion"),
   activeLevels: document.getElementById("activeLevels"),
-  adminCount: document.getElementById("adminCount"),
-  aiTokenCount: document.getElementById("aiTokenCount"),
-  avgTokenPerUser: document.getElementById("avgTokenPerUser"),
-  topLevelName: document.getElementById("topLevelName"),
-  topPlayerName: document.getElementById("topPlayerName"),
-  completionRate: document.getElementById("completionRate"),
   chatCount: document.getElementById("chatCount"),
-  heroHighlight: document.getElementById("heroHighlight"),
   levelTable: document.getElementById("levelTable"),
   playerTable: document.getElementById("playerTable"),
   levelSearchInput: document.getElementById("levelSearchInput"),
@@ -35,8 +28,6 @@ const els = {
   playerDetailTitle: document.getElementById("playerDetailTitle"),
   playerDetailMetrics: document.getElementById("playerDetailMetrics"),
   trendMetric: document.getElementById("trendMetric"),
-  refreshBtn: document.getElementById("refreshBtn"),
-  exportBtn: document.getElementById("exportBtn"),
   trendChart: document.getElementById("trendChart"),
   difficultyChart: document.getElementById("difficultyChart"),
 };
@@ -74,20 +65,85 @@ function setActiveView(view) {
 function setSummary() {
   els.totalUsers.textContent = formatNumber(data.summary.totalUsers);
   els.totalTokens.textContent = formatNumber(data.summary.totalTokens);
+  // [新增] 綁定活躍度與估算成本
+  document.getElementById("estimatedCost").textContent = `約 NT$ ${data.summary.estimatedCostTwd}`;
+  document.getElementById("todayActive").textContent = formatNumber(data.summary.todayActive);
+  document.getElementById("weekActive").textContent = formatNumber(data.summary.weekActive);
   els.totalSubmissions.textContent = formatNumber(data.summary.totalSubmissions);
   els.overallCompletion.textContent = formatPercent(data.summary.overallCompletion);
   els.activeLevels.textContent = formatNumber(data.summary.activeLevels);
-  els.adminCount.textContent = formatNumber(data.summary.adminCount);
-  els.aiTokenCount.textContent = formatNumber(data.summary.aiTokenCount);
-  els.avgTokenPerUser.textContent = formatNumber(Math.round(data.summary.totalTokens / data.summary.totalUsers));
-
-  const topLevel = [...data.levels].sort((a, b) => b.submissions - a.submissions)[0];
-  const topPlayer = [...data.players].sort((a, b) => b.tokens - a.tokens)[0];
-  els.topLevelName.textContent = topLevel.name;
-  els.topPlayerName.textContent = topPlayer.name;
-  els.completionRate.textContent = formatPercent(data.summary.overallCompletion);
   els.chatCount.textContent = formatNumber(data.summary.chatCount);
-  els.heroHighlight.textContent = `目前最熱門關卡是「${topLevel.name}」，最活躍玩家是 ${topPlayer.name}`;
+}
+
+// WebSocket 全端接管連線
+// ==========================================
+function setupAdminWebSocket() {
+  // 將連線網址強制指向後端 5000 port 的安全通道
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const wsUrl = `${protocol}//${window.location.hostname}:5000/ws/admin`;
+  const ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    console.log("🔗 管理員戰情室 WebSocket 已連線");
+  };
+
+  ws.onmessage = (event) => {
+    try {
+      const socketData = JSON.parse(event.data);
+      
+      // 方案 B：初始載入接收全部資料
+      if (socketData.type === 'init') {
+        data = socketData.payload;
+        setSummary();
+        setActiveView("overview");
+      } 
+      // 方案 B：有學生動作時，疊加新數據與動態牆
+      else if (socketData.type === 'update') {
+        data.summary = socketData.payload.summary;
+        setSummary();
+        addLiveFeedEvent(socketData.payload.live_feed);
+      }
+    } catch (e) {
+      console.error("解析 WebSocket 訊息失敗", e);
+    }
+  };
+
+  ws.onclose = (event) => {
+    if (event.code === 1008) {
+      alert("安全警告：權限不足或登入狀態異常，已切斷連線");
+      window.location.href = "/login.html";
+    }
+  };
+}
+
+function addLiveFeedEvent(payload) {
+  const list = document.getElementById("liveFeedList");
+  const emptyMsg = list.querySelector(".feed-empty");
+  if (emptyMsg) emptyMsg.remove();
+
+  const li = document.createElement("li");
+  li.className = "feed-item";
+  
+  const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second:'2-digit' });
+  
+  li.innerHTML = `
+    <span class="feed-time">${timeStr}</span>
+    <span class="feed-user">${payload.username}</span>
+    <span class="feed-event">${payload.event}</span>
+  `;
+  
+  // 將最新動態插在最上面
+  list.insertBefore(li, list.firstChild);
+  
+  // 最多保留 50 筆紀錄，防止記憶體溢出
+  if (list.children.length > 50) {
+    list.removeChild(list.lastChild);
+  }
+}
+
+// 初始化時直接啟動 WS，捨棄舊的 HTTP fetch
+function initDashboard() {
+  setupAdminWebSocket();
 }
 
 function createBadge(difficulty) {
@@ -358,32 +414,6 @@ function renderCharts() {
   drawDifficultyChart();
 }
 
-function exportSummary() {
-  const summary = {
-    totalUsers: data.summary.totalUsers,
-    totalTokens: data.summary.totalTokens,
-    totalSubmissions: data.summary.totalSubmissions,
-    overallCompletion: data.summary.overallCompletion,
-    topLevel: [...data.levels].sort((a, b) => b.submissions - a.submissions)[0].name,
-    topPlayer: [...data.players].sort((a, b) => b.tokens - a.tokens)[0].name,
-  };
-  console.log("Admin dashboard summary:", summary);
-  alert("摘要已輸出到 console。");
-}
-
-function refreshView() {
-  setSummary();
-  if (state.view === "overview") {
-    renderCharts();
-  }
-  if (state.view === "level") {
-    renderLevelTable();
-  }
-  if (state.view === "player") {
-    renderPlayerTable();
-  }
-}
-
 document.querySelectorAll(".nav-link").forEach((link) => {
   link.addEventListener("click", (event) => {
     event.preventDefault();
@@ -412,40 +442,4 @@ els.trendMetric.addEventListener("change", (event) => {
   renderCharts();
 });
 
-// 讓「更新視圖」按鈕被點擊時，重新去資料庫抓最新的數據
-els.refreshBtn.addEventListener("click", initDashboard);
-
-// 網頁剛載入時，第一步先去抓資料，而不是直接畫圖
-// 把原本的 setActiveView("overview") 和 refreshView() 刪掉，改成下面這行：
 initDashboard();
-
-async function initDashboard() {
-  try {
-    // 透過 fetch 呼叫我們剛剛寫好的後台 API
-    const response = await fetch('http://localhost:5000/api/admin/dashboard', {
-        credentials: 'include' // 必須帶上 Cookie，讓後端知道你是 admin
-    });
-    
-    // 如果後端回傳 401 (未登入) 或 403 (權限不足不是 admin)
-    if (response.status === 401 || response.status === 403) {
-        alert("權限不足或登入已過期，即將返回首頁");
-        window.location.href = "/login.html";
-        return;
-    }
-    
-    if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-    }
-    
-    // 將後端回傳的真實資料覆蓋掉全域變數 data
-    data = await response.json();
-    
-    // 資料載入完成後，執行原本的畫面渲染邏輯
-    setActiveView("overview");
-    refreshView();
-    
-  } catch (error) {
-    console.error("無法載入儀表板資料:", error);
-    alert("伺服器連線失敗，請確認後端已啟動並登入管理員帳號");
-  }
-}
