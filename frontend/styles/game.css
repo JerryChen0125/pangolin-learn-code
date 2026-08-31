@@ -1075,58 +1075,326 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   ⚙️ 系統設定面板專用樣式
+   ⚙️ 系統設定面板
+   與 AI 穿山甲助教對話框統一風格
    ========================================= */
+
+/* 設定視窗本體 */
 .settings-dialog {
     width: 90%;
-    max-width: 450px; /* 設定面板不需要像對話框那麼寬 */
-    padding: 30px;
-    
-    /* 🌸 新增：跟選擇關卡側欄 (.quest-panel) 一樣的毛玻璃風格 */
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(255, 228, 225, 0.7) 100%) !important;
-    backdrop-filter: blur(5px) !important;
-    border: 2px solid rgba(255, 183, 197, 0.8) !important;
-    border-radius: 8px !important;
-    box-shadow: 2px 4px 15px rgba(255, 183, 197, 0.4) !important;
+    max-width: 560px;
+    min-height: 360px;
+
+    padding: 38px 38px 34px;
+
+    /* 與 AI 穿山甲助教相同的粉白漸層 */
+    background:
+        linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.97) 0%,
+            rgba(255, 240, 245, 0.97) 100%
+        ) !important;
+
+    backdrop-filter: blur(10px);
+
+    /* 與 AI 對話框一致 */
+    border: 4px solid rgba(255, 183, 197, 0.9) !important;
+    border-radius: 30px !important;
+
+    box-shadow:
+        0 20px 50px rgba(216, 27, 96, 0.20),
+        inset 0 0 20px rgba(255, 255, 255, 0.8) !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
 }
 
+
+/* =========================================
+   標題
+   ========================================= */
+
+.settings-title {
+    margin-top: 0;
+    margin-bottom: 30px !important;
+
+    color: #d81b60;
+
+    font-size: 1.8rem;
+    font-weight: 900;
+
+    background: rgba(255, 228, 225, 0.7);
+
+    padding: 7px 28px;
+
+    border-radius: 22px;
+
+    text-shadow: 2px 2px 0 #ffe4e1;
+
+    box-shadow:
+        0 4px 10px rgba(244, 114, 182, 0.08);
+}
+
+
+/* =========================================
+   每一個設定項目
+   ========================================= */
+
 .settings-row {
-    width: 100%; /* 新增這行：讓設定列撐滿對話框寬度 */
+    width: 100%;
+
     display: flex;
     justify-content: space-between;
     align-items: center;
-    /* background: var(--bg-body); */
-    /* 🌸 修改：配合關卡側欄列表的半透明白 */
-    background: rgba(255, 255, 255, 0.6); 
-    padding: 15px 20px;
-    /* border-radius: 15px; */
-    border-radius: 4px; /* 改成與任務列表一致的微圓角 */
-    margin-bottom: 15px;
-    /* border: 2px solid var(--border-light); */
-    /* box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); */
-    
-    /* 🌸 新增：左側光條特效的預留邊框 */
-    border: none;
-    border-left: 3px solid transparent;
-    transition: all 0.2s ease;
-    color: #4e342e; /* 改為與側欄一致的深咖啡色文字 */
+
+    padding: 17px 20px;
+
+    margin-bottom: 18px;
+
+    /* 比 AI 對話框本體再白一點，
+       形成裡面的卡片層次 */
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(255, 246, 248, 0.95) 100%
+        );
+
+    border: 2px solid #ffd1dc;
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 5px 12px rgba(216, 27, 96, 0.07);
+
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
-/* 🌸 新增：Hover 效果，左側亮起粉色光條並稍微右移 */
+
+/* 設定項目 Hover */
 .settings-row:hover {
-    background: rgba(255, 183, 197, 0.4); 
-    border-left: 3px solid #d81b60; 
-    transform: translateX(5px); 
+    transform: translateY(-2px);
+
+    border-color: #ffb7c5;
+
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fff0f5 100%
+        );
+
+    box-shadow:
+        0 8px 18px rgba(216, 27, 96, 0.12);
 }
+
+
+/* =========================================
+   左側文字
+   ========================================= */
 
 .settings-label {
-    font-size: 1.1rem;
-    font-weight: bold;
-    /* color: var(--text-main); */
-    color: #d81b60; /* 🌸 修改：與 quest-panel 標題色呼應 */
+    color: #5c4b51;
+
+    font-size: 1.08rem;
+    font-weight: 900;
+
+    display: flex;
+    align-items: center;
+
+    min-width: 100px;
+
+    text-align: left;
 }
 
-/* 微調下拉選單在設定面板中的寬度 */
-.settings-row #theme-selector {
-    min-width: 120px;
+
+/* =========================================
+   主題選擇器
+   ========================================= */
+
+#settings-overlay #theme-selector {
+    appearance: none;
+
+    min-width: 145px;
+
+    padding: 10px 40px 10px 18px;
+
+    background-color: #ffffff;
+
+    color: #d81b60;
+
+    border: 3px solid #f472b6;
+
+    border-radius: 18px;
+
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+
+    cursor: pointer;
+    outline: none;
+
+    /* AI 對話框按鈕相同的立體感 */
+    box-shadow:
+        0 5px 0 #ff9a9e,
+        0 8px 12px rgba(244, 114, 182, 0.12);
+
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease;
+
+    /* 粉色箭頭 */
+    background-image:
+        url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d81b60' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+
+    background-repeat: no-repeat;
+
+    background-position:
+        right 13px center;
+
+    background-size: 14px;
+}
+
+
+#settings-overlay #theme-selector:hover {
+    background-color: #fff0f5;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 0 #ff9a9e,
+        0 11px 16px rgba(244, 114, 182, 0.16);
+}
+
+
+#settings-overlay #theme-selector:active {
+    transform: translateY(5px);
+
+    box-shadow:
+        0 0 0 transparent;
+}
+
+
+/* =========================================
+   清空聊天紀錄按鈕
+   ========================================= */
+
+.settings-action-btn {
+    min-width: 145px;
+
+    padding: 10px 18px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fff0f5 100%
+        );
+
+    color: #d81b60;
+
+    border: 3px solid #f472b6;
+
+    border-radius: 18px;
+
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 5px 0 #ff9a9e,
+        0 8px 12px rgba(244, 114, 182, 0.12);
+
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        color 0.15s ease,
+        background 0.15s ease;
+}
+
+
+.settings-action-btn:hover {
+    background:
+        linear-gradient(
+            180deg,
+            #f472b6 0%,
+            #d81b60 100%
+        );
+
+    color: white;
+
+    border-color: #d81b60;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 0 #ad1457,
+        0 11px 16px rgba(216, 27, 96, 0.20);
+}
+
+
+.settings-action-btn:active {
+    transform: translateY(5px);
+
+    box-shadow:
+        0 0 0 transparent;
+}
+
+
+/* =========================================
+   設定視窗叉叉
+   ========================================= */
+
+#settings-overlay .close-dialog-btn {
+    top: 20px;
+    right: 25px;
+
+    color: #ffb7c5;
+
+    font-size: 32px;
+}
+
+
+#settings-overlay .close-dialog-btn:hover {
+    color: #f472b6;
+
+    transform:
+        scale(1.2)
+        rotate(90deg);
+}
+
+
+/* =========================================
+   小螢幕適配
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .settings-dialog {
+        width: 94%;
+        padding: 35px 22px 28px;
+    }
+
+    .settings-row {
+        padding: 15px;
+    }
+
+    .settings-label {
+        font-size: 1rem;
+    }
+
+    #settings-overlay #theme-selector,
+    .settings-action-btn {
+        min-width: 125px;
+    }
 }
