@@ -58,6 +58,125 @@
           </article>
         </section>
 
+        <!-- 1. 用戶規模與活躍度 -->
+        <section class="panel" style="margin-bottom: 18px;">
+          <div class="panel-header">
+            <div>
+              <span class="panel-kicker">User Activity</span>
+              <h3>用戶規模與活躍度</h3>
+            </div>
+          </div>
+          <!-- 上排：新增指標 -->
+          <div class="status-list grid-4" style="margin-bottom: 14px;">
+            <div class="status-item"><span>玩家/管理員</span><strong id="userRatio">0 / 0</strong></div>
+            
+            <div class="status-item" style="position: relative;">
+              <span>今日新增</span><strong id="newUsersToday">0</strong>
+              <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="lblNewToday"></small>
+            </div>
+            
+            <div class="status-item" style="position: relative;">
+              <span>近七日新增</span><strong id="newUsersWeek">0</strong>
+              <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="lblNewWeek"></small>
+            </div>
+            
+            <div class="status-item" style="position: relative;">
+              <span>近三十日新增</span><strong id="newUsersMonth">0</strong>
+              <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="lblNewMonth"></small>
+            </div>
+          </div>
+          
+          <!-- 下排：登入與流失指標 -->
+          <div class="status-list grid-4">
+            <div class="status-item" style="position: relative;">
+              <span>本日登入</span><strong id="todayActive">0</strong>
+              <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="lblActToday"></small>
+            </div>
+            
+            <div class="status-item" style="position: relative;">
+              <span>近七日登入</span><strong id="weekActive">0</strong>
+              <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="lblActWeek"></small>
+            </div>
+            
+            <div class="status-item">
+              <span>一週以上未登入</span><strong id="inactiveWeekPlus" style="color:#d48fa0;">0</strong>
+            </div>
+            
+            <div class="status-item" style="visibility: hidden;"></div> 
+          </div>
+        </section>
+
+        <!-- 2. 學習成效與內容規模 -->
+        <section class="charts-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Learning Efficacy</span>
+                <h3>整體學習成效</h3>
+              </div>
+            </div>
+            <div class="status-list">
+              <div class="status-item"><span>全站平均通過率</span><strong id="overallCompletion">0%</strong></div>
+              <div class="status-item"><span>提交成功率</span><strong id="submitSuccessRate">0%</strong></div>
+              <div class="status-item"><span>全站平均通關時間</span><strong id="avgPassTime">0 秒</strong></div>
+              <div class="status-item"><span>連續登入達標人數</span><strong id="streakUsers">0</strong></div>
+            </div>
+          </article>
+
+          <!-- 內容規模精簡，去除標籤分布 -->
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Content Scale</span>
+                <h3>內容規模</h3>
+              </div>
+            </div>
+            <div class="status-list">
+              <div class="status-item"><span>上架 / 下架關卡</span><strong id="levelActiveRatio">0 / 0</strong></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- [新增] 3. AI 成本與經濟體系 -->
+        <section class="charts-grid">
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">AI & Cost</span>
+                <h3>AI 與成本監控</h3>
+              </div>
+            </div>
+            <div class="status-list grid-3">
+              <div class="status-item"><span>今日 AI 對話量</span><strong id="aiChatsToday">0</strong></div>
+              <div class="status-item"><span>主動介入次數</span><strong id="aiProactive">0</strong></div>
+              <div class="status-item"><span>玩家提問次數</span><strong id="aiManual">0</strong></div>
+              <div class="status-item" style="grid-column: span 3;">
+                <span>模型成本拆分 (Tokens)</span>
+                <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.9rem;">
+                  <span>gpt-4o-mini: <b id="token4oMini">0</b></span>
+                  <span>gpt-3.5-turbo: <b id="token35Turbo">0</b></span>
+                  <span>Cross-Encoder: <b id="tokenRerank">Local GPU</b></span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Economy</span>
+                <h3>平台經濟 (花瓣與肥料)</h3>
+              </div>
+            </div>
+            <div class="status-list">
+              <div class="status-item"><span>花瓣發放總量</span><strong id="petalsIssued" style="color: #5d8674;">0</strong></div>
+              <div class="status-item"><span>花瓣消耗總量</span><strong id="petalsConsumed" style="color: #9d666f;">0</strong></div>
+              <div class="status-item"><span>肥料發放總量</span><strong id="fertIssued" style="color: #5d8674;">0</strong></div>
+              <div class="status-item"><span>肥料消耗總量</span><strong id="fertConsumed" style="color: #9d666f;">0</strong></div>
+            </div>
+          </article>
+        </section>
+
         <section class="charts-grid">
           <article class="panel panel-wide">
             <div class="panel-header">
@@ -83,33 +202,6 @@
             </div>
             <canvas id="difficultyChart" width="420" height="320"></canvas>
           </article>
-        </section>
-
-        <section class="status-panel panel">
-          <div class="panel-header">
-            <div>
-              <span class="panel-kicker">Status</span>
-              <h3>系統摘要</h3>
-            </div>
-          </div>
-          <div class="status-list">
-            <div class="status-item">
-              <span>今日活躍 (有編譯)</span>
-              <strong id="todayActive">0</strong>
-            </div>
-            <div class="status-item">
-              <span>近七日活躍</span>
-              <strong id="weekActive">0</strong>
-            </div>
-            <div class="status-item">
-              <span>活躍關卡數</span>
-              <strong id="activeLevels">0</strong>
-            </div>
-            <div class="status-item">
-              <span>AI 對話量 (則)</span>
-              <strong id="chatCount">0</strong>
-            </div>
-          </div>
         </section>
 
         <!-- [新增] WebSocket 即時動態牆 -->

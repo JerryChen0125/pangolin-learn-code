@@ -30,6 +30,31 @@ const els = {
   trendMetric: document.getElementById("trendMetric"),
   trendChart: document.getElementById("trendChart"),
   difficultyChart: document.getElementById("difficultyChart"),
+  userRatio: document.getElementById("userRatio"),
+  newUsersToday: document.getElementById("newUsersToday"),
+  newUsersWeek: document.getElementById("newUsersWeek"),
+  inactiveWeek: document.getElementById("inactiveWeek"),
+  avgPassRate: document.getElementById("avgPassRate"),
+  submitSuccessRate: document.getElementById("submitSuccessRate"),
+  avgPassTime: document.getElementById("avgPassTime"),
+  streakUsers: document.getElementById("streakUsers"),
+  levelActiveRatio: document.getElementById("levelActiveRatio"),
+  aiChatsToday: document.getElementById("aiChatsToday"),
+  aiProactive: document.getElementById("aiProactive"),
+  aiManual: document.getElementById("aiManual"),
+  token4oMini: document.getElementById("token4oMini"),
+  token35Turbo: document.getElementById("token35Turbo"),
+  petalsIssued: document.getElementById("petalsIssued"),
+  petalsConsumed: document.getElementById("petalsConsumed"),
+  fertIssued: document.getElementById("fertIssued"),
+  newUsersMonth: document.getElementById("newUsersMonth"),
+  inactiveWeekPlus: document.getElementById("inactiveWeekPlus"),
+  fertConsumed: document.getElementById("fertConsumed"),
+  lblNewToday: document.getElementById("lblNewToday"),
+  lblNewWeek: document.getElementById("lblNewWeek"),
+  lblNewMonth: document.getElementById("lblNewMonth"),
+  lblActToday: document.getElementById("lblActToday"),
+  lblActWeek: document.getElementById("lblActWeek")
 };
 
 function formatNumber(value) {
@@ -63,16 +88,46 @@ function setActiveView(view) {
 }
 
 function setSummary() {
-  els.totalUsers.textContent = formatNumber(data.summary.totalUsers);
-  els.totalTokens.textContent = formatNumber(data.summary.totalTokens);
-  // [新增] 綁定活躍度與估算成本
-  document.getElementById("estimatedCost").textContent = `約 NT$ ${data.summary.estimatedCostTwd}`;
-  document.getElementById("todayActive").textContent = formatNumber(data.summary.todayActive);
-  document.getElementById("weekActive").textContent = formatNumber(data.summary.weekActive);
-  els.totalSubmissions.textContent = formatNumber(data.summary.totalSubmissions);
-  els.overallCompletion.textContent = formatPercent(data.summary.overallCompletion);
-  els.activeLevels.textContent = formatNumber(data.summary.activeLevels);
-  els.chatCount.textContent = formatNumber(data.summary.chatCount);
+  const sum = data.summary;
+  
+  els.totalUsers.textContent = formatNumber(sum.totalUsers);
+  els.totalTokens.textContent = formatNumber(sum.totalTokens);
+  document.getElementById("estimatedCost").textContent = `約 NT$ ${sum.estimatedCostTwd}`;
+  els.totalSubmissions.textContent = formatNumber(sum.totalSubmissions);
+
+  // 上排
+  els.userRatio.textContent = `${sum.playerCount || 0} / ${sum.adminCount || 0}`;
+  els.newUsersToday.textContent = formatNumber(sum.newUsersToday || 0);
+  els.newUsersWeek.textContent = formatNumber(sum.newUsersWeek || 0);
+  els.newUsersMonth.textContent = formatNumber(sum.newUsersMonth || 0);
+
+  // 下排
+  document.getElementById("todayActive").textContent = formatNumber(sum.todayActive || 0);
+  document.getElementById("weekActive").textContent = formatNumber(sum.weekActive || 0);
+  els.inactiveWeekPlus.textContent = formatNumber(sum.inactiveWeekPlus || 0);
+
+  els.overallCompletion.textContent = formatPercent(sum.overallCompletion || 0);
+  els.submitSuccessRate.textContent = formatPercent(sum.submitSuccessRate || 0);
+  els.avgPassTime.textContent = `${sum.avgPassTime || 0} 秒`;
+  els.streakUsers.textContent = formatNumber(sum.streakUsers || 0);
+
+  els.levelActiveRatio.textContent = `${sum.activeLevels || 0} / ${sum.inactiveLevels || 0}`;
+
+  els.aiChatsToday.textContent = formatNumber(sum.aiChatsToday || 0);
+  els.aiProactive.textContent = formatNumber(sum.aiProactive || 0);
+  els.aiManual.textContent = formatNumber(sum.aiManual || 0);
+  els.token4oMini.textContent = formatNumber(sum.token4oMini || 0);
+  els.token35Turbo.textContent = formatNumber(sum.token35Turbo || 0);
+
+  els.petalsIssued.textContent = formatNumber(sum.petalsIssued || 0);
+  els.petalsConsumed.textContent = formatNumber(sum.petalsConsumed || 0);
+  els.fertIssued.textContent = formatNumber(sum.fertIssued || 0);
+  els.fertConsumed.textContent = formatNumber(sum.fertConsumed || 0);
+  els.lblNewToday.textContent = sum.lblToday || "";
+  els.lblNewWeek.textContent = sum.lblWeek || "";
+  els.lblNewMonth.textContent = sum.lblMonth || "";
+  els.lblActToday.textContent = sum.lblToday || "";
+  els.lblActWeek.textContent = sum.lblWeek || "";
 }
 
 // WebSocket 全端接管連線

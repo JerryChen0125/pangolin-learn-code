@@ -17,52 +17,120 @@ async def get_current_admin(user_id: int = Depends(get_current_user)):
     return int(user_id)
 
 async def get_summary_dashboard_data():
-    """只計算總覽摘要數據，供 WebSocket 輕量級即時更新使用"""
+    """計算總覽摘要數據，供 WebSocket 輕量級即時更新使用 (已優化為單次大表查詢)"""
     pool = await db.get_async_db_connection()
     async with pool.acquire() as conn:
-        total_users = await conn.fetchval("SELECT COUNT(*) FROM users")
-        admin_count = await conn.fetchval("SELECT COUNT(*) FROM users WHERE usertype = 'admin'")
-        active_levels = await conn.fetchval("SELECT COUNT(*) FROM level WHERE active = TRUE")
-        total_submissions = await conn.fetchval("SELECT COUNT(*) FROM submission_logs")
-        chat_count = await conn.fetchval("SELECT COUNT(*) FROM ai_chat")
-        
-        # 🌟 加上 ::INT 強制轉型
-        api_tokens = await conn.fetchval("SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs")
-        chat_tokens = await conn.fetchval("SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat")
-        total_tokens = api_tokens + chat_tokens
+        query = """
+        SELECT
+            (SELECT COUNT(*) FROM users) as total_users,
+            (SELECT COUNT(*) FROM users WHERE usertype = 'user') as player_count,
+            (SELECT COUNT(*) FROM users WHERE usertype = 'admin') as admin_count,
+            
+            -- 新增人數：排除 admin
+            (SELECT COUNT(*) FROM users WHERE usertype = 'user' AND created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei') as new_users_today,
+            (SELECT COUNT(*) FROM users WHERE usertype = 'user' AND created_at >= (CURRENT_DATE - INTERVAL '7 days') AT TIME ZONE 'Asia/Taipei') as new_users_week,
+            (SELECT COUNT(*) FROM users WHERE usertype = 'user' AND created_at >= (CURRENT_DATE - INTERVAL '30 days') AT TIME ZONE 'Asia/Taipei') as new_users_month,
+            
+            -- 活躍度 (登入)：從 submission_logs 判斷，並排除 admin (透過 JOIN 或子查詢確保只算 user)
+            (SELECT COUNT(DISTINCT s.user_id) FROM submission_logs s JOIN users u ON s.user_id = u.user_id WHERE u.usertype = 'user' AND s.created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei') as today_active,
+            (SELECT COUNT(DISTINCT s.user_id) FROM submission_logs s JOIN users u ON s.user_id = u.user_id WHERE u.usertype = 'user' AND s.created_at >= (CURRENT_DATE - INTERVAL '7 days') AT TIME ZONE 'Asia/Taipei') as week_active,
+            
+            -- 改用 submission_logs 計算「有過提交紀錄的獨立 (玩家, 關卡) 數量」作為分母
+            (SELECT COUNT(DISTINCT (user_id, level_id)) FROM submission_logs) as total_progress_levels,
 
+            (SELECT COUNT(*) FROM level WHERE active = TRUE) as active_levels,
+            (SELECT COUNT(*) FROM level WHERE active = FALSE) as inactive_levels,
+
+            (SELECT COUNT(ul.*) FROM user_level ul JOIN users u ON ul.user_id = u.user_id WHERE ul.status = 'completed' AND u.usertype = 'user') as total_completed,
+            (SELECT COALESCE(AVG(time_spent), 0)::FLOAT FROM user_level WHERE status = 'completed') as avg_pass_time,
+
+            (SELECT COUNT(*) FROM submission_logs) as total_submissions,
+            (SELECT COUNT(*) FROM submission_logs WHERE status = 'success') as total_success_subs,
+
+            (SELECT COUNT(*) FROM ai_chat) as chat_count,
+            (SELECT COUNT(*) FROM ai_chat WHERE chat_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei') as ai_chats_today,
+            (SELECT COUNT(*) FROM ai_chat WHERE trigger_event = 'user_ask') as ai_manual,
+            (SELECT COUNT(*) FROM api_token_logs WHERE feature_name = 'proactive_tutor') as ai_proactive,
+
+            (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat) as token_35_turbo,
+            (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs) as total_api_tokens,
+            (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs WHERE model_used = 'gpt-4o-mini') as token_4o_mini,
+
+            (SELECT COALESCE(SUM(total_petals), 0)::INT FROM users WHERE usertype = 'user') as petals_issued,
+            (SELECT COALESCE(SUM(own_crystal), 0)::INT FROM users WHERE usertype = 'user') as petals_current,
+            (SELECT COALESCE(SUM(fertilizer), 0)::INT FROM users WHERE usertype = 'user') as fert_current,
+            (SELECT COALESCE(SUM(tree_growing), 0)::INT FROM users WHERE usertype = 'user') as fert_consumed
+        """
+        data = await conn.fetchrow(query)
+
+        player_count = data['player_count']
+        
+        # 一週以上未登入 = 總玩家數 - 近一週有活動的玩家數
+        inactive_week_plus = max(0, player_count - data['week_active'])
+        
+        # [修正] 全站平均通過率：全站總通關次數 / (玩家總數 * 上架關卡總數)
+        avg_pass_rate = 0
+        if player_count > 0 and data['active_levels'] > 0:
+            total_possible_completions = player_count * data['active_levels']
+            avg_pass_rate = round((data['total_completed'] / total_possible_completions) * 100, 1)
+            
+        submit_success_rate = 0
+        if data['total_submissions'] > 0:
+            submit_success_rate = round((data['total_success_subs'] / data['total_submissions']) * 100, 1)
+
+        total_tokens = data['total_api_tokens'] + data['token_35_turbo']
         estimated_cost_twd = round((total_tokens / 1000000) * 15, 2)
-        
-        today_active = await conn.fetchval("""
-            SELECT COUNT(DISTINCT user_id) 
-            FROM submission_logs 
-            WHERE created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei'
-        """)
-        
-        week_active = await conn.fetchval("""
-            SELECT COUNT(DISTINCT user_id) 
-            FROM submission_logs 
-            WHERE created_at >= (CURRENT_DATE - INTERVAL '7 days') AT TIME ZONE 'Asia/Taipei'
-        """)
-        
-        completed_records = await conn.fetchval("SELECT COUNT(*) FROM user_level WHERE status = 'completed'")
-        student_count = total_users - admin_count
-        overall_completion = 0
-        if student_count > 0 and active_levels > 0:
-            overall_completion = round((completed_records / (student_count * active_levels)) * 100, 1)
+
+        petals_consumed = max(0, data['petals_issued'] - data['petals_current'])
+        fert_issued = data['fert_current'] + data['fert_consumed']
+
+        # 產生 UI 需要的日期區間標籤 ( MM/DD 格式 )
+        now = datetime.datetime.now() # Docker 已經設為台北時區
+        today_str = now.strftime("%m/%d")
+        week_ago_str = (now - datetime.timedelta(days=7)).strftime("%m/%d")
+        month_ago_str = (now - datetime.timedelta(days=30)).strftime("%m/%d")
 
         return {
-            "totalUsers": total_users,
-            "adminCount": admin_count,
+            "totalUsers": data['total_users'],
+            "adminCount": data['admin_count'],
             "totalTokens": total_tokens,
             "estimatedCostTwd": estimated_cost_twd, 
-            "todayActive": today_active,
-            "weekActive": week_active,
-            "totalSubmissions": total_submissions,
-            "overallCompletion": overall_completion,
-            "activeLevels": active_levels,
-            "chatCount": chat_count,
-            "aiTokenCount": chat_tokens
+            "todayActive": data['today_active'],
+            "weekActive": data['week_active'],
+            "totalSubmissions": data['total_submissions'],
+            "overallCompletion": avg_pass_rate,
+            "activeLevels": data['active_levels'],
+            "chatCount": data['chat_count'],
+            "aiTokenCount": data['token_35_turbo'],
+            
+            "playerCount": player_count,
+            "newUsersToday": data['new_users_today'],
+            "newUsersWeek": data['new_users_week'],
+            "newUsersMonth": data['new_users_month'],
+            
+            "inactiveWeekPlus": inactive_week_plus,
+            
+            "avgPassRate": avg_pass_rate,
+            "submitSuccessRate": submit_success_rate,
+            "avgPassTime": round(data['avg_pass_time'], 1),
+            "streakUsers": 0,
+            
+            "inactiveLevels": data['inactive_levels'],
+            
+            "aiChatsToday": data['ai_chats_today'],
+            "aiProactive": data['ai_proactive'],
+            "aiManual": data['ai_manual'],
+            "token4oMini": data['token_4o_mini'],
+            "token35Turbo": data['token_35_turbo'],
+            
+            "petalsIssued": data['petals_issued'],
+            "petalsConsumed": petals_consumed,
+            "fertIssued": fert_issued,
+            "fertConsumed": data['fert_consumed'],
+
+            "lblToday": today_str,
+            "lblWeek": f"{week_ago_str} ~ {today_str}",
+            "lblMonth": f"{month_ago_str} ~ {today_str}"
         }
 
 async def get_full_dashboard_data():
