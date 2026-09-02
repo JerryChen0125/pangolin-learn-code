@@ -37,7 +37,6 @@ const els = {
   avgPassRate: document.getElementById("avgPassRate"),
   submitSuccessRate: document.getElementById("submitSuccessRate"),
   avgPassTime: document.getElementById("avgPassTime"),
-  streakUsers: document.getElementById("streakUsers"),
   levelActiveRatio: document.getElementById("levelActiveRatio"),
   aiChatsToday: document.getElementById("aiChatsToday"),
   aiProactive: document.getElementById("aiProactive"),
@@ -109,7 +108,6 @@ function setSummary() {
   els.overallCompletion.textContent = formatPercent(sum.overallCompletion || 0);
   els.submitSuccessRate.textContent = formatPercent(sum.submitSuccessRate || 0);
   els.avgPassTime.textContent = `${sum.avgPassTime || 0} 秒`;
-  els.streakUsers.textContent = formatNumber(sum.streakUsers || 0);
 
   els.levelActiveRatio.textContent = `${sum.activeLevels || 0} / ${sum.inactiveLevels || 0}`;
 

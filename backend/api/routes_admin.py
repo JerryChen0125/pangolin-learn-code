@@ -45,7 +45,7 @@ async def get_summary_dashboard_data():
             (SELECT COALESCE(AVG(time_spent), 0)::FLOAT FROM user_level WHERE status = 'completed') as avg_pass_time,
 
             (SELECT COUNT(*) FROM submission_logs) as total_submissions,
-            (SELECT COUNT(*) FROM submission_logs WHERE status = 'success') as total_success_subs,
+            (SELECT COUNT(*) FROM submission_logs WHERE status = 'correct') as total_success_subs,
 
             (SELECT COUNT(*) FROM ai_chat) as chat_count,
             (SELECT COUNT(*) FROM ai_chat WHERE chat_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei') as ai_chats_today,
@@ -163,7 +163,7 @@ async def get_full_dashboard_data():
                 l.title as name, 
                 l.difficulty,
                 COUNT(s.submission_id) as submissions,
-                SUM(CASE WHEN s.status = 'success' THEN 1 ELSE 0 END)::INT as success_count
+                SUM(CASE WHEN s.status = 'correct' THEN 1 ELSE 0 END)::INT as success_count
             FROM level l
             LEFT JOIN submission_logs s ON l.level_id = s.level_id
             WHERE l.active = TRUE
