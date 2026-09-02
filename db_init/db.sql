@@ -125,6 +125,7 @@ CREATE TABLE IF NOT EXISTS submission_logs (
     status VARCHAR(20) NOT NULL, -- 'success' 或 'error'
     error_message TEXT,          -- 🌟 修正：建議與 program_submit 統一命名
     code TEXT,                   -- 儲存學生送出的程式碼
+    is_handled BOOLEAN DEFAULT FALSE, --  判斷該筆提交是否已被主動介入處理過，避免被刪除
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );
 

@@ -80,6 +80,7 @@ async def check_and_intervene(user_id: str, level_id: int):
             query = """
                 SELECT COUNT(*) FROM submission_logs 
                 WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
+                AND is_handled = FALSE
                 AND created_at > NOW() - INTERVAL '1 hour'
             """
             count = await conn.fetchval(query, int(user_id), level_id)
@@ -148,12 +149,12 @@ async def check_and_intervene(user_id: str, level_id: int):
                     "data": quiz_data
                 })
 
-                # 介入後清空紀錄，重新計算
+                # 介入後將這些錯誤紀錄標記為已處理，而非刪除
                 await conn.execute(
-                    "DELETE FROM submission_logs WHERE user_id = $1 AND level_id = $2", 
+                    "UPDATE submission_logs SET is_handled = TRUE WHERE user_id = $1 AND level_id = $2 AND status = 'error' AND is_handled = FALSE", 
                     int(user_id), level_id
                 )
-                print("[主動介入] 推播成功並重置計數器！")
+                print("[主動介入] 推播成功並重置計數器狀態！")
 
     except Exception as e:
         print(f"[即時監控錯誤]: {e}")
