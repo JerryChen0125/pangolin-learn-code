@@ -38,11 +38,29 @@ const els = {
   submitSuccessRate: document.getElementById("submitSuccessRate"),
   avgPassTime: document.getElementById("avgPassTime"),
   levelActiveRatio: document.getElementById("levelActiveRatio"),
-  aiChatsToday: document.getElementById("aiChatsToday"),
-  aiProactive: document.getElementById("aiProactive"),
-  aiManual: document.getElementById("aiManual"),
-  token4oMini: document.getElementById("token4oMini"),
-  token35Turbo: document.getElementById("token35Turbo"),
+  
+  // --- AI 與成本監控 (替換後的新元素) ---
+  aiChatTotal: document.getElementById("aiChatTotal"),
+  aiChatToday: document.getElementById("aiChatToday"),
+  aiChatModel: document.getElementById("aiChatModel"),
+  aiProactiveTotal: document.getElementById("aiProactiveTotal"),
+  aiProactiveToday: document.getElementById("aiProactiveToday"),
+  aiProactiveModel: document.getElementById("aiProactiveModel"),
+  aiDetectTotal: document.getElementById("aiDetectTotal"),
+  aiDetectToday: document.getElementById("aiDetectToday"),
+  aiDetectModel: document.getElementById("aiDetectModel"),
+  aiScaffoldTotal: document.getElementById("aiScaffoldTotal"),
+  aiScaffoldToday: document.getElementById("aiScaffoldToday"),
+  aiScaffoldModel: document.getElementById("aiScaffoldModel"),
+  modelTokenContainer: document.getElementById("modelTokenContainer"),
+  aiReflexionTotal: document.getElementById("aiReflexionTotal"),
+  aiReflexionToday: document.getElementById("aiReflexionToday"),
+  aiReflexionModel: document.getElementById("aiReflexionModel"),
+  aiTimelineTotal: document.getElementById("aiTimelineTotal"),
+  aiTimelineToday: document.getElementById("aiTimelineToday"),
+  aiTimelineModel: document.getElementById("aiTimelineModel"),
+  // ------------------------------------
+
   petalsIssued: document.getElementById("petalsIssued"),
   petalsConsumed: document.getElementById("petalsConsumed"),
   fertIssued: document.getElementById("fertIssued"),
@@ -105,17 +123,53 @@ function setSummary() {
   document.getElementById("weekActive").textContent = formatNumber(sum.weekActive || 0);
   els.inactiveWeekPlus.textContent = formatNumber(sum.inactiveWeekPlus || 0);
 
-  els.overallCompletion.textContent = formatPercent(sum.overallCompletion || 0);
-  els.submitSuccessRate.textContent = formatPercent(sum.submitSuccessRate || 0);
-  els.avgPassTime.textContent = `${sum.avgPassTime || 0} 秒`;
+  if (els.overallCompletion) els.overallCompletion.textContent = formatPercent(sum.overallCompletion || 0);
+  if (els.submitSuccessRate) els.submitSuccessRate.textContent = formatPercent(sum.submitSuccessRate || 0);
+  if (els.avgPassTime) els.avgPassTime.textContent = `${sum.avgPassTime || 0} 秒`;
 
   els.levelActiveRatio.textContent = `${sum.activeLevels || 0} / ${sum.inactiveLevels || 0}`;
 
-  els.aiChatsToday.textContent = formatNumber(sum.aiChatsToday || 0);
-  els.aiProactive.textContent = formatNumber(sum.aiProactive || 0);
-  els.aiManual.textContent = formatNumber(sum.aiManual || 0);
-  els.token4oMini.textContent = formatNumber(sum.token4oMini || 0);
-  els.token35Turbo.textContent = formatNumber(sum.token35Turbo || 0);
+  // --- 更新 AI 行為面板 ---
+  const ai = sum.aiStats;
+  if (ai) {
+    if (els.aiChatTotal) els.aiChatTotal.textContent = formatNumber(ai.chat.total || 0);
+    if (els.aiChatToday) els.aiChatToday.textContent = formatNumber(ai.chat.today || 0);
+    if (els.aiChatModel) els.aiChatModel.textContent = ai.chat.model;
+    
+    if (els.aiProactiveTotal) els.aiProactiveTotal.textContent = formatNumber(ai.proactive.total || 0);
+    if (els.aiProactiveToday) els.aiProactiveToday.textContent = formatNumber(ai.proactive.today || 0);
+    if (els.aiProactiveModel) els.aiProactiveModel.textContent = ai.proactive.model;
+    
+    if (els.aiDetectTotal) els.aiDetectTotal.textContent = formatNumber(ai.detect.total || 0);
+    if (els.aiDetectToday) els.aiDetectToday.textContent = formatNumber(ai.detect.today || 0);
+    if (els.aiDetectModel) els.aiDetectModel.textContent = ai.detect.model;
+    
+    if (els.aiScaffoldTotal) els.aiScaffoldTotal.textContent = formatNumber(ai.scaffold.total || 0);
+    if (els.aiScaffoldToday) els.aiScaffoldToday.textContent = formatNumber(ai.scaffold.today || 0);
+    if (els.aiScaffoldModel) els.aiScaffoldModel.textContent = ai.scaffold.model;
+    
+    if (els.aiReflexionTotal) els.aiReflexionTotal.textContent = formatNumber(ai.reflexion.total || 0);
+    if (els.aiReflexionToday) els.aiReflexionToday.textContent = formatNumber(ai.reflexion.today || 0);
+    if (els.aiReflexionModel) els.aiReflexionModel.textContent = ai.reflexion.model;
+    
+    if (els.aiTimelineTotal) els.aiTimelineTotal.textContent = formatNumber(ai.timeline.total || 0);
+    if (els.aiTimelineToday) els.aiTimelineToday.textContent = formatNumber(ai.timeline.today || 0);
+    if (els.aiTimelineModel) els.aiTimelineModel.textContent = ai.timeline.model;
+  }
+
+  // --- 動態渲染各模型 Token 消耗 ---
+  if (sum.modelTokens && els.modelTokenContainer) {
+    els.modelTokenContainer.innerHTML = Object.entries(sum.modelTokens)
+      .map(([model, tokens]) => `
+        <div class="status-item" style="border-left: 4px solid #a6d8f5; background: linear-gradient(to right, rgba(166, 216, 245, 0.15), transparent);">
+          <span style="color: #6a5854; font-weight: 600; font-size: 0.85rem;"> ${model}</span>
+          <strong style="color: #437699; margin-top: 6px;">
+            ${formatNumber(tokens)}
+            <span style="font-size: 0.75rem; font-weight: normal; color: #8f7f7a; margin-left: 2px;">Tokens</span>
+          </strong>
+        </div>
+      `).join('');
+  }
 
   els.petalsIssued.textContent = formatNumber(sum.petalsIssued || 0);
   els.petalsConsumed.textContent = formatNumber(sum.petalsConsumed || 0);

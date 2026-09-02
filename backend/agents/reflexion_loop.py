@@ -67,11 +67,14 @@ async def reflexion_generate(system_prompt: str, user_message: str, user_id: int
         total_tokens = response.usage.total_tokens if response.usage else 0
         if user_id != 0:
             try:
+                # 👇 新增判斷：第一次(attempt=0)記為 scaffold_ask，後續記為 reflexion_loop
+                feature_name = "scaffold_ask" if attempt == 0 else "reflexion_loop"
+                
                 pool = await db.get_async_db_connection()
                 async with pool.acquire() as conn:
                     await conn.execute(
                         "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                        user_id, "reflexion_loop", "gpt-4o-mini", total_tokens
+                        user_id, feature_name, "gpt-4o-mini", total_tokens
                     )
             except Exception as db_err:
                 print(f"⚠️ Token 紀錄寫入失敗 (Reflexion): {db_err}")

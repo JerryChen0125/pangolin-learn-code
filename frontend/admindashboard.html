@@ -144,18 +144,49 @@
                 <h3>AI 與成本監控</h3>
               </div>
             </div>
-            <div class="status-list grid-3">
-              <div class="status-item"><span>今日 AI 對話量</span><strong id="aiChatsToday">0</strong></div>
-              <div class="status-item"><span>主動介入次數</span><strong id="aiProactive">0</strong></div>
-              <div class="status-item"><span>玩家提問次數</span><strong id="aiManual">0</strong></div>
-              <div class="status-item" style="grid-column: span 3;">
-                <span>模型成本拆分 (Tokens)</span>
-                <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 0.9rem;">
-                  <span>gpt-4o-mini: <b id="token4oMini">0</b></span>
-                  <span>gpt-3.5-turbo: <b id="token35Turbo">0</b></span>
-                  <span>Cross-Encoder: <b id="tokenRerank">Local GPU</b></span>
-                </div>
+            
+            <!-- 第一排：總次數與對應模型 -->
+            <div class="status-list grid-3" style="margin-bottom: 14px;">
+              <div class="status-item" style="position: relative;">
+                <span>玩家提問 (總計)</span><strong id="aiChatTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiChatModel">-</small>
               </div>
+              <div class="status-item" style="position: relative;">
+                <span>主動關懷 (總計)</span><strong id="aiProactiveTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiProactiveModel">-</small>
+              </div>
+              <div class="status-item" style="position: relative;">
+                <span>即時偵測 (總計)</span><strong id="aiDetectTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiDetectModel">-</small>
+              </div>
+              <div class="status-item" style="position: relative;">
+                <span>錯題分析、出題 (總計)</span><strong id="aiScaffoldTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiScaffoldModel">-</small>
+              </div>
+              <!-- 新增：求救反思 -->
+              <div class="status-item" style="position: relative;">
+                <span>AI自我反思 (總計)</span><strong id="aiReflexionTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiReflexionModel">-</small>
+              </div>
+              <!-- 新增：錯誤時光機 -->
+              <div class="status-item" style="position: relative;">
+                <span>學習診斷報告 (總計)</span><strong id="aiTimelineTotal">0</strong>
+                <small style="font-size: 0.75rem; color: #baa7a0; position: absolute; bottom: 16px; right: 20px;" id="aiTimelineModel">-</small>
+              </div>
+            </div>
+
+            <!-- 第二排：今日次數 -->
+            <div class="status-list grid-3" style="margin-bottom: 14px;">
+              <div class="status-item"><span>玩家提問 (今日)</span><strong id="aiChatToday">0</strong></div>
+              <div class="status-item"><span>主動關懷 (今日)</span><strong id="aiProactiveToday">0</strong></div>
+              <div class="status-item"><span>即時偵測 (今日)</span><strong id="aiDetectToday">0</strong></div>
+              <div class="status-item"><span>錯題分析、出題 (今日)</span><strong id="aiScaffoldToday">0</strong></div>
+              <div class="status-item"><span>AI自我反思 (今日)</span><strong id="aiReflexionToday">0</strong></div>
+              <div class="status-item"><span>學習診斷報告 (今日)</span><strong id="aiTimelineToday">0</strong></div>
+            </div>
+            <!-- 第三排：動態渲染各模型消耗 Token -->
+            <div class="status-list grid-4" id="modelTokenContainer">
+              <!-- JS 自動產生 -->
             </div>
           </article>
 

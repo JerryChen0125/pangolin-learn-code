@@ -63,6 +63,36 @@ async def get_summary_dashboard_data():
         """
         data = await conn.fetchrow(query)
 
+        # 抓取 API Token 日誌的行為與模型統計
+        api_logs = await conn.fetch("""
+            SELECT feature_name, 
+                   MAX(model_used) as model, 
+                   COUNT(*) as total_count,
+                   SUM(CASE WHEN created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei' THEN 1 ELSE 0 END) as today_count
+            FROM api_token_logs 
+            GROUP BY feature_name
+        """)
+        api_stats = {row['feature_name']: row for row in api_logs}
+
+        # 抓取各個模型的 Token 消耗總和
+        token_logs = await conn.fetch("""
+            SELECT model_used, COALESCE(SUM(total_tokens), 0)::INT as tokens 
+            FROM api_token_logs 
+            GROUP BY model_used
+        """)
+        model_tokens = {row['model_used']: row['tokens'] for row in token_logs}
+        
+        # 補上 ai_chat 的 Token 與今日提問次數 (固定為 gpt-3.5-turbo)
+        chat_tokens = data['token_35_turbo']
+        if chat_tokens > 0:
+            model_tokens['gpt-3.5-turbo'] = model_tokens.get('gpt-3.5-turbo', 0) + chat_tokens
+
+        chat_today_count = await conn.fetchval("""
+            SELECT COUNT(*) FROM ai_chat 
+            WHERE trigger_event = 'user_ask' 
+            AND chat_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei'
+        """)
+
         player_count = data['player_count']
         
         # 一週以上未登入 = 總玩家數 - 近一週有活動的玩家數
@@ -101,7 +131,39 @@ async def get_summary_dashboard_data():
             "overallCompletion": avg_pass_rate,
             "activeLevels": data['active_levels'],
             "chatCount": data['chat_count'],
-            "aiTokenCount": data['token_35_turbo'],
+            "aiStats": {
+                "chat": {
+                    "total": data['ai_manual'], 
+                    "today": chat_today_count or 0, 
+                    "model": "gpt-3.5-turbo"
+                },
+                "proactive": {
+                    "total": api_stats.get('proactive_tutor', {}).get('total_count', 0),
+                    "today": api_stats.get('proactive_tutor', {}).get('today_count', 0),
+                    "model": api_stats.get('proactive_tutor', {}).get('model') or 'gpt-4o-mini'
+                },
+                "detect": {
+                    "total": api_stats.get('ai_detect', {}).get('total_count', 0),
+                    "today": api_stats.get('ai_detect', {}).get('today_count', 0),
+                    "model": api_stats.get('ai_detect', {}).get('model') or 'gpt-4o-mini'
+                },
+                "scaffold": {
+                    "total": api_stats.get('scaffold_ask', {}).get('total_count', 0),
+                    "today": api_stats.get('scaffold_ask', {}).get('today_count', 0),
+                    "model": api_stats.get('scaffold_ask', {}).get('model') or 'gpt-4o-mini'
+                },
+                "reflexion": {
+                    "total": api_stats.get('reflexion_loop', {}).get('total_count', 0),
+                    "today": api_stats.get('reflexion_loop', {}).get('today_count', 0),
+                    "model": api_stats.get('reflexion_loop', {}).get('model') or 'gpt-4o-mini'
+                },
+                "timeline": {
+                    "total": api_stats.get('error_timeline', {}).get('total_count', 0),
+                    "today": api_stats.get('error_timeline', {}).get('today_count', 0),
+                    "model": api_stats.get('error_timeline', {}).get('model') or 'gpt-4o-mini'
+                }
+            },
+            "modelTokens": model_tokens,
             
             "playerCount": player_count,
             "newUsersToday": data['new_users_today'],
