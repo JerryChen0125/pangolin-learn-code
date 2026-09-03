@@ -707,6 +707,7 @@ function triggerProactiveHelp(aiData) {
     let isResizingX = false, isResizingY = false;
     resX?.addEventListener('mousedown', () => isResizingX = true);
     resY?.addEventListener('mousedown', () => isResizingY = true);
+
     document.addEventListener('mousemove', (e) => {
         if (isResizingX && leftPanel) { const w = (e.clientX / window.innerWidth) * 100; if (w > 15 && w < 80) { leftPanel.style.width = `${w}%`; editor.resize(); } }
         if (isResizingY && editorArea) { const h = ((e.clientY - 60) / (window.innerHeight - 60)) * 100; if (h > 15 && h < 85) { editorArea.style.height = `${h}%`; editor.resize(); } }
@@ -1204,40 +1205,57 @@ function triggerProactiveHelp(aiData) {
     visResY?.addEventListener('mousedown', (e) => { e.preventDefault(); isVisResizingY = true; });
 
     document.addEventListener('mousemove', (e) => {
-        // 處理左右拖曳 (程式碼區 vs 右側動畫/終端機)
-        if (isVisResizingX && visCodePanel && visRightCol) {
-            const containerWidth = visCodePanel.parentElement.offsetWidth;
-            const containerLeft = visCodePanel.parentElement.getBoundingClientRect().left;
-            let ratio = (e.clientX - containerLeft) / containerWidth;
-            
-            // 🌟 修改這裡：最大比例鎖死在 0.375 (初始的 3:5 比例)，這樣就只能往左縮小了！
-            if (ratio > 0.15 && ratio <= 0.375) {
-                visCodePanel.style.flex = ratio * 10;
-                visRightCol.style.flex = (1 - ratio) * 10;
-                // 通知 Ace Editor 重新計算大小，避免字體破圖
-                if (visualizerEditor) visualizerEditor.resize(); 
-            } else if (ratio > 0.375) {
-                // 如果滑鼠硬是往右拉，強制把比例鎖在最大值
-                visCodePanel.style.flex = 3.75;
-                visRightCol.style.flex = 6.25;
-                if (visualizerEditor) visualizerEditor.resize(); 
-            }
-        }
 
-        // 處理上下拖曳 (動畫區 vs 終端機區)
-        if (isVisResizingY && visAnimPanel && visTermPanel) {
-            const colTop = visAnimPanel.getBoundingClientRect().top;
-            // 扣掉底部進度條與控制列的高度 (約 80px) 來估算可用空間
-            const usableHeight = visRightCol.offsetHeight - 80; 
-            let ratio = (e.clientY - colTop) / usableHeight;
+    // ==============================
+    // 左右拖曳
+    // 程式碼區 vs 右側動畫/終端機
+    // ==============================
+    if (isVisResizingX && visCodePanel && visRightCol) {
 
-            // 限制縮放範圍 (保留 20% 到 80%)
-            if (ratio > 0.2 && ratio < 0.8) {
-                visAnimPanel.style.flex = ratio * 5;
-                visTermPanel.style.flex = (1 - ratio) * 5;
-            }
+        const container = visCodePanel.parentElement;
+        const rect = container.getBoundingClientRect();
+
+        let ratio = (e.clientX - rect.left) / rect.width;
+
+        // 左側程式碼區限制在 25% ~ 60%
+        ratio = Math.max(0.25, Math.min(0.60, ratio));
+
+        visCodePanel.style.flex = `${ratio} 1 0`;
+        visRightCol.style.flex = `${1 - ratio} 1 0`;
+
+        // Ace Editor 重新計算寬度
+        if (visualizerEditor) {
+            requestAnimationFrame(() => {
+                visualizerEditor.resize();
+            });
         }
-    });
+    }
+
+
+    // ==============================
+    // 上下拖曳
+    // 記憶體動畫區 vs 終端機
+    // ==============================
+    if (
+        isVisResizingY &&
+        visAnimPanel &&
+        visTermPanel &&
+        visRightCol
+    ) {
+
+        const colTop = visAnimPanel.getBoundingClientRect().top;
+        const usableHeight = visRightCol.offsetHeight - 80;
+
+        let ratio = (e.clientY - colTop) / usableHeight;
+
+        // 上方區域限制在 20% ~ 80%
+        ratio = Math.max(0.20, Math.min(0.80, ratio));
+
+        visAnimPanel.style.flex = ratio * 5;
+        visTermPanel.style.flex = (1 - ratio) * 5;
+    }
+
+});
 
     document.addEventListener('mouseup', () => {
         isVisResizingX = false;

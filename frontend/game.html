@@ -70,8 +70,22 @@
         <section class="right-panel">
             
             <div class="editor-area" id="editor-area">
-                <div id="code-editor"></div>
-            </div>
+
+    <!-- 🌟 程式編輯器上方工具列 -->
+    <div class="editor-toolbar">
+
+        <!-- 左側：目前檔案 -->
+        <div class="editor-file-info">
+            <span class="editor-language-badge">
+                C Language
+            </span>
+        </div>
+    </div>
+
+    <!-- Ace Editor -->
+    <div id="code-editor"></div>
+
+</div>
 
             <div class="resizer resizer-y" id="resizer-y"></div>
 
@@ -125,7 +139,9 @@
             
             <div class="vis-layout">
                 
-                <div id="vis-code-panel" class="vis-panel vis-code-panel" style="flex: 3; display: flex; flex-direction: column;">
+                <div id="vis-code-panel"
+                    class="vis-panel vis-code-panel"
+                    style="display: flex; flex-direction: column;">
                     <div style="background: var(--bg-header); padding: 10px; border-bottom: 2px solid var(--border-light); text-align: center; font-weight: bold; color: var(--text-title); z-index: 10;">📝 程式碼</div>
                     <div style="flex: 1; position: relative;">
                         <div id="visualize-code-editor"></div>
@@ -134,7 +150,8 @@
                 
                 <div class="resizer resizer-x" id="vis-resizer-x"></div>
 
-                <div id="vis-right-column" style="flex: 5; display: flex; flex-direction: column;">
+                <div id="vis-right-column"
+                    style="display: flex; flex-direction: column;">
                     
                     <div id="vis-anim-panel" class="vis-panel" style="flex: 3; display: flex; flex-direction: column; background: white;">
                         <div style="background: var(--bg-header); padding: 10px; border-bottom: 2px solid var(--border-light); text-align: center; font-weight: bold; color: #f472b6; z-index: 10;">📦 記憶體與動畫</div>

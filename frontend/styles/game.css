@@ -321,9 +321,193 @@ body {
 }
 
 /* =========================================
+   🌟 程式編輯器頂部工具列
+   ========================================= */
+
+.editor-toolbar {
+    height: 46px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 16px;
+
+    /* 與整體奶茶色介面融合 */
+    background: linear-gradient(
+        180deg,
+        #fdfbf8 0%,
+        #faf6f1 100%
+    );
+
+    border-bottom: 1px solid #eadfd3;
+
+    color: var(--text-main);
+
+    user-select: none;
+}
+
+
+/* =========================================
+   左側：檔案資訊
+   ========================================= */
+
+.editor-file-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    height: 100%;
+}
+
+
+/* C 語言小圖示 */
+.editor-file-icon {
+    width: 25px;
+    height: 25px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 7px;
+
+    background: #e9f2ff;
+    color: #4d7fc7;
+
+    border: 1px solid #d6e5f8;
+
+    font-size: 13px;
+    font-weight: 900;
+}
+
+
+/* main.c */
+.editor-file-name {
+    font-size: 14px;
+    font-weight: 800;
+
+    color: #62544b;
+
+    letter-spacing: 0.1px;
+}
+
+
+/* C Language 標籤 */
+.editor-language-badge {
+    margin-left: 4px;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    background: #f1e8dd;
+    color: #96795d;
+
+    border: 1px solid #e4d4c3;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    letter-spacing: 0.2px;
+}
+
+
+/* =========================================
+   右側：自動儲存狀態
+   ========================================= */
+
+.editor-save-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    color: #74826a;
+
+    background: rgba(239, 246, 235, 0.75);
+
+    border: 1px solid #dce8d6;
+
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        border-color 0.25s ease;
+}
+
+
+.editor-save-icon {
+    font-size: 12px;
+
+    color: #6f9665;
+
+    font-weight: 900;
+}
+
+
+/* 儲存中的狀態 */
+.editor-save-status.saving {
+    color: #9b7b5d;
+
+    background: #faf4ec;
+
+    border-color: #ead9c6;
+}
+
+
+.editor-save-status.saving .editor-save-icon {
+    color: #b49372;
+}
+
+
+/* 儲存完成的小動畫 */
+.editor-save-status.saved {
+    animation: editorSavedFlash 0.45s ease;
+}
+
+
+@keyframes editorSavedFlash {
+
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.04);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+
+}
+
+
+/* =========================================
+   Ace Editor
+   ========================================= */
+
+#code-editor {
+    flex: 1;
+    width: 100%;
+
+    min-height: 0;
+
+    font-size: 16px;
+
+    background: transparent;
+}
+
+/* =========================================
    🌟 AI 聊天室 (氣泡框與輸入欄修正)
    ========================================= */
-#code-editor { flex: 1; width: 100%; font-size: 16px; background: transparent; }
 
 /* 確保 AI 聊天室的結構不被拉伸破壞 */
 #tab-ai.active { overflow: hidden; } 
@@ -810,10 +994,31 @@ body.theme-dark .play-btn {
 
 /* 左側：程式碼預覽區 (使用 Ace Editor) */
 .vis-code-panel {
-    flex: 1; /* 1:1 比例 */
+    flex: 3.8;
+    min-width: 300px;
     background: var(--pre-bg);
-    position: relative; /* 給 Ace Editor 定位用 */
+    position: relative;
 }
+
+#vis-right-column {
+    flex: 6.2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0 !important;
+}
+
+/* 整個左右布局也要允許 Flex 正常計算 */
+.vis-layout {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    gap: 0 !important;
+    overflow: hidden !important;
+}
+
 /* 這裡是 Ace Editor 的掛載容器 */
 #visualize-code-editor {
     position: absolute;
@@ -1398,3 +1603,4 @@ body.theme-dark .play-btn {
         min-width: 125px;
     }
 }
+
