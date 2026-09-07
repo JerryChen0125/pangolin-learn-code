@@ -289,7 +289,6 @@ function renderLevelTable() {
         <tr data-type="level" data-name="${item.name}" class="${state.selectedLevelName === item.name ? "selected" : ""}">
           <td style="color: #8f7f7a; font-weight: 600;">${item.id !== undefined ? item.id : '-'}</td>
           <td>${item.name}</td>
-          <td>${createBadge(item.difficulty)}</td>
           <td>${item.passRate}%</td>
         </tr>`
     )
@@ -388,12 +387,31 @@ function selectLevel(name, updateTable = true) {
     <div class="metric-box"><span>消耗最多 Token</span><strong>${item.maxTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.maxTokenVal)})</small></strong></div>
     <div class="metric-box"><span>消耗最少 Token</span><strong>${item.minTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.minTokenVal)})</small></strong></div>
     
-    <!-- AI 觸發次數 (橫跨兩格) -->
+    <!-- AI 觸發次數-->
     <div class="metric-box" style="grid-column: span 2;">
-      <span>各 AI 功能觸發次數 (本關卡)</span>
-      <strong style="font-size: 1.1rem; margin-top: 8px;">
-        玩家主動提問：<span style="color:#437699">${item.aiAskCount}</span> 次 ｜ 提交錯誤觸發：<span style="color:#437699">${item.aiSubmitCount}</span> 次
-      </strong>
+      <span style="margin-bottom: 12px; display: block;">各 AI 功能觸發次數 (本關卡)</span>
+      <div style="display: flex; justify-content: space-between; align-items: center; text-align: center; background: rgba(255, 255, 255, 0.4); border-radius: 12px; padding: 12px;">
+        <div style="flex: 1; border-right: 1px solid rgba(214, 174, 160, 0.3);">
+          <span style="display:block; font-size: 0.8rem; color:#8f7f7a;">玩家提問</span>
+          <strong style="color:#437699; font-size: 1.2rem;">${item.aiAskCount}</strong>
+        </div>
+        <div style="flex: 1; border-right: 1px solid rgba(214, 174, 160, 0.3);">
+          <span style="display:block; font-size: 0.8rem; color:#8f7f7a;">主動關懷</span>
+          <strong style="color:#437699; font-size: 1.2rem;">${item.aiProactiveCount}</strong>
+        </div>
+        <div style="flex: 1; border-right: 1px solid rgba(214, 174, 160, 0.3);">
+          <span style="display:block; font-size: 0.8rem; color:#8f7f7a;">即時偵測</span>
+          <strong style="color:#437699; font-size: 1.2rem;">${item.aiDetectCount}</strong>
+        </div>
+        <div style="flex: 1; border-right: 1px solid rgba(214, 174, 160, 0.3);">
+          <span style="display:block; font-size: 0.8rem; color:#8f7f7a;">錯題分析</span>
+          <strong style="color:#437699; font-size: 1.2rem;">${item.aiScaffoldCount}</strong>
+        </div>
+        <div style="flex: 1;">
+          <span style="display:block; font-size: 0.8rem; color:#8f7f7a;">自我反思</span>
+          <strong style="color:#437699; font-size: 1.2rem;">${item.aiReflexionCount}</strong>
+        </div>
+      </div>
     </div>
   `;
   

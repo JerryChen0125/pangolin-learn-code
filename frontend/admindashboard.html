@@ -256,11 +256,12 @@
             <h3>關卡分析</h3>
           </div>
           <div class="search-wrap">
-            <input id="levelSearchInput" type="search" placeholder="搜尋關卡名稱或難度..." />
+            <input id="levelSearchInput" type="search" placeholder="搜尋關卡名稱" />
           </div>
         </div>
 
-        <div class="view-layout">
+        <!-- 加上 style 來調整左右比例，0.8fr 給左邊，1.2fr 給右邊 -->
+        <div class="view-layout" style="grid-template-columns: 0.8fr 1.2fr;">
           <article class="panel">
             <div class="panel-header">
               <div>
@@ -274,7 +275,6 @@
                   <tr>
                     <th data-sort="id" style="cursor: pointer; user-select: none;">ID <span class="sort-icon"></span></th>
                     <th>關卡</th>
-                    <th>難度</th>
                     <th data-sort="passRate" style="cursor: pointer; user-select: none;">通過率 <span class="sort-icon"></span></th>
                   </tr>
                 </thead>

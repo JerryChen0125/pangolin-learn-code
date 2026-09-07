@@ -226,13 +226,15 @@ async def get_full_dashboard_data():
                 l.title as name, 
                 l.difficulty,
                 
+                -- 全站總玩家人數 (分母)
+                (SELECT COUNT(*) FROM users WHERE usertype = 'user') as total_players,
+                
                 -- 基本提交數據
                 (SELECT COUNT(s.submission_id) FROM submission_logs s WHERE s.level_id = l.level_id) as submissions,
                 (SELECT COUNT(DISTINCT user_id) FROM submission_logs s WHERE s.level_id = l.level_id) as unique_submitters,
                 
-                -- 通過 / 未通過人數
+                -- 通過人數
                 (SELECT COUNT(*) FROM user_level ul WHERE ul.level_id = l.level_id AND ul.status = 'completed') as pass_count,
-                (SELECT COUNT(*) FROM user_level ul WHERE ul.level_id = l.level_id AND ul.status IN ('not_started', 'in_progress')) as fail_count,
                 
                 -- 最快玩家與時間
                 (SELECT u.username FROM user_level ul JOIN users u ON ul.user_id = u.user_id 
@@ -264,7 +266,11 @@ async def get_full_dashboard_data():
                 
                 -- 各 AI 功能觸發次數
                 (SELECT COUNT(*) FROM ai_chat ac WHERE ac.level_id = l.level_id AND ac.trigger_event = 'user_ask') as ai_ask_count,
-                (SELECT COUNT(*) FROM ai_chat ac WHERE ac.level_id = l.level_id AND ac.trigger_event = 'on_submit') as ai_submit_count
+                (SELECT COUNT(*) FROM api_token_logs WHERE level_id = l.level_id AND feature_name = 'proactive_tutor') as ai_proactive_count,
+                (SELECT COUNT(*) FROM api_token_logs WHERE level_id = l.level_id AND feature_name = 'ai_detect') as ai_detect_count,
+                (SELECT COUNT(*) FROM api_token_logs WHERE level_id = l.level_id AND feature_name = 'scaffold_ask') as ai_scaffold_count,
+                (SELECT COUNT(*) FROM api_token_logs WHERE level_id = l.level_id AND feature_name = 'reflexion_loop') as ai_reflexion_count
+
             FROM level l
             WHERE l.active = TRUE
         """
@@ -272,9 +278,13 @@ async def get_full_dashboard_data():
         
         for row in level_rows:
             subs = row['submissions'] or 0
-            pass_c = row['pass_count'] or 0
             unique_subs = row['unique_submitters'] or 0
-            pass_rate = round((pass_c / unique_subs * 100), 1) if unique_subs > 0 else 0
+            total_p = row['total_players'] or 0
+            pass_c = row['pass_count'] or 0
+            
+            # 修改邏輯：通過率 = 通過人數 / 全站玩家總數；未通過數 = 全站玩家總數 - 通過人數
+            pass_rate = round((pass_c / total_p * 100), 1) if total_p > 0 else 0
+            fail_c = total_p - pass_c if total_p > 0 else 0
             
             levels_data.append({
                 "id": row['level_id'],
@@ -283,7 +293,7 @@ async def get_full_dashboard_data():
                 "passRate": pass_rate,
                 "submissions": subs,
                 "passCount": pass_c,
-                "failCount": row['fail_count'] or 0,
+                "failCount": fail_c,
                 "avgSubmissions": round(subs / unique_subs, 1) if unique_subs > 0 else 0,
                 "fastestPlayer": row['fastest_player'] or '-',
                 "fastestTime": row['fastest_time'] or 0,
@@ -294,7 +304,10 @@ async def get_full_dashboard_data():
                 "minTokenPlayer": row['min_token_player'] or '-',
                 "minTokenVal": row['min_token_val'] or 0,
                 "aiAskCount": row['ai_ask_count'] or 0,
-                "aiSubmitCount": row['ai_submit_count'] or 0
+                "aiProactiveCount": row['ai_proactive_count'] or 0,
+                "aiDetectCount": row['ai_detect_count'] or 0,
+                "aiScaffoldCount": row['ai_scaffold_count'] or 0,
+                "aiReflexionCount": row['ai_reflexion_count'] or 0
             })
             
         difficulty_dist = [
