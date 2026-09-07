@@ -1,10 +1,10 @@
 let data = null;
+let trendChartInstance = null;
 
 const state = {
   view: "overview",
   levelSearch: "",
   playerSearch: "",
-  trendMetric: "tokens",
   selectedLevelName: null,
   selectedPlayerName: null,
 };
@@ -27,7 +27,6 @@ const els = {
   detailMetrics: document.getElementById("detailMetrics"),
   playerDetailTitle: document.getElementById("playerDetailTitle"),
   playerDetailMetrics: document.getElementById("playerDetailMetrics"),
-  trendMetric: document.getElementById("trendMetric"),
   trendChart: document.getElementById("trendChart"),
   difficultyChart: document.getElementById("difficultyChart"),
   userRatio: document.getElementById("userRatio"),
@@ -383,83 +382,90 @@ function drawRoundedRect(ctx, x, y, w, h, r, fillStyle) {
 function drawTrendChart() {
   const canvas = els.trendChart;
   const ctx = canvas.getContext("2d");
-  const dpr = window.devicePixelRatio || 1;
-  const width = canvas.clientWidth;
-  const height = 320;
-  canvas.width = width * dpr;
-  canvas.height = height * dpr;
-  ctx.scale(dpr, dpr);
 
-  ctx.clearRect(0, 0, width, height);
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
-  ctx.fillRect(0, 0, width, height);
-
-  const padding = { top: 28, right: 24, bottom: 44, left: 56 };
-  const chartWidth = width - padding.left - padding.right;
-  const chartHeight = height - padding.top - padding.bottom;
-  const values = data.trend[state.trendMetric];
-  const max = Math.max(...values) * 1.1;
-  const min = 0;
-
-  ctx.strokeStyle = "rgba(189, 171, 164, 0.18)";
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i += 1) {
-    const y = padding.top + (chartHeight / 4) * i;
-    ctx.beginPath();
-    ctx.moveTo(padding.left, y);
-    ctx.lineTo(width - padding.right, y);
-    ctx.stroke();
+  // 如果已經有圖表實例，先銷毀它，避免 WebSocket 收到新資料時圖表重疊
+  if (trendChartInstance) {
+    trendChartInstance.destroy();
   }
 
-  ctx.fillStyle = "#8f7f7a";
-  ctx.font = "12px Segoe UI, sans-serif";
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  for (let i = 0; i <= 4; i += 1) {
-    const value = Math.round(max - ((max - min) / 4) * i);
-    const y = padding.top + (chartHeight / 4) * i;
-    ctx.fillText(formatNumber(value), padding.left - 10, y);
-  }
+  // 只取 token 的數據與月份標籤
+  const values = data.trend.tokens;
+  const labels = data.trend.labels;
 
-  const stepX = chartWidth / (values.length - 1);
-  const points = values.map((value, index) => ({
-    x: padding.left + index * stepX,
-    y: padding.top + chartHeight - ((value - min) / (max - min)) * chartHeight,
-  }));
-
-  const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+  // 建立漸層填滿背景 (還原您原本的樣式)
+  const gradient = ctx.createLinearGradient(0, 0, 0, 320);
   gradient.addColorStop(0, "rgba(247, 182, 194, 0.42)");
   gradient.addColorStop(1, "rgba(214, 235, 251, 0.06)");
 
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-  points.forEach((point) => ctx.lineTo(point.x, point.y));
-  ctx.lineTo(points[points.length - 1].x, padding.top + chartHeight);
-  ctx.lineTo(points[0].x, padding.top + chartHeight);
-  ctx.closePath();
-  ctx.fillStyle = gradient;
-  ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-  points.forEach((point) => ctx.lineTo(point.x, point.y));
-  ctx.strokeStyle = "#e6aeb8";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  points.forEach((point, index) => {
-    ctx.beginPath();
-    ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = index === points.length - 1 ? "#f8c98e" : "#ffffff";
-    ctx.fill();
-  });
-
-  ctx.fillStyle = "#8f7f7a";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "top";
-  data.trend.labels.forEach((label, index) => {
-    const x = padding.left + index * stepX;
-    ctx.fillText(label, x, height - 30);
+  trendChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Token',
+        data: values,
+        borderColor: '#e6aeb8', // 原本線條的顏色
+        backgroundColor: gradient,
+        borderWidth: 3,
+        pointBackgroundColor: '#ffffff',
+        pointBorderColor: '#e6aeb8',
+        pointRadius: 4, // 點的大小
+        pointHoverRadius: 6, // 滑鼠懸停時點放大的大小
+        fill: true, // 啟用下方填滿
+        tension: 0 // 設為 0 維持直線，若想改為平滑曲線可設為 0.3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: {
+        legend: {
+          display: false // 隱藏圖例，維持原本乾淨的樣式
+        },
+        tooltip: {
+          enabled: true,
+          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          titleColor: '#8f7f7a',
+          bodyColor: '#5d4d4a',
+          borderColor: 'rgba(214, 174, 160, 0.3)',
+          borderWidth: 1,
+          displayColors: false,
+          padding: 10,
+          callbacks: {
+            label: function(context) {
+              // 加上千位數逗號
+              return '消耗量: ' + new Intl.NumberFormat("zh-TW").format(context.parsed.y);
+            }
+          }
+        }
+      },
+      scales: {
+        x: {
+          grid: {
+            display: false // 隱藏 X 軸垂直網格線
+          },
+          ticks: {
+            color: '#8f7f7a'
+          }
+        },
+        y: {
+          beginAtZero: true,
+          grid: {
+            color: 'rgba(189, 171, 164, 0.18)' // 原本水平網格線的顏色
+          },
+          ticks: {
+            color: '#8f7f7a',
+            callback: function(value) {
+              return new Intl.NumberFormat("zh-TW").format(value); // Y軸數字加上千位數逗號
+            }
+          }
+        }
+      }
+    }
   });
 }
 
@@ -544,9 +550,5 @@ els.playerSearchInput.addEventListener("input", (event) => {
   }
 });
 
-els.trendMetric.addEventListener("change", (event) => {
-  state.trendMetric = event.target.value;
-  renderCharts();
-});
 
 initDashboard();

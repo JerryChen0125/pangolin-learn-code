@@ -213,13 +213,10 @@
                 <span class="panel-kicker">Token Trend</span>
                 <h3>每月 token 使用趨勢</h3>
               </div>
-              <select id="trendMetric">
-                <option value="tokens">Token</option>
-                <option value="submissions">提交次數</option>
-                <option value="aiChats">AI 對話</option>
-              </select>
             </div>
-            <canvas id="trendChart" width="960" height="320"></canvas>
+            <div style="position: relative; height: 320px; width: 100%;">
+              <canvas id="trendChart"></canvas>
+            </div>
           </article>
 
           <article class="panel">
@@ -358,6 +355,8 @@
     </main>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="./js/admindashboard.js"></script>
+
 </body>
 </html>
