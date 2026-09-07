@@ -219,29 +219,82 @@ async def get_full_dashboard_data():
         for row in token_trend_chat: trend_tokens[int(row['m'])-1] += row['c']
 
         levels_data = []
-        # 🌟 加上 ::INT 強制轉型
+        # 在 SELECT 中加入 l.level_id
         levels_query = """
             SELECT 
+                l.level_id,
                 l.title as name, 
                 l.difficulty,
-                COUNT(s.submission_id) as submissions,
-                SUM(CASE WHEN s.status = 'correct' THEN 1 ELSE 0 END)::INT as success_count
+                
+                -- 基本提交數據
+                (SELECT COUNT(s.submission_id) FROM submission_logs s WHERE s.level_id = l.level_id) as submissions,
+                (SELECT COUNT(DISTINCT user_id) FROM submission_logs s WHERE s.level_id = l.level_id) as unique_submitters,
+                
+                -- 通過 / 未通過人數
+                (SELECT COUNT(*) FROM user_level ul WHERE ul.level_id = l.level_id AND ul.status = 'completed') as pass_count,
+                (SELECT COUNT(*) FROM user_level ul WHERE ul.level_id = l.level_id AND ul.status IN ('not_started', 'in_progress')) as fail_count,
+                
+                -- 最快玩家與時間
+                (SELECT u.username FROM user_level ul JOIN users u ON ul.user_id = u.user_id 
+                 WHERE ul.level_id = l.level_id AND ul.status = 'completed' AND ul.time_spent IS NOT NULL 
+                 ORDER BY ul.time_spent ASC LIMIT 1) as fastest_player,
+                (SELECT ul.time_spent FROM user_level ul 
+                 WHERE ul.level_id = l.level_id AND ul.status = 'completed' AND ul.time_spent IS NOT NULL 
+                 ORDER BY ul.time_spent ASC LIMIT 1) as fastest_time,
+                 
+                -- 最慢玩家與時間
+                (SELECT u.username FROM user_level ul JOIN users u ON ul.user_id = u.user_id 
+                 WHERE ul.level_id = l.level_id AND ul.status = 'completed' AND ul.time_spent IS NOT NULL 
+                 ORDER BY ul.time_spent DESC LIMIT 1) as slowest_player,
+                (SELECT ul.time_spent FROM user_level ul 
+                 WHERE ul.level_id = l.level_id AND ul.status = 'completed' AND ul.time_spent IS NOT NULL 
+                 ORDER BY ul.time_spent DESC LIMIT 1) as slowest_time,
+                 
+                -- 消耗最多 Token 的玩家 (從 ai_chat 統計)
+                (SELECT u.username FROM ai_chat ac JOIN users u ON ac.user_id = u.user_id 
+                 WHERE ac.level_id = l.level_id GROUP BY u.username ORDER BY SUM(ac.token_use) DESC LIMIT 1) as max_token_player,
+                (SELECT SUM(token_use)::INT FROM ai_chat ac 
+                 WHERE ac.level_id = l.level_id GROUP BY user_id ORDER BY SUM(token_use) DESC LIMIT 1) as max_token_val,
+                
+                -- 消耗最少 Token 的玩家 (有發問過的人之中)
+                (SELECT u.username FROM ai_chat ac JOIN users u ON ac.user_id = u.user_id 
+                 WHERE ac.level_id = l.level_id GROUP BY u.username ORDER BY SUM(ac.token_use) ASC LIMIT 1) as min_token_player,
+                (SELECT SUM(token_use)::INT FROM ai_chat ac 
+                 WHERE ac.level_id = l.level_id GROUP BY user_id ORDER BY SUM(token_use) ASC LIMIT 1) as min_token_val,
+                
+                -- 各 AI 功能觸發次數
+                (SELECT COUNT(*) FROM ai_chat ac WHERE ac.level_id = l.level_id AND ac.trigger_event = 'user_ask') as ai_ask_count,
+                (SELECT COUNT(*) FROM ai_chat ac WHERE ac.level_id = l.level_id AND ac.trigger_event = 'on_submit') as ai_submit_count
             FROM level l
-            LEFT JOIN submission_logs s ON l.level_id = s.level_id
             WHERE l.active = TRUE
-            GROUP BY l.level_id, l.title, l.difficulty
         """
         level_rows = await conn.fetch(levels_query)
         
         for row in level_rows:
-            subs = row['submissions']
-            pass_rate = round((row['success_count'] / subs * 100), 1) if subs > 0 else 0
+            subs = row['submissions'] or 0
+            pass_c = row['pass_count'] or 0
+            unique_subs = row['unique_submitters'] or 0
+            pass_rate = round((pass_c / unique_subs * 100), 1) if unique_subs > 0 else 0
+            
             levels_data.append({
+                "id": row['level_id'],
                 "name": row['name'],
                 "difficulty": row['difficulty'] or 'easy',
                 "passRate": pass_rate,
-                "avgToken": 0, 
-                "submissions": subs
+                "submissions": subs,
+                "passCount": pass_c,
+                "failCount": row['fail_count'] or 0,
+                "avgSubmissions": round(subs / unique_subs, 1) if unique_subs > 0 else 0,
+                "fastestPlayer": row['fastest_player'] or '-',
+                "fastestTime": row['fastest_time'] or 0,
+                "slowestPlayer": row['slowest_player'] or '-',
+                "slowestTime": row['slowest_time'] or 0,
+                "maxTokenPlayer": row['max_token_player'] or '-',
+                "maxTokenVal": row['max_token_val'] or 0,
+                "minTokenPlayer": row['min_token_player'] or '-',
+                "minTokenVal": row['min_token_val'] or 0,
+                "aiAskCount": row['ai_ask_count'] or 0,
+                "aiSubmitCount": row['ai_submit_count'] or 0
             })
             
         difficulty_dist = [

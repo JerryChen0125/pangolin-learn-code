@@ -268,14 +268,14 @@
                 <h3>關卡條列</h3>
               </div>
             </div>
-            <div class="table-wrap">
+            <div class="table-wrap" style="max-height: 480px; overflow-y: auto;">
               <table>
                 <thead>
                   <tr>
+                    <th data-sort="id" style="cursor: pointer; user-select: none;">ID <span class="sort-icon"></span></th>
                     <th>關卡</th>
                     <th>難度</th>
-                    <th>通過率</th>
-                    <th>平均 token</th>
+                    <th data-sort="passRate" style="cursor: pointer; user-select: none;">通過率 <span class="sort-icon"></span></th>
                   </tr>
                 </thead>
                 <tbody id="levelTable"></tbody>

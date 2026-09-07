@@ -7,6 +7,8 @@ const state = {
   playerSearch: "",
   selectedLevelName: null,
   selectedPlayerName: null,
+  levelSortCol: "id",  
+  levelSortAsc: true, 
 };
 
 const els = {
@@ -263,23 +265,51 @@ function createBadge(difficulty) {
 
 function renderLevelTable() {
   const query = state.levelSearch.trim().toLowerCase();
-  const filteredLevels = data.levels.filter((item) =>
+
+  // 1. 複製一份資料來進行排序
+  let sortedLevels = [...data.levels].sort((a, b) => {
+    let valA = a[state.levelSortCol];
+    let valB = b[state.levelSortCol];
+    
+    // 數值比較
+    if (valA < valB) return state.levelSortAsc ? -1 : 1;
+    if (valA > valB) return state.levelSortAsc ? 1 : -1;
+    return 0;
+  });
+
+  // 2. 進行搜尋過濾
+  const filteredLevels = sortedLevels.filter((item) =>
     item.name.toLowerCase().includes(query) || item.difficulty.includes(query)
   );
 
+  // 3. 渲染 HTML (加入 ID 欄位，移除 avgToken)
   els.levelTable.innerHTML = filteredLevels
     .map(
       (item) => `
         <tr data-type="level" data-name="${item.name}" class="${state.selectedLevelName === item.name ? "selected" : ""}">
+          <td style="color: #8f7f7a; font-weight: 600;">${item.id !== undefined ? item.id : '-'}</td>
           <td>${item.name}</td>
           <td>${createBadge(item.difficulty)}</td>
           <td>${item.passRate}%</td>
-          <td>${formatNumber(item.avgToken)}</td>
         </tr>`
     )
     .join("");
 
   bindLevelRows();
+  
+  // 4. 更新表頭的升降冪 Icon 提示
+  document.querySelectorAll('th[data-sort]').forEach(th => {
+    const icon = th.querySelector('.sort-icon');
+    if (!icon) return;
+    if (th.dataset.sort === state.levelSortCol) {
+      icon.textContent = state.levelSortAsc ? ' ↑' : ' ↓';
+      icon.style.color = '#5d4d4a';
+    } else {
+      icon.textContent = ' ↕'; // 未選中時顯示預設符號
+      icon.style.color = '#c6bcba';
+    }
+  });
+
   const nextLevel = filteredLevels.find((item) => item.name === state.selectedLevelName) || filteredLevels[0];
   if (nextLevel) {
     selectLevel(nextLevel.name, false);
@@ -340,12 +370,33 @@ function selectLevel(name, updateTable = true) {
   if (!item) return;
   state.selectedLevelName = item.name;
   els.detailTitle.textContent = `關卡：${item.name}`;
+  
+  // 以更豐富的網格版面呈現各項進階統計數據
   els.detailMetrics.innerHTML = `
-    <div class="metric-box"><span>難度</span><strong>${createBadge(item.difficulty)}</strong></div>
+    <!-- 基礎資料 -->
+    <div class="metric-box"><span>關卡 ID / 難度</span><strong>#${item.id !== undefined ? item.id : '-'} / ${createBadge(item.difficulty)}</strong></div>
     <div class="metric-box"><span>通過率</span><strong>${item.passRate}%</strong></div>
-    <div class="metric-box"><span>平均 token</span><strong>${formatNumber(item.avgToken)}</strong></div>
-    <div class="metric-box"><span>提交次數</span><strong>${formatNumber(item.submissions)}</strong></div>
+    
+    <div class="metric-box"><span>通過 / 未通過數</span><strong><span style="color:#5d8674">${item.passCount}</span> / <span style="color:#9d666f">${item.failCount}</span> 人</strong></div>
+    <div class="metric-box"><span>總提交 / 平均提交</span><strong>${formatNumber(item.submissions)} / ${item.avgSubmissions} 次</strong></div>
+    
+    <!-- 時間統計 -->
+    <div class="metric-box"><span>最快通關玩家</span><strong>${item.fastestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.fastestTime}秒)</small></strong></div>
+    <div class="metric-box"><span>最慢通關玩家</span><strong>${item.slowestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.slowestTime}秒)</small></strong></div>
+    
+    <!-- Token 消耗統計 -->
+    <div class="metric-box"><span>消耗最多 Token</span><strong>${item.maxTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.maxTokenVal)})</small></strong></div>
+    <div class="metric-box"><span>消耗最少 Token</span><strong>${item.minTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.minTokenVal)})</small></strong></div>
+    
+    <!-- AI 觸發次數 (橫跨兩格) -->
+    <div class="metric-box" style="grid-column: span 2;">
+      <span>各 AI 功能觸發次數 (本關卡)</span>
+      <strong style="font-size: 1.1rem; margin-top: 8px;">
+        玩家主動提問：<span style="color:#437699">${item.aiAskCount}</span> 次 ｜ 提交錯誤觸發：<span style="color:#437699">${item.aiSubmitCount}</span> 次
+      </strong>
+    </div>
   `;
+  
   if (updateTable && state.view === "level") {
     renderLevelTable();
   }
@@ -550,5 +601,19 @@ els.playerSearchInput.addEventListener("input", (event) => {
   }
 });
 
+
+// 綁定關卡表格的排序點擊事件
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.sort;
+    if (state.levelSortCol === col) {
+      state.levelSortAsc = !state.levelSortAsc; // 相同欄位則切換升降冪
+    } else {
+      state.levelSortCol = col;
+      state.levelSortAsc = true; // 切換新欄位預設為升冪
+    }
+    renderLevelTable(); // 重新渲染表格
+  });
+});
 
 initDashboard();
