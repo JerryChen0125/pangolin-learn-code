@@ -133,6 +133,7 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                 error_count = await conn.fetchval("""
                     SELECT COUNT(*) FROM submission_logs 
                     WHERE user_id = $1 AND level_id = $2 AND status = 'error' 
+                    AND is_handled = FALSE
                     AND created_at > NOW() - INTERVAL '1 hour'
                 """, uid, level_id)
                 

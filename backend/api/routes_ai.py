@@ -166,6 +166,7 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
                 system_prompt=formatted_system_prompt,
                 user_message=formatted_user_message,
                 user_id=int(user_id),
+                level_id=level_id,
                 max_retries=3
             )
             
@@ -261,8 +262,8 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
             pool = await db.get_async_db_connection()
             async with pool.acquire() as conn:
                 await conn.execute(
-                    "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                    user_id, "ai_detect", "gpt-4o-mini", total_tokens
+                    "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
+                    user_id, req.level_id, "ai_detect", "gpt-4o-mini", total_tokens
                 )
         except Exception as db_err:
             print(f"⚠️ Token 紀錄寫入失敗 (AI Detect): {db_err}")

@@ -144,8 +144,11 @@ function triggerProactiveHelp(aiData) {
                 fetch('http://localhost:5000/api/ai-detect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include', // 🌟 加上這行帶入 Cookie
-                    body: JSON.stringify({ code: code })
+                    credentials: 'include',
+                    body: JSON.stringify({ 
+                        code: code,
+                        level_id: parseInt(currentLevelId, 10) // 傳遞關卡 ID
+                    })
                 })
                 .then(res => res.json())
                 .then(data => {

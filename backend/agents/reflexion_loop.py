@@ -38,7 +38,7 @@ def extract_c_code(text: str) -> str:
         return match2.group(1).replace('\\n', '\n').strip()
         
     return ""
-async def reflexion_generate(system_prompt: str, user_message: str, user_id: int = 0, max_retries: int = 3) -> str:
+async def reflexion_generate(system_prompt: str, user_message: str, user_id: int = 0, level_id: int = 0, max_retries: int = 3) -> str:
     """
     AI 自我反思與修正迴圈 (Self-Reflection Loop)
     1. AI 產出回答與程式碼
@@ -73,8 +73,8 @@ async def reflexion_generate(system_prompt: str, user_message: str, user_id: int
                 pool = await db.get_async_db_connection()
                 async with pool.acquire() as conn:
                     await conn.execute(
-                        "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                        user_id, feature_name, "gpt-4o-mini", total_tokens
+                        "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
+                        user_id, level_id, feature_name, "gpt-4o-mini", total_tokens
                     )
             except Exception as db_err:
                 print(f"⚠️ Token 紀錄寫入失敗 (Reflexion): {db_err}")

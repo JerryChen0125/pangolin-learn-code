@@ -377,17 +377,35 @@ function selectLevel(name, updateTable = true) {
     <div class="metric-box"><span>通過率</span><strong>${item.passRate}%</strong></div>
     
     <div class="metric-box"><span>通過 / 未通過數</span><strong><span style="color:#5d8674">${item.passCount}</span> / <span style="color:#9d666f">${item.failCount}</span> 人</strong></div>
+    <div class="metric-box"><span>當前停在此關 / 總抵達人數</span><strong><span style="color:#8a6d4a">${item.currentPlayers}</span> / <span style="color:#437699">${item.reachedPlayers}</span> 人</strong></div>
+    
+    <!-- 提交統計 (合併分行) -->
     <div class="metric-box"><span>總提交 / 平均提交</span><strong>${formatNumber(item.submissions)} / ${item.avgSubmissions} 次</strong></div>
+    <div class="metric-box">
+      <span>最多 / 最少提交玩家</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        最多：${item.maxSubPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.maxSubVal}次)</small><br>
+        最少：${item.minSubPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.minSubVal}次)</small>
+      </strong>
+    </div>
+
+    <!-- 時間與 Token 統計 (合併分行) -->
+    <div class="metric-box">
+      <span>最快 / 最慢通關玩家</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        最快：${item.fastestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.fastestTime}秒)</small><br>
+        最慢：${item.slowestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.slowestTime}秒)</small>
+      </strong>
+    </div>
+    <div class="metric-box">
+      <span>消耗最多 / 最少 Token 玩家</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        最多：${item.maxTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.maxTokenVal)})</small><br>
+        最少：${item.minTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.minTokenVal)})</small>
+      </strong>
+    </div>
     
-    <!-- 時間統計 -->
-    <div class="metric-box"><span>最快通關玩家</span><strong>${item.fastestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.fastestTime}秒)</small></strong></div>
-    <div class="metric-box"><span>最慢通關玩家</span><strong>${item.slowestPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${item.slowestTime}秒)</small></strong></div>
-    
-    <!-- Token 消耗統計 -->
-    <div class="metric-box"><span>消耗最多 Token</span><strong>${item.maxTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.maxTokenVal)})</small></strong></div>
-    <div class="metric-box"><span>消耗最少 Token</span><strong>${item.minTokenPlayer} <small style="font-size:0.8rem; color:#8f7f7a;">(${formatNumber(item.minTokenVal)})</small></strong></div>
-    
-    <!-- AI 觸發次數-->
+    <!-- AI 觸發次數 (橫跨兩格) -->
     <div class="metric-box" style="grid-column: span 2;">
       <span style="margin-bottom: 12px; display: block;">各 AI 功能觸發次數 (本關卡)</span>
       <div style="display: flex; justify-content: space-between; align-items: center; text-align: center; background: rgba(255, 255, 255, 0.4); border-radius: 12px; padding: 12px;">

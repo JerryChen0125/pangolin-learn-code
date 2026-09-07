@@ -77,8 +77,8 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             total_tokens = response.usage.total_tokens if response.usage else 0
             try:
                 await conn.execute(
-                    "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                    uid, "learning_analysis", "gpt-4o-mini", total_tokens
+                    "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
+                    uid, level_id, "learning_analysis", "gpt-4o-mini", total_tokens
                 )
             except Exception as db_err:
                 print(f"⚠️ Token 紀錄寫入失敗 (Learning Analysis): {db_err}")
@@ -165,8 +165,8 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
                         total_tokens = response.usage.total_tokens if response.usage else 0
                         try:
                             await conn.execute(
-                                "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                                user_id, "error_timeline", "gpt-4o-mini", total_tokens
+                                "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
+                                user_id, level_id, "error_timeline", "gpt-4o-mini", total_tokens
                             )
                         except Exception as db_err:
                             print(f"⚠️ Token 紀錄寫入失敗 (Error Timeline): {db_err}")

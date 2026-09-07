@@ -221,6 +221,30 @@ async def get_full_dashboard_data():
         levels_data = []
         # 在 SELECT 中加入 l.level_id
         levels_query = """
+            WITH user_progress AS (
+                -- 找出每位玩家目前最高通關紀錄 (未通關任何關卡則為 0)
+                SELECT u.user_id, COALESCE(MAX(ul.level_id), 0) as max_comp
+                FROM users u
+                LEFT JOIN user_level ul ON u.user_id = ul.user_id AND ul.status = 'completed'
+                WHERE u.usertype = 'user'
+                GROUP BY u.user_id
+            ),
+            user_level_tokens AS (
+                -- 合併聊天室與各項 AI 功能的 Token 消耗
+                SELECT user_id, level_id, SUM(tokens)::INT as total_tokens
+                FROM (
+                    SELECT user_id, level_id, token_use as tokens FROM ai_chat
+                    UNION ALL
+                    SELECT user_id, level_id, total_tokens as tokens FROM api_token_logs
+                ) t
+                GROUP BY user_id, level_id
+            ),
+            user_level_subs AS (
+                -- 統計每位玩家在各關卡的總提交次數
+                SELECT user_id, level_id, COUNT(submission_id) as sub_count
+                FROM submission_logs
+                GROUP BY user_id, level_id
+            )
             SELECT 
                 l.level_id,
                 l.title as name, 
@@ -229,9 +253,14 @@ async def get_full_dashboard_data():
                 -- 全站總玩家人數 (分母)
                 (SELECT COUNT(*) FROM users WHERE usertype = 'user') as total_players,
                 
+                -- 抵達該關卡人數 (最高通關進度 + 1 >= 當前關卡)
+                (SELECT COUNT(*) FROM user_progress WHERE max_comp + 1 >= l.level_id) as reached_players,
+                
+                -- 當前進度卡在此關的人數 (最高通關進度 + 1 == 當前關卡)
+                (SELECT COUNT(*) FROM user_progress WHERE max_comp + 1 = l.level_id) as current_players,
+                
                 -- 基本提交數據
                 (SELECT COUNT(s.submission_id) FROM submission_logs s WHERE s.level_id = l.level_id) as submissions,
-                (SELECT COUNT(DISTINCT user_id) FROM submission_logs s WHERE s.level_id = l.level_id) as unique_submitters,
                 
                 -- 通過人數
                 (SELECT COUNT(*) FROM user_level ul WHERE ul.level_id = l.level_id AND ul.status = 'completed') as pass_count,
@@ -251,18 +280,30 @@ async def get_full_dashboard_data():
                 (SELECT ul.time_spent FROM user_level ul 
                  WHERE ul.level_id = l.level_id AND ul.status = 'completed' AND ul.time_spent IS NOT NULL 
                  ORDER BY ul.time_spent DESC LIMIT 1) as slowest_time,
+
+                -- 提交次數最多玩家
+                (SELECT u.username FROM user_level_subs uls JOIN users u ON uls.user_id = u.user_id 
+                 WHERE uls.level_id = l.level_id ORDER BY uls.sub_count DESC LIMIT 1) as max_sub_player,
+                (SELECT sub_count FROM user_level_subs uls 
+                 WHERE uls.level_id = l.level_id ORDER BY uls.sub_count DESC LIMIT 1) as max_sub_val,
+
+                -- 提交次數最少玩家 (有提交的人之中)
+                (SELECT u.username FROM user_level_subs uls JOIN users u ON uls.user_id = u.user_id 
+                 WHERE uls.level_id = l.level_id ORDER BY uls.sub_count ASC LIMIT 1) as min_sub_player,
+                (SELECT sub_count FROM user_level_subs uls 
+                 WHERE uls.level_id = l.level_id ORDER BY uls.sub_count ASC LIMIT 1) as min_sub_val,
                  
-                -- 消耗最多 Token 的玩家 (從 ai_chat 統計)
-                (SELECT u.username FROM ai_chat ac JOIN users u ON ac.user_id = u.user_id 
-                 WHERE ac.level_id = l.level_id GROUP BY u.username ORDER BY SUM(ac.token_use) DESC LIMIT 1) as max_token_player,
-                (SELECT SUM(token_use)::INT FROM ai_chat ac 
-                 WHERE ac.level_id = l.level_id GROUP BY user_id ORDER BY SUM(token_use) DESC LIMIT 1) as max_token_val,
+                -- 消耗最多 Token 的玩家 (從合併後的 CTE 統計)
+                (SELECT u.username FROM user_level_tokens ult JOIN users u ON ult.user_id = u.user_id 
+                 WHERE ult.level_id = l.level_id ORDER BY ult.total_tokens DESC LIMIT 1) as max_token_player,
+                (SELECT total_tokens FROM user_level_tokens ult 
+                 WHERE ult.level_id = l.level_id ORDER BY ult.total_tokens DESC LIMIT 1) as max_token_val,
                 
-                -- 消耗最少 Token 的玩家 (有發問過的人之中)
-                (SELECT u.username FROM ai_chat ac JOIN users u ON ac.user_id = u.user_id 
-                 WHERE ac.level_id = l.level_id GROUP BY u.username ORDER BY SUM(ac.token_use) ASC LIMIT 1) as min_token_player,
-                (SELECT SUM(token_use)::INT FROM ai_chat ac 
-                 WHERE ac.level_id = l.level_id GROUP BY user_id ORDER BY SUM(token_use) ASC LIMIT 1) as min_token_val,
+                -- 消耗最少 Token 的玩家
+                (SELECT u.username FROM user_level_tokens ult JOIN users u ON ult.user_id = u.user_id 
+                 WHERE ult.level_id = l.level_id ORDER BY ult.total_tokens ASC LIMIT 1) as min_token_player,
+                (SELECT total_tokens FROM user_level_tokens ult 
+                 WHERE ult.level_id = l.level_id ORDER BY ult.total_tokens ASC LIMIT 1) as min_token_val,
                 
                 -- 各 AI 功能觸發次數
                 (SELECT COUNT(*) FROM ai_chat ac WHERE ac.level_id = l.level_id AND ac.trigger_event = 'user_ask') as ai_ask_count,
@@ -278,13 +319,15 @@ async def get_full_dashboard_data():
         
         for row in level_rows:
             subs = row['submissions'] or 0
-            unique_subs = row['unique_submitters'] or 0
             total_p = row['total_players'] or 0
             pass_c = row['pass_count'] or 0
+            reached_p = row['reached_players'] or 0
             
-            # 修改邏輯：通過率 = 通過人數 / 全站玩家總數；未通過數 = 全站玩家總數 - 通過人數
             pass_rate = round((pass_c / total_p * 100), 1) if total_p > 0 else 0
             fail_c = total_p - pass_c if total_p > 0 else 0
+            
+            # 🌟 修正：平均提交改以「抵達該關卡人數」為分母
+            avg_subs = round(subs / reached_p, 1) if reached_p > 0 else 0
             
             levels_data.append({
                 "id": row['level_id'],
@@ -294,11 +337,17 @@ async def get_full_dashboard_data():
                 "submissions": subs,
                 "passCount": pass_c,
                 "failCount": fail_c,
-                "avgSubmissions": round(subs / unique_subs, 1) if unique_subs > 0 else 0,
+                "currentPlayers": row['current_players'] or 0,
+                "reachedPlayers": reached_p,
+                "avgSubmissions": avg_subs,
                 "fastestPlayer": row['fastest_player'] or '-',
                 "fastestTime": row['fastest_time'] or 0,
                 "slowestPlayer": row['slowest_player'] or '-',
                 "slowestTime": row['slowest_time'] or 0,
+                "maxSubPlayer": row['max_sub_player'] or '-',
+                "maxSubVal": row['max_sub_val'] or 0,
+                "minSubPlayer": row['min_sub_player'] or '-',
+                "minSubVal": row['min_sub_val'] or 0,
                 "maxTokenPlayer": row['max_token_player'] or '-',
                 "maxTokenVal": row['max_token_val'] or 0,
                 "minTokenPlayer": row['min_token_player'] or '-',

@@ -30,6 +30,7 @@ class LintRequest(BaseModel):
     code: str
 
 class AIDetectRequest(BaseModel):
+    level_id: int
     code: str
     lang: str = "c"
 

@@ -136,8 +136,8 @@ async def check_and_intervene(user_id: str, level_id: int):
                 total_tokens = response.usage.total_tokens if response.usage else 0
                 try:
                     await conn.execute(
-                        "INSERT INTO api_token_logs (user_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4)",
-                        int(user_id), "proactive_tutor", "gpt-4o-mini", total_tokens
+                        "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
+                        int(user_id), level_id, "proactive_tutor", "gpt-4o-mini", total_tokens
                     )
                 except Exception as db_err:
                     print(f"⚠️ Token 紀錄寫入失敗 (Proactive Tutor): {db_err}")
