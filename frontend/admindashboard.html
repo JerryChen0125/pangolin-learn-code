@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>C 語言練習平台 - Admin Dashboard</title>
   <link rel="stylesheet" href="./styles/admindashboard.css" />
+  <!-- <link rel="stylesheet" href="styles/base.css"> -->
 </head>
 <body>
   <div class="dashboard-shell">
@@ -312,22 +313,23 @@
           </div>
         </div>
 
-        <div class="view-layout">
-          <article class="panel">
+        <div class="view-layout" style="grid-template-columns: 0.8fr 1.2fr; height: 620px;">
+          
+          <!-- 左側：填滿外層高度，表格過長時自動出現滾動條 -->
+          <article class="panel" style="display: flex; flex-direction: column;">
             <div class="panel-header">
               <div>
                 <span class="panel-kicker">Player List</span>
                 <h3>玩家條列</h3>
               </div>
             </div>
-            <div class="table-wrap">
+            <div class="table-wrap" style="flex: 1; overflow-y: auto; min-height: 0;">
               <table>
                 <thead>
                   <tr>
                     <th>玩家</th>
-                    <th>累積 token</th>
-                    <th>完成關卡</th>
-                    <th>近期狀態</th>
+                    <th data-sort="tokens" style="cursor: pointer; user-select: none;">累積 token <span class="sort-icon"></span></th>
+                    <th data-sort="completed" style="cursor: pointer; user-select: none;">完成關卡 <span class="sort-icon"></span></th>
                   </tr>
                 </thead>
                 <tbody id="playerTable"></tbody>
@@ -335,14 +337,15 @@
             </div>
           </article>
 
-          <article class="panel">
+          <!-- 右側：同樣填滿外層高度，內部詳情區塊自適應滾動 -->
+          <article class="panel" style="display: flex; flex-direction: column;">
             <div class="panel-header">
               <div>
                 <span class="panel-kicker">Focus</span>
                 <h3>玩家詳情</h3>
               </div>
             </div>
-            <div class="detail-card" id="playerDetailCard">
+            <div class="detail-card" id="playerDetailCard" style="flex: 1; overflow-y: auto; min-height: 0;">
               <div class="detail-line">
                 <span>目前焦點</span>
                 <strong id="playerDetailTitle">請先點選一個玩家</strong>
@@ -353,6 +356,19 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- 🌟 新增：玩家對話紀錄專用彈出視窗 (Modal) -->
+  <div id="chatModal" style="display: none; position: fixed; inset: 0; background: rgba(93, 77, 74, 0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
+    <div style="background: var(--bg); width: 90%; max-width: 800px; height: 85vh; border-radius: var(--radius-xl); box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--panel-border);">
+      <div style="padding: 20px 24px; background: rgba(255, 255, 255, 0.8); border-bottom: 1px solid var(--panel-border); display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="margin: 0; color: var(--text); font-size: 1.25rem;" id="chatModalTitle">AI 對話紀錄</h3>
+        <button id="closeChatModal" style="background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--muted);">&times;</button>
+      </div>
+      <div id="chatModalContent" style="flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(180deg, #fffaf8 0%, #fff6f1 100%);">
+        <!-- 訊息插入區 -->
+      </div>
+    </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

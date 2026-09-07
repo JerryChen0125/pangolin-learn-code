@@ -32,7 +32,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             # 🛡️ 新增防呆保護：確保變數為 None 時不會讓 len() 崩潰
             safe_code = (req.code[:1500] + "\n...(程式碼過長已截斷)") if req.code else ""
             safe_error = (req.error_message[:1000] + "\n...(報錯過長已截斷)") if req.error_message else ""
-            safe_message = (req.message[:500] + "...") if req.message else ""
+            safe_message = (req.message[:500] + "...") if req.message and len(req.message) > 500 else (req.message or "")
 
             level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             

@@ -9,6 +9,8 @@ const state = {
   selectedPlayerName: null,
   levelSortCol: "id",  
   levelSortAsc: true, 
+  playerSortCol: "tokens",
+  playerSortAsc: false,
 };
 
 const els = {
@@ -320,12 +322,23 @@ function renderLevelTable() {
 
 function renderPlayerTable() {
   const query = state.playerSearch.trim().toLowerCase();
-  const filteredPlayers = data.players.filter((item) =>
-    item.name.toLowerCase().includes(query) ||
-    item.favorite.toLowerCase().includes(query) ||
-    item.status.toLowerCase().includes(query)
+  
+  // 1. 複製資料並進行排序
+  let sortedPlayers = [...data.players].sort((a, b) => {
+    let valA = a[state.playerSortCol];
+    let valB = b[state.playerSortCol];
+    
+    if (valA < valB) return state.playerSortAsc ? -1 : 1;
+    if (valA > valB) return state.playerSortAsc ? 1 : -1;
+    return 0;
+  });
+
+  // 2. 搜尋過濾
+  const filteredPlayers = sortedPlayers.filter((item) =>
+    item.name.toLowerCase().includes(query)
   );
 
+  // 3. 渲染 HTML
   els.playerTable.innerHTML = filteredPlayers
     .map(
       (item) => `
@@ -333,12 +346,25 @@ function renderPlayerTable() {
           <td>${item.name}</td>
           <td>${formatNumber(item.tokens)}</td>
           <td>${item.completed}</td>
-          <td>${item.status}</td>
         </tr>`
     )
     .join("");
 
   bindPlayerRows();
+  
+  // 4. 更新表頭的升降冪 Icon 提示
+  document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
+    const icon = th.querySelector('.sort-icon');
+    if (!icon) return;
+    if (th.dataset.sort === state.playerSortCol) {
+      icon.textContent = state.playerSortAsc ? ' ↑' : ' ↓';
+      icon.style.color = '#5d4d4a';
+    } else {
+      icon.textContent = ' ↕';
+      icon.style.color = '#c6bcba';
+    }
+  });
+
   const nextPlayer = filteredPlayers.find((item) => item.name === state.selectedPlayerName) || filteredPlayers[0];
   if (nextPlayer) {
     selectPlayer(nextPlayer.name, false);
@@ -443,12 +469,47 @@ function selectPlayer(name, updateTable = true) {
   if (!item) return;
   state.selectedPlayerName = item.name;
   els.playerDetailTitle.textContent = `玩家：${item.name}`;
+  
+  // 豐富的玩家詳情卡片排版
   els.playerDetailMetrics.innerHTML = `
-    <div class="metric-box"><span>累積 token</span><strong>${formatNumber(item.tokens)}</strong></div>
-    <div class="metric-box"><span>完成關卡</span><strong>${item.completed}</strong></div>
-    <div class="metric-box"><span>連續登入</span><strong>${item.streak} 天</strong></div>
-    <div class="metric-box"><span>最常練習</span><strong>${item.favorite}</strong></div>
+    <!-- 基礎資料 -->
+    <div class="metric-box"><span>加入日期</span><strong>${item.joinDate}</strong></div>
+    <div class="metric-box"><span>最後上線時間</span><strong>${item.lastActive}</strong></div>
+    
+    <!-- 遊戲進度與資產 -->
+    <div class="metric-box"><span>完成關卡數</span><strong><span style="color:#5d8674">${item.completed}</span> 關</strong></div>
+    <div class="metric-box">
+      <span>資產狀況</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        花瓣：<span style="color:#d81b60">${formatNumber(item.petals)}</span> <br>
+        肥料：<span style="color:#8a6d4a">${formatNumber(item.fertilizer)}</span> 
+      </strong>
+    </div>
+
+    <!-- 學習與求救數據 -->
+    <div class="metric-box">
+      <span>總提交 / 錯誤率</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        提交：${formatNumber(item.totalSubmissions)} 次<br>
+        錯誤：<span style="color:#9d666f">${item.errorRate}%</span>
+      </strong>
+    </div>
+    <div class="metric-box">
+      <span>主動發問 / 總 Token</span>
+      <strong style="line-height: 1.6; margin-top: 10px; font-size: 1.1rem;">
+        發問：${formatNumber(item.aiAskCount)} 次<br>
+        消耗：<span style="color:#437699">${formatNumber(item.tokens)}</span>
+      </strong>
+    </div>
+    <!-- 查看對話紀錄按鈕 -->
+    <div style="grid-column: span 2; margin-top: 8px;">
+      <button id="btnViewPlayerChat" class="primary-btn" style="width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px;" data-uid="${item.user_id}" data-name="${item.name}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+        查看與 AI 的完整對話紀錄
+      </button>
+    </div>
   `;
+  
   if (updateTable && state.view === "player") {
     renderPlayerTable();
   }
@@ -651,5 +712,184 @@ document.querySelectorAll('th[data-sort]').forEach(th => {
     renderLevelTable(); // 重新渲染表格
   });
 });
+// 綁定玩家表格的排序點擊事件
+document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
+  th.addEventListener("click", () => {
+    const col = th.dataset.sort;
+    if (state.playerSortCol === col) {
+      state.playerSortAsc = !state.playerSortAsc; // 相同欄位則切換升降冪
+    } else {
+      state.playerSortCol = col;
+      state.playerSortAsc = false; // 切換新欄位預設為降冪 (數字從大排到小)
+    }
+    renderPlayerTable(); // 重新渲染表格
+  });
+});
 
 initDashboard();
+
+// 綁定「查看對話紀錄」按鈕事件 (使用事件委派，因為按鈕是動態生成的)
+document.addEventListener('click', async (e) => {
+  const btn = e.target.closest('#btnViewPlayerChat');
+  if (!btn) return;
+
+  const uid = btn.dataset.uid;
+  const uname = btn.dataset.name;
+  
+  document.getElementById('chatModalTitle').textContent = `與 ${uname} 的對話紀錄`;
+  const chatContainer = document.getElementById('chatModalContent');
+  
+  // 覆蓋原本的 padding，讓雙欄能完美貼齊邊緣
+  chatContainer.style.padding = '0';
+  chatContainer.style.flexDirection = 'row'; 
+  chatContainer.style.gap = '0';
+  chatContainer.style.overflow = 'hidden'; 
+  
+  chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: var(--muted); font-weight: bold;">努力翻找記憶中... 🔍</div>';
+  document.getElementById('chatModal').style.display = 'flex';
+  
+  try {
+    const res = await fetch(`http://localhost:5000/api/admin/player/${uid}/chats`, {
+      credentials: 'include'
+    });
+    const data = await res.json();
+    
+    if (data.success) {
+      if (data.chats.length === 0) {
+        chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: var(--muted);">該玩家目前還沒有跟穿山甲聊過天喔！</div>';
+        return;
+      }
+      
+      // 1. 資料處理：先分「關卡」，再分「日期」
+      const tree = {};
+      data.chats.forEach(chat => {
+        const levelKey = `關卡 #${chat.level_id}：${chat.level_title}`;
+        const dateKey = chat.time.split(' ')[0]; // 取出 YYYY-MM-DD
+        
+        if (!tree[levelKey]) tree[levelKey] = {};
+        if (!tree[levelKey][dateKey]) tree[levelKey][dateKey] = [];
+        
+        tree[levelKey][dateKey].push(chat);
+      });
+
+      // 2. 建立雙欄式基礎 HTML 結構
+      chatContainer.innerHTML = `
+        <div style="width: 35%; border-right: 1px solid var(--panel-border); background: #fff; overflow-y: auto; display: flex; flex-direction: column;" id="chatSidebar">
+          <!-- 左側導覽列插槽 -->
+        </div>
+        <div style="width: 65%; background: #fdfaf7; overflow-y: auto; position: relative;" id="chatDetail">
+          <!-- 右側內容插槽 -->
+          <div style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: bold; font-size: 1.1rem;">
+            👈 請從左側選擇要查看的關卡與日期
+          </div>
+        </div>
+      `;
+
+      const sidebar = document.getElementById('chatSidebar');
+      const detail = document.getElementById('chatDetail');
+
+      // 3. 用 JS 動態生成左側導覽列
+      for (const [levelKey, datesObj] of Object.entries(tree)) {
+        const levelGroup = document.createElement('div');
+        levelGroup.style.borderBottom = '1px solid #f0e6e4';
+        
+        // 關卡按鈕 (第一層)
+        const levelBtn = document.createElement('button');
+        levelBtn.innerHTML = `📂 ${levelKey}`;
+        levelBtn.style.cssText = "width: 100%; text-align: left; padding: 16px; background: #fafafa; border: none; font-weight: bold; cursor: pointer; color: var(--text-title); font-size: 0.95rem; display: flex; justify-content: space-between;";
+        
+        // 日期容器 (第二層，預設隱藏)
+        const datesContainer = document.createElement('div');
+        datesContainer.style.display = 'none';
+        datesContainer.style.background = '#fff';
+        
+        // 點擊展開/收合關卡
+        levelBtn.onclick = () => {
+          const isHidden = datesContainer.style.display === 'none';
+          datesContainer.style.display = isHidden ? 'block' : 'none';
+          levelBtn.style.background = isHidden ? '#fdfaf7' : '#fafafa';
+        };
+
+        // 建立日期按鈕
+        for (const [dateKey, msgs] of Object.entries(datesObj)) {
+          const dateBtn = document.createElement('button');
+          dateBtn.innerHTML = `📅 ${dateKey} <span style="font-size:0.8rem; color:var(--muted); background:#f0f0f0; padding:2px 8px; border-radius:12px;">${msgs.length} 則</span>`;
+          dateBtn.style.cssText = "width: 100%; text-align: left; padding: 12px 16px 12px 32px; background: transparent; border: none; border-bottom: 1px dashed #f0e6e4; cursor: pointer; font-size: 0.9rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;";
+          
+          dateBtn.onmouseover = () => { if(dateBtn.dataset.active !== 'true') dateBtn.style.background = '#fff4f6'; };
+          dateBtn.onmouseout = () => { if(dateBtn.dataset.active !== 'true') dateBtn.style.background = 'transparent'; };
+
+          // 點擊日期 -> 在右側渲染對話
+          dateBtn.onclick = () => {
+            // 清除其他按鈕的高亮狀態
+            sidebar.querySelectorAll('button').forEach(b => {
+              b.dataset.active = 'false';
+              b.style.background = b.innerHTML.includes('📅') ? 'transparent' : b.style.background;
+              b.style.fontWeight = b.innerHTML.includes('📅') ? 'normal' : 'bold';
+            });
+            // 設定當前按鈕高亮
+            dateBtn.dataset.active = 'true';
+            dateBtn.style.background = '#ffe4e8';
+            dateBtn.style.fontWeight = 'bold';
+
+            // 🌟 修正點：移除了 return \` 裡面錯誤的脫逸字元，直接使用純淨的 JS 寫法
+            detail.innerHTML = `
+              <div style="position: sticky; top: 0; background: rgba(253, 250, 247, 0.95); backdrop-filter: blur(4px); padding: 20px 24px; border-bottom: 2px solid var(--panel-border); z-index: 10;">
+                <h3 style="margin: 0; color: #d81b60; font-size: 1.1rem;">${levelKey}</h3>
+                <div style="color: var(--muted); font-size: 0.85rem; margin-top: 4px;">📅 對話日期：${dateKey}</div>
+              </div>
+              <div style="padding: 24px;">
+                ${msgs.map(chat => {
+                  const isAI = chat.role === 'ai';
+                  const roleColor = isAI ? '#d81b60' : '#3b82f6';
+                  const roleName = isAI ? '🤖 穿山甲' : '🧑‍💻 玩家';
+                  const timeOnly = chat.time.split(' ')[1]; 
+
+                  // 🌟 處理歷史資料：把玩家發言最後面因為 Bug 產生的 "..." 刪掉
+                  let cleanMsg = chat.message.replace(/<br>/g, '\n');
+                  if (!isAI && cleanMsg.endsWith('...')) {
+                    cleanMsg = cleanMsg.slice(0, -3);
+                  }
+                  
+                  return `
+                    <div style="border-bottom: 1px dashed var(--panel-border); padding-bottom: 16px; margin-bottom: 16px;">
+                      <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
+                        <strong style="color: ${roleColor}; min-width: 70px;">${roleName}</strong>
+                        <span>|</span>
+                        <span style="font-family: monospace;">${timeOnly}</span>
+                      </div>
+                      <div style="font-size: 0.95rem; line-height: 1.6; color: var(--text-title); white-space: pre-wrap; word-break: break-all; padding-left: 90px;">
+                        ${chat.message.replace(/<br>/g, '\n')}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `;
+          };
+          
+          datesContainer.appendChild(dateBtn);
+        }
+        
+        levelGroup.appendChild(levelBtn);
+        levelGroup.appendChild(datesContainer);
+        sidebar.appendChild(levelGroup);
+      }
+
+    } else {
+      chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: #d48fa0;">讀取失敗，請稍後再試。</div>';
+    }
+  } catch (err) {
+    console.error(err);
+    chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: #d48fa0;">伺服器連線異常！</div>';
+  }
+});
+// 綁定關閉 Modal 的行為
+document.getElementById('closeChatModal').addEventListener('click', () => {
+  document.getElementById('chatModal').style.display = 'none';
+});
+document.getElementById('chatModal').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('chatModal')) {
+    document.getElementById('chatModal').style.display = 'none';
+  }
+});

@@ -366,26 +366,45 @@ async def get_full_dashboard_data():
         ]
 
         players_data = []
-        # 🌟 加上 ::INT 強制轉型
+        # 替換為進階玩家數據 SQL 查詢
         players_query = """
             SELECT 
                 u.user_id,
                 u.username as name,
+                u.created_at AT TIME ZONE 'Asia/Taipei' as created_at,
+                u.total_petals,
+                u.own_crystal,
+                u.fertilizer,
                 (SELECT COUNT(*) FROM user_level ul WHERE ul.user_id = u.user_id AND ul.status = 'completed') as completed,
+                (SELECT COUNT(*) FROM submission_logs WHERE user_id = u.user_id) as total_submissions,
+                (SELECT COUNT(*) FROM submission_logs WHERE user_id = u.user_id AND status = 'error') as error_submissions,
                 (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs WHERE user_id = u.user_id) +
-                (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat WHERE user_id = u.user_id) as tokens
+                (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat WHERE user_id = u.user_id) as tokens,
+                (SELECT MAX(created_at) AT TIME ZONE 'Asia/Taipei' FROM submission_logs WHERE user_id = u.user_id) as last_active,
+                (SELECT COUNT(*) FROM ai_chat WHERE user_id = u.user_id AND trigger_event = 'user_ask') as ai_ask_count
             FROM users u
             WHERE u.usertype = 'user'
         """
         player_rows = await conn.fetch(players_query)
         for row in player_rows:
+            last_active_str = row['last_active'].strftime("%Y-%m-%d %H:%M") if row['last_active'] else "尚未活動"
+            created_str = row['created_at'].strftime("%Y-%m-%d") if row['created_at'] else "-"
+            total_subs = row['total_submissions']
+            error_rate = round((row['error_submissions'] / total_subs * 100), 1) if total_subs > 0 else 0
+            
             players_data.append({
+                "user_id": row['user_id'],
                 "name": row['name'],
                 "tokens": row['tokens'],
                 "completed": row['completed'],
-                "status": "活躍", 
-                "favorite": "-",  
-                "streak": 0
+                "petals": row['total_petals'] or 0,
+                "crystals": row['own_crystal'] or 0,
+                "fertilizer": row['fertilizer'] or 0,
+                "totalSubmissions": total_subs,
+                "errorRate": error_rate,
+                "aiAskCount": row['ai_ask_count'],
+                "lastActive": last_active_str,
+                "joinDate": created_str
             })
 
         return {
@@ -409,3 +428,38 @@ async def get_admin_dashboard_data(admin_id: int = Depends(get_current_admin)):
     except Exception as e:
         print(f"後台數據載入失敗: {e}")
         raise HTTPException(status_code=500, detail="伺服器錯誤")
+
+
+@router.get("/api/admin/player/{target_user_id}/chats")
+async def get_player_chats(target_user_id: int, admin_id: int = Depends(get_current_admin)):
+    """管理員專用：調閱指定玩家的所有對話紀錄"""
+    pool = await db.get_async_db_connection()
+    try:
+        async with pool.acquire() as conn:
+            query = """
+                SELECT 
+                    c.level_id, 
+                    c.role, 
+                    c.message, 
+                    c.chat_at AT TIME ZONE 'Asia/Taipei' as chat_time,
+                    l.title as level_title
+                FROM ai_chat c
+                LEFT JOIN level l ON c.level_id = l.level_id
+                WHERE c.user_id = $1
+                ORDER BY c.chat_at ASC
+            """
+            rows = await conn.fetch(query, target_user_id)
+            
+            chats = []
+            for r in rows:
+                chats.append({
+                    "level_id": r["level_id"],
+                    "level_title": r["level_title"] or f"關卡 {r['level_id']}",
+                    "role": r["role"],
+                    "message": r["message"],
+                    "time": r["chat_time"].strftime("%Y-%m-%d %H:%M:%S") if r["chat_time"] else ""
+                })
+            return {"success": True, "chats": chats}
+    except Exception as e:
+        print(f"取得玩家對話紀錄失敗: {e}")
+        return {"success": False, "error": "讀取失敗"}
