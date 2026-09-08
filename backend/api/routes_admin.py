@@ -98,7 +98,7 @@ async def get_summary_dashboard_data():
         # 一週以上未登入 = 總玩家數 - 近一週有活動的玩家數
         inactive_week_plus = max(0, player_count - data['week_active'])
         
-        # [修正] 全站平均通過率：全站總通關次數 / (玩家總數 * 上架關卡總數)
+        # 全站平均通過率：全站總通關次數 / (玩家總數 * 上架關卡總數)
         avg_pass_rate = 0
         if player_count > 0 and data['active_levels'] > 0:
             total_possible_completions = player_count * data['active_levels']
@@ -115,7 +115,7 @@ async def get_summary_dashboard_data():
         fert_issued = data['fert_current'] + data['fert_consumed']
 
         # 產生 UI 需要的日期區間標籤 ( MM/DD 格式 )
-        now = datetime.datetime.now() # Docker 已經設為台北時區
+        now = datetime.datetime.now() 
         today_str = now.strftime("%m/%d")
         week_ago_str = (now - datetime.timedelta(days=7)).strftime("%m/%d")
         month_ago_str = (now - datetime.timedelta(days=30)).strftime("%m/%d")
@@ -212,7 +212,7 @@ async def get_full_dashboard_data():
         chat_trend = await conn.fetch(f"SELECT EXTRACT(MONTH FROM chat_at) as m, COUNT(*) as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m")
         for row in chat_trend: trend_chats[int(row['m'])-1] = row['c']
             
-        # 🌟 加上 ::INT 強制轉型
+        # 加上 ::INT 強制轉型
         token_trend_api = await conn.fetch(f"SELECT EXTRACT(MONTH FROM created_at) as m, SUM(total_tokens)::INT as c FROM api_token_logs WHERE EXTRACT(YEAR FROM created_at) = {current_year} GROUP BY m")
         token_trend_chat = await conn.fetch(f"SELECT EXTRACT(MONTH FROM chat_at) as m, SUM(token_use)::INT as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m")
         for row in token_trend_api: trend_tokens[int(row['m'])-1] += row['c']
@@ -326,7 +326,7 @@ async def get_full_dashboard_data():
             pass_rate = round((pass_c / total_p * 100), 1) if total_p > 0 else 0
             fail_c = total_p - pass_c if total_p > 0 else 0
             
-            # 🌟 修正：平均提交改以「抵達該關卡人數」為分母
+            # 平均提交改以「抵達該關卡人數」為分母
             avg_subs = round(subs / reached_p, 1) if reached_p > 0 else 0
             
             levels_data.append({

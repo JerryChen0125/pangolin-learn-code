@@ -99,7 +99,7 @@ async function setActiveView(view) {
   if (view === "overview") {
     renderCharts();
   } else if (view === "level" || view === "player") {
-    // 方案 B：切換分頁時，透過 HTTP 取得最新的關卡與玩家資料
+    // 切換分頁時，透過 HTTP 取得最新的關卡與玩家資料
     try {
       const res = await fetch("http://localhost:5000/api/admin/dashboard", {
         credentials: "include"
@@ -108,7 +108,6 @@ async function setActiveView(view) {
       if (res.ok) {
         const freshData = await res.json();
         // 將最新的陣列資料覆蓋回全域的 data 物件中
-        // (此處依據你後端 API 實際回傳的 JSON 結構為準)
         if (freshData.levels) data.levels = freshData.levels;
         if (freshData.players) data.players = freshData.players;
       }
@@ -204,7 +203,6 @@ function setSummary() {
 }
 
 // WebSocket 全端接管連線
-// ==========================================
 function setupAdminWebSocket() {
   // 將連線網址強制指向後端 5000 port 的安全通道
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -219,13 +217,13 @@ function setupAdminWebSocket() {
     try {
       const socketData = JSON.parse(event.data);
       
-      // 方案 B：初始載入接收全部資料
+      // 初始載入接收全部資料
       if (socketData.type === 'init') {
         data = socketData.payload;
         setSummary();
         setActiveView("overview");
       } 
-      // 方案 B：有學生動作時，疊加新數據與動態牆
+      // 有學生動作時，疊加新數據與動態牆
       else if (socketData.type === 'update') {
         data.summary = socketData.payload.summary;
         setSummary();
@@ -251,12 +249,12 @@ function addLiveFeedEvent(payload) {
 
   const li = document.createElement("li");
   
-  // 🌟 排版優化：加入底部分隔線與適當間距
+  // 排版優化：加入底部分隔線與適當間距
   li.style.cssText = "padding: 12px 0; border-bottom: 1px dashed rgba(214, 174, 160, 0.4); display: flex; flex-direction: column; gap: 6px;";
   
   const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second:'2-digit' });
   
-  // 🌟 雙行式排版：上行 (玩家 + 時間) / 下行 (事件內容)
+  // 雙行式排版：上行 (玩家 + 時間) / 下行 (事件內容)
   li.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted);">
       <strong style="color: #437699; font-size: 0.85rem;">🧑‍💻 ${payload.username}</strong>
@@ -291,7 +289,7 @@ function createBadge(difficulty) {
 function renderLevelTable() {
   const query = state.levelSearch.trim().toLowerCase();
 
-  // 1. 複製一份資料來進行排序
+  // 複製一份資料來進行排序
   let sortedLevels = [...data.levels].sort((a, b) => {
     let valA = a[state.levelSortCol];
     let valB = b[state.levelSortCol];
@@ -302,12 +300,12 @@ function renderLevelTable() {
     return 0;
   });
 
-  // 2. 進行搜尋過濾
+  // 進行搜尋過濾
   const filteredLevels = sortedLevels.filter((item) =>
     item.name.toLowerCase().includes(query) || item.difficulty.includes(query)
   );
 
-  // 3. 渲染 HTML (加入 ID 欄位，移除 avgToken)
+
   els.levelTable.innerHTML = filteredLevels
     .map(
       (item) => `
@@ -321,7 +319,7 @@ function renderLevelTable() {
 
   bindLevelRows();
   
-  // 4. 更新表頭的升降冪 Icon 提示
+  // 更新表頭的升降冪 Icon 提示
   document.querySelectorAll('th[data-sort]').forEach(th => {
     const icon = th.querySelector('.sort-icon');
     if (!icon) return;
@@ -346,7 +344,6 @@ function renderLevelTable() {
 function renderPlayerTable() {
   const query = state.playerSearch.trim().toLowerCase();
   
-  // 1. 複製資料並進行排序
   let sortedPlayers = [...data.players].sort((a, b) => {
     let valA = a[state.playerSortCol];
     let valB = b[state.playerSortCol];
@@ -356,12 +353,12 @@ function renderPlayerTable() {
     return 0;
   });
 
-  // 2. 搜尋過濾
+
   const filteredPlayers = sortedPlayers.filter((item) =>
     item.name.toLowerCase().includes(query)
   );
 
-  // 3. 渲染 HTML
+
   els.playerTable.innerHTML = filteredPlayers
     .map(
       (item) => `
@@ -375,7 +372,7 @@ function renderPlayerTable() {
 
   bindPlayerRows();
   
-  // 4. 更新表頭的升降冪 Icon 提示
+
   document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
     const icon = th.querySelector('.sort-icon');
     if (!icon) return;
@@ -419,7 +416,7 @@ function selectLevel(name, updateTable = true) {
   state.selectedLevelName = item.name;
   els.detailTitle.textContent = `關卡：${item.name}`;
   
-  // 以更豐富的網格版面呈現各項進階統計數據
+
   els.detailMetrics.innerHTML = `
     <!-- 基礎資料 -->
     <div class="metric-box"><span>關卡 ID / 難度</span><strong>#${item.id !== undefined ? item.id : '-'} / ${createBadge(item.difficulty)}</strong></div>
@@ -493,7 +490,7 @@ function selectPlayer(name, updateTable = true) {
   state.selectedPlayerName = item.name;
   els.playerDetailTitle.textContent = `玩家：${item.name}`;
   
-  // 豐富的玩家詳情卡片排版
+
   els.playerDetailMetrics.innerHTML = `
     <!-- 基礎資料 -->
     <div class="metric-box"><span>加入日期</span><strong>${item.joinDate}</strong></div>
@@ -563,7 +560,7 @@ function drawTrendChart() {
   const values = data.trend.tokens;
   const labels = data.trend.labels;
 
-  // 建立漸層填滿背景 (還原您原本的樣式)
+  // 建立漸層填滿背景
   const gradient = ctx.createLinearGradient(0, 0, 0, 320);
   gradient.addColorStop(0, "rgba(247, 182, 194, 0.42)");
   gradient.addColorStop(1, "rgba(214, 235, 251, 0.06)");
@@ -575,7 +572,7 @@ function drawTrendChart() {
       datasets: [{
         label: 'Token',
         data: values,
-        borderColor: '#e6aeb8', // 原本線條的顏色
+        borderColor: '#e6aeb8', 
         backgroundColor: gradient,
         borderWidth: 3,
         pointBackgroundColor: '#ffffff',
@@ -595,7 +592,7 @@ function drawTrendChart() {
       },
       plugins: {
         legend: {
-          display: false // 隱藏圖例，維持原本乾淨的樣式
+          display: false 
         },
         tooltip: {
           enabled: true,
@@ -626,7 +623,7 @@ function drawTrendChart() {
         y: {
           beginAtZero: true,
           grid: {
-            color: 'rgba(189, 171, 164, 0.18)' // 原本水平網格線的顏色
+            color: 'rgba(189, 171, 164, 0.18)' 
           },
           ticks: {
             color: '#8f7f7a',
@@ -732,7 +729,7 @@ document.querySelectorAll('th[data-sort]').forEach(th => {
       state.levelSortCol = col;
       state.levelSortAsc = true; // 切換新欄位預設為升冪
     }
-    renderLevelTable(); // 重新渲染表格
+    renderLevelTable(); 
   });
 });
 // 綁定玩家表格的排序點擊事件
@@ -743,9 +740,9 @@ document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
       state.playerSortAsc = !state.playerSortAsc; // 相同欄位則切換升降冪
     } else {
       state.playerSortCol = col;
-      state.playerSortAsc = false; // 切換新欄位預設為降冪 (數字從大排到小)
+      state.playerSortAsc = false; // 切換新欄位預設為降冪 
     }
-    renderPlayerTable(); // 重新渲染表格
+    renderPlayerTable(); 
   });
 });
 
@@ -859,8 +856,6 @@ document.addEventListener('click', async (e) => {
                     cleanMsg = cleanMsg.slice(0, -3);
                   }
                   
-                  // 🌟 修改點：將間距縮小至 6px、標題底部間距縮小至 2px、分隔線改為更明顯的實線
-                  // 🌟 並將 ${cleanMsg.trim()} 緊貼 div 標籤，徹底消除前面的多餘空白
                   return `
                     <div style="border-bottom: 1px solid #e2d8d5; padding-bottom: 6px; margin-bottom: 6px;">
                       <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
@@ -902,8 +897,7 @@ document.getElementById('chatModal').addEventListener('click', (e) => {
   }
 });
 
-// 側欄即時動態 (抽屜式收合/展開邏輯)
-// ==========================================
+// 側欄即時動態 
 const sidebarFeedHeader = document.getElementById('sidebarFeedHeader');
 const sidebarFeedContent = document.getElementById('sidebarFeedContent');
 const sidebarFeedIcon = document.getElementById('sidebarFeedIcon');
@@ -921,9 +915,9 @@ sidebarFeedHeader.addEventListener('click', () => {
   const isHidden = sidebarFeedContent.style.display === 'none';
   if (isHidden) {
     sidebarFeedContent.style.display = 'flex';
-    sidebarFeedIcon.style.transform = 'rotate(180deg)'; // 箭頭向下
+    sidebarFeedIcon.style.transform = 'rotate(180deg)'; 
   } else {
     sidebarFeedContent.style.display = 'none';
-    sidebarFeedIcon.style.transform = 'rotate(0deg)'; // 箭頭向上
+    sidebarFeedIcon.style.transform = 'rotate(0deg)'; 
   }
 });
