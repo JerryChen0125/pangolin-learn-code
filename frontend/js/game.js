@@ -265,7 +265,15 @@ function triggerProactiveHelp(aiData) {
             const descArea = document.getElementById('level-description');
             if (descArea) {
                 descArea.innerHTML = `
-                    <h3 style="color: #3b82f6; margin-bottom: 10px;">${data.title}</h3>
+                    <h3 style="color: #6f513c; margin-bottom: 10px;">
+                    <span style="
+                        background: linear-gradient(
+                        transparent 55%,
+                        rgba(226, 198, 163, 0.65) 55%
+                    );
+                padding: 0 3px;
+                ">${data.title}</span>
+                </h3>
                     <p style="line-height: 1.6;">${data.description}</p>
                 `;
             }
