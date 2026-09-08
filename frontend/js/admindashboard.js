@@ -85,7 +85,7 @@ function formatPercent(value) {
   return `${value.toFixed(1)}%`;
 }
 
-function setActiveView(view) {
+async function setActiveView(view) {
   state.view = view;
   document.querySelectorAll(".nav-link").forEach((el) => {
     el.classList.toggle("active", el.dataset.view === view);
@@ -94,16 +94,34 @@ function setActiveView(view) {
   els.levelView.classList.toggle("is-hidden", view !== "level");
   els.playerView.classList.toggle("is-hidden", view !== "player");
 
-  if (!data) return;// 新增防呆
+  if (!data) return; // 新增防呆
   
   if (view === "overview") {
     renderCharts();
-  }
-  if (view === "level") {
-    renderLevelTable();
-  }
-  if (view === "player") {
-    renderPlayerTable();
+  } else if (view === "level" || view === "player") {
+    // 方案 B：切換分頁時，透過 HTTP 取得最新的關卡與玩家資料
+    try {
+      const res = await fetch("http://localhost:5000/api/admin/dashboard", {
+        credentials: "include"
+      });
+      
+      if (res.ok) {
+        const freshData = await res.json();
+        // 將最新的陣列資料覆蓋回全域的 data 物件中
+        // (此處依據你後端 API 實際回傳的 JSON 結構為準)
+        if (freshData.levels) data.levels = freshData.levels;
+        if (freshData.players) data.players = freshData.players;
+      }
+    } catch (err) {
+      console.error("無法取得最新列表資料", err);
+    }
+
+    if (view === "level") {
+      renderLevelTable();
+    }
+    if (view === "player") {
+      renderPlayerTable();
+    }
   }
 }
 
@@ -241,7 +259,7 @@ function addLiveFeedEvent(payload) {
   // 🌟 雙行式排版：上行 (玩家 + 時間) / 下行 (事件內容)
   li.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted);">
-      <strong style="color: #437699; font-size: 0.85rem;"> ${payload.username}</strong>
+      <strong style="color: #437699; font-size: 0.85rem;">🧑‍💻 ${payload.username}</strong>
       <span style="font-family: monospace;">${timeStr}</span>
     </div>
     <div style="font-size: 0.9rem; color: var(--text-title); line-height: 1.5; word-break: break-word;">
