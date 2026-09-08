@@ -232,20 +232,25 @@ function addLiveFeedEvent(payload) {
   if (emptyMsg) emptyMsg.remove();
 
   const li = document.createElement("li");
-  li.className = "feed-item";
+  
+  // 🌟 排版優化：加入底部分隔線與適當間距
+  li.style.cssText = "padding: 12px 0; border-bottom: 1px dashed rgba(214, 174, 160, 0.4); display: flex; flex-direction: column; gap: 6px;";
   
   const timeStr = new Date().toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit', second:'2-digit' });
   
+  // 🌟 雙行式排版：上行 (玩家 + 時間) / 下行 (事件內容)
   li.innerHTML = `
-    <span class="feed-time">${timeStr}</span>
-    <span class="feed-user">${payload.username}</span>
-    <span class="feed-event">${payload.event}</span>
+    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted);">
+      <strong style="color: #437699; font-size: 0.85rem;"> ${payload.username}</strong>
+      <span style="font-family: monospace;">${timeStr}</span>
+    </div>
+    <div style="font-size: 0.9rem; color: var(--text-title); line-height: 1.5; word-break: break-word;">
+      ${payload.event}
+    </div>
   `;
   
-  // 將最新動態插在最上面
   list.insertBefore(li, list.firstChild);
   
-  // 最多保留 50 筆紀錄，防止記憶體溢出
   if (list.children.length > 50) {
     list.removeChild(list.lastChild);
   }
@@ -739,13 +744,12 @@ document.addEventListener('click', async (e) => {
   document.getElementById('chatModalTitle').textContent = `與 ${uname} 的對話紀錄`;
   const chatContainer = document.getElementById('chatModalContent');
   
-  // 覆蓋原本的 padding，讓雙欄能完美貼齊邊緣
   chatContainer.style.padding = '0';
   chatContainer.style.flexDirection = 'row'; 
   chatContainer.style.gap = '0';
   chatContainer.style.overflow = 'hidden'; 
   
-  chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: var(--muted); font-weight: bold;">努力翻找記憶中... 🔍</div>';
+  chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: var(--muted); font-weight: bold;">努力翻找記憶中...</div>';
   document.getElementById('chatModal').style.display = 'flex';
   
   try {
@@ -760,11 +764,10 @@ document.addEventListener('click', async (e) => {
         return;
       }
       
-      // 1. 資料處理：先分「關卡」，再分「日期」
       const tree = {};
       data.chats.forEach(chat => {
         const levelKey = `關卡 #${chat.level_id}：${chat.level_title}`;
-        const dateKey = chat.time.split(' ')[0]; // 取出 YYYY-MM-DD
+        const dateKey = chat.time.split(' ')[0]; 
         
         if (!tree[levelKey]) tree[levelKey] = {};
         if (!tree[levelKey][dateKey]) tree[levelKey][dateKey] = [];
@@ -772,15 +775,12 @@ document.addEventListener('click', async (e) => {
         tree[levelKey][dateKey].push(chat);
       });
 
-      // 2. 建立雙欄式基礎 HTML 結構
       chatContainer.innerHTML = `
         <div style="width: 35%; border-right: 1px solid var(--panel-border); background: #fff; overflow-y: auto; display: flex; flex-direction: column;" id="chatSidebar">
-          <!-- 左側導覽列插槽 -->
         </div>
         <div style="width: 65%; background: #fdfaf7; overflow-y: auto; position: relative;" id="chatDetail">
-          <!-- 右側內容插槽 -->
           <div style="height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: bold; font-size: 1.1rem;">
-            👈 請從左側選擇要查看的關卡與日期
+            請從左側選擇要查看的關卡與日期
           </div>
         </div>
       `;
@@ -788,79 +788,69 @@ document.addEventListener('click', async (e) => {
       const sidebar = document.getElementById('chatSidebar');
       const detail = document.getElementById('chatDetail');
 
-      // 3. 用 JS 動態生成左側導覽列
       for (const [levelKey, datesObj] of Object.entries(tree)) {
         const levelGroup = document.createElement('div');
         levelGroup.style.borderBottom = '1px solid #f0e6e4';
         
-        // 關卡按鈕 (第一層)
         const levelBtn = document.createElement('button');
-        levelBtn.innerHTML = `📂 ${levelKey}`;
+        levelBtn.innerHTML = `${levelKey}`;
         levelBtn.style.cssText = "width: 100%; text-align: left; padding: 16px; background: #fafafa; border: none; font-weight: bold; cursor: pointer; color: var(--text-title); font-size: 0.95rem; display: flex; justify-content: space-between;";
         
-        // 日期容器 (第二層，預設隱藏)
         const datesContainer = document.createElement('div');
         datesContainer.style.display = 'none';
         datesContainer.style.background = '#fff';
         
-        // 點擊展開/收合關卡
         levelBtn.onclick = () => {
           const isHidden = datesContainer.style.display === 'none';
           datesContainer.style.display = isHidden ? 'block' : 'none';
           levelBtn.style.background = isHidden ? '#fdfaf7' : '#fafafa';
         };
 
-        // 建立日期按鈕
         for (const [dateKey, msgs] of Object.entries(datesObj)) {
           const dateBtn = document.createElement('button');
-          dateBtn.innerHTML = `📅 ${dateKey} <span style="font-size:0.8rem; color:var(--muted); background:#f0f0f0; padding:2px 8px; border-radius:12px;">${msgs.length} 則</span>`;
+          dateBtn.innerHTML = `${dateKey} <span style="font-size:0.8rem; color:var(--muted); background:#f0f0f0; padding:2px 8px; border-radius:12px;">${msgs.length} 則</span>`;
           dateBtn.style.cssText = "width: 100%; text-align: left; padding: 12px 16px 12px 32px; background: transparent; border: none; border-bottom: 1px dashed #f0e6e4; cursor: pointer; font-size: 0.9rem; color: var(--text); display: flex; justify-content: space-between; align-items: center; transition: background 0.2s;";
           
           dateBtn.onmouseover = () => { if(dateBtn.dataset.active !== 'true') dateBtn.style.background = '#fff4f6'; };
           dateBtn.onmouseout = () => { if(dateBtn.dataset.active !== 'true') dateBtn.style.background = 'transparent'; };
 
-          // 點擊日期 -> 在右側渲染對話
           dateBtn.onclick = () => {
-            // 清除其他按鈕的高亮狀態
             sidebar.querySelectorAll('button').forEach(b => {
               b.dataset.active = 'false';
-              b.style.background = b.innerHTML.includes('📅') ? 'transparent' : b.style.background;
-              b.style.fontWeight = b.innerHTML.includes('📅') ? 'normal' : 'bold';
+              b.style.background = b.innerHTML.includes('則') ? 'transparent' : b.style.background;
+              b.style.fontWeight = b.innerHTML.includes('則') ? 'normal' : 'bold';
             });
-            // 設定當前按鈕高亮
             dateBtn.dataset.active = 'true';
             dateBtn.style.background = '#ffe4e8';
             dateBtn.style.fontWeight = 'bold';
 
-            // 🌟 修正點：移除了 return \` 裡面錯誤的脫逸字元，直接使用純淨的 JS 寫法
             detail.innerHTML = `
               <div style="position: sticky; top: 0; background: rgba(253, 250, 247, 0.95); backdrop-filter: blur(4px); padding: 20px 24px; border-bottom: 2px solid var(--panel-border); z-index: 10;">
                 <h3 style="margin: 0; color: #d81b60; font-size: 1.1rem;">${levelKey}</h3>
-                <div style="color: var(--muted); font-size: 0.85rem; margin-top: 4px;">📅 對話日期：${dateKey}</div>
+                <div style="color: var(--muted); font-size: 0.85rem; margin-top: 4px;">對話日期：${dateKey}</div>
               </div>
               <div style="padding: 24px;">
                 ${msgs.map(chat => {
                   const isAI = chat.role === 'ai';
                   const roleColor = isAI ? '#d81b60' : '#3b82f6';
-                  const roleName = isAI ? '🤖 穿山甲' : '🧑‍💻 玩家';
+                  const roleName = isAI ? '穿山甲' : '玩家';
                   const timeOnly = chat.time.split(' ')[1]; 
 
-                  // 🌟 處理歷史資料：把玩家發言最後面因為 Bug 產生的 "..." 刪掉
                   let cleanMsg = chat.message.replace(/<br>/g, '\n');
                   if (!isAI && cleanMsg.endsWith('...')) {
                     cleanMsg = cleanMsg.slice(0, -3);
                   }
                   
+                  // 🌟 修改點：將間距縮小至 6px、標題底部間距縮小至 2px、分隔線改為更明顯的實線
+                  // 🌟 並將 ${cleanMsg.trim()} 緊貼 div 標籤，徹底消除前面的多餘空白
                   return `
-                    <div style="border-bottom: 1px dashed var(--panel-border); padding-bottom: 16px; margin-bottom: 16px;">
-                      <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px;">
-                        <strong style="color: ${roleColor}; min-width: 70px;">${roleName}</strong>
+                    <div style="border-bottom: 1px solid #e2d8d5; padding-bottom: 6px; margin-bottom: 6px;">
+                      <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
+                        <strong style="color: ${roleColor};">${roleName}</strong>
                         <span>|</span>
                         <span style="font-family: monospace;">${timeOnly}</span>
                       </div>
-                      <div style="font-size: 0.95rem; line-height: 1.6; color: var(--text-title); white-space: pre-wrap; word-break: break-all; padding-left: 90px;">
-                        ${chat.message.replace(/<br>/g, '\n')}
-                      </div>
+                      <div style="font-size: 0.95rem; line-height: 1.4; color: var(--text-title); white-space: pre-wrap; word-break: break-all;">${cleanMsg.trim()}</div>
                     </div>
                   `;
                 }).join('')}
@@ -891,5 +881,31 @@ document.getElementById('closeChatModal').addEventListener('click', () => {
 document.getElementById('chatModal').addEventListener('click', (e) => {
   if (e.target === document.getElementById('chatModal')) {
     document.getElementById('chatModal').style.display = 'none';
+  }
+});
+
+// 側欄即時動態 (抽屜式收合/展開邏輯)
+// ==========================================
+const sidebarFeedHeader = document.getElementById('sidebarFeedHeader');
+const sidebarFeedContent = document.getElementById('sidebarFeedContent');
+const sidebarFeedIcon = document.getElementById('sidebarFeedIcon');
+
+// 滑鼠懸停效果
+sidebarFeedHeader.addEventListener('mouseover', () => {
+  sidebarFeedHeader.style.background = 'rgba(255, 255, 255, 0.6)';
+});
+sidebarFeedHeader.addEventListener('mouseout', () => {
+  sidebarFeedHeader.style.background = 'transparent';
+});
+
+// 點擊展開/收合
+sidebarFeedHeader.addEventListener('click', () => {
+  const isHidden = sidebarFeedContent.style.display === 'none';
+  if (isHidden) {
+    sidebarFeedContent.style.display = 'flex';
+    sidebarFeedIcon.style.transform = 'rotate(180deg)'; // 箭頭向下
+  } else {
+    sidebarFeedContent.style.display = 'none';
+    sidebarFeedIcon.style.transform = 'rotate(0deg)'; // 箭頭向上
   }
 });
