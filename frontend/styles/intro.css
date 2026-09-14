@@ -16,9 +16,47 @@ body {
 /* 背景：荒蕪庭院的示意 */
 .background {
     position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: linear-gradient(to bottom, #e0eaf5 0%, #fdfbf7 100%);
+    inset: 0;
+
+    overflow: hidden;
+
+    background:
+        linear-gradient(
+            180deg,
+            #eef7fb 0%,
+            #f7f5f4 48%,
+            #fff1f4 78%,
+            #f8e8df 100%
+        );
+
     z-index: -1;
+
+    transition: background 1.2s ease;
+}
+
+.background::after {
+    content: "";
+
+    position: absolute;
+
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    height: 13%;
+
+    background:
+        linear-gradient(
+            to bottom,
+            rgba(220, 229, 211, 0.75),
+            rgba(196, 211, 190, 0.9)
+        );
+
+    border-radius: 50% 50% 0 0 / 25px 25px 0 0;
+
+    z-index: 0;
+
+    pointer-events: none;
 }
 
 /* 穿山甲角色區塊 */
@@ -293,4 +331,479 @@ body {
         #efb0c2,
         #dd8ca7
     );
+}
+
+/* =========================
+   故事場景
+========================= */
+.sky-glow {
+    position: absolute;
+
+    width: 520px;
+    height: 520px;
+
+    top: -260px;
+    right: -80px;
+
+    border-radius: 50%;
+
+    background:
+        radial-gradient(
+            circle,
+            rgba(255, 207, 221, 0.4) 0%,
+            rgba(255, 221, 231, 0.18) 42%,
+            transparent 70%
+        );
+
+    filter: blur(15px);
+
+    pointer-events: none;
+
+    transition: all 1.2s ease;
+}
+
+/* 遠方森林 */
+.forest {
+    display: none;
+}
+
+/* =========================
+   主櫻花樹
+========================= */
+.sakura-tree {
+    display: none;
+}
+
+.crown-1 {
+    width: 190px;
+    height: 160px;
+
+    top: 20px;
+    left: 15px;
+}
+
+
+.crown-2 {
+    width: 185px;
+    height: 160px;
+
+    top: 55px;
+    left: 90px;
+}
+
+
+.crown-3 {
+    width: 180px;
+    height: 150px;
+
+    top: 100px;
+    left: 35px;
+}
+
+/* =========================
+   Scene 0
+   荒蕪森林
+========================= */
+
+.background.scene-0 {
+    background:
+        linear-gradient(
+            180deg,
+            #e7f0f4 0%,
+            #f5f4f1 52%,
+            #f7eee9 100%
+        );
+}
+
+.scene-0 .sakura-tree {
+    filter: grayscale(0.65);
+}
+
+.scene-0 .tree-crown {
+    opacity: 0.6;
+}
+
+/* =========================
+   Scene 1
+   櫻花開始萌芽
+========================= */
+
+.background.scene-1 {
+    background:
+        linear-gradient(
+            180deg,
+            #edf5f8 0%,
+            #faf4f5 52%,
+            #fae9eb 100%
+        );
+}
+
+.scene-1 .tree-crown {
+    background:
+        radial-gradient(
+            circle at 30% 30%,
+            #ffeef3,
+            #f4bdcc 55%,
+            #e6a2b8 75%
+        );
+
+    filter: saturate(0.7);
+}
+
+.scene-1 .sakura-tree {
+    transform: scale(1.02);
+}
+
+.background.scene-2 {
+    background:
+        linear-gradient(
+            180deg,
+            #edf6f9 0%,
+            #fbf3f5 50%,
+            #fbe5ea 100%
+        );
+}
+
+.scene-2 .tree-crown {
+    background:
+        radial-gradient(
+            circle at 30% 30%,
+            #fff1f5,
+            #f3b2c4 55%,
+            #dc8da8 78%
+        );
+}
+
+/* =========================
+   AI 助教提示
+========================= */
+
+.helper-bubble {
+    position: absolute;
+
+    right: 25%;
+    top: 25%;
+
+    width: 75px;
+    height: 75px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 5px;
+
+    font-size: 26px;
+
+    background: rgba(255,255,255,0.92);
+
+    border: 3px solid #f1b7c8;
+
+    border-radius: 50% 50% 50% 15%;
+
+    box-shadow:
+        0 8px 22px rgba(163, 92, 116, 0.15);
+
+    opacity: 0;
+
+    transform:
+        translateY(20px)
+        scale(0.7);
+
+    transition:
+        opacity 0.6s ease,
+        transform 0.6s ease;
+}
+
+
+.helper-icon {
+    font-size: 23px;
+}
+
+
+.scene-3 .helper-bubble {
+    opacity: 1;
+
+    transform:
+        translateY(0)
+        scale(1);
+
+    animation: helperFloat 2.5s ease-in-out infinite;
+}
+
+
+@keyframes helperFloat {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+/* =========================
+   Quest 任務卡
+========================= */
+
+.quest-card {
+    position: absolute;
+
+    right: 12%;
+    top: 22%;
+
+    width: 180px;
+
+    padding: 20px;
+
+    border-radius: 18px;
+
+    background:
+        rgba(255, 250, 246, 0.94);
+
+    border: 3px solid #e7aabd;
+
+    box-shadow:
+        0 12px 28px rgba(118, 72, 88, 0.15);
+
+    opacity: 0;
+
+    transform:
+        translateX(40px)
+        rotate(3deg);
+
+    transition:
+        opacity 0.7s ease,
+        transform 0.7s ease;
+}
+
+
+.quest-title {
+    font-weight: 800;
+
+    letter-spacing: 0.15em;
+
+    color: #b8637f;
+
+    margin-bottom: 15px;
+}
+
+
+.quest-line {
+    width: 100%;
+    height: 9px;
+
+    margin-bottom: 10px;
+
+    border-radius: 999px;
+
+    background: #ecd8de;
+}
+
+
+.quest-line.short {
+    width: 65%;
+}
+
+
+.quest-check {
+    position: absolute;
+
+    right: 18px;
+    bottom: 15px;
+
+    width: 33px;
+    height: 33px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #aad6b2;
+
+    color: white;
+
+    font-weight: bold;
+}
+
+
+.scene-4 .quest-card {
+    opacity: 1;
+
+    transform:
+        translateX(0)
+        rotate(3deg);
+}
+
+/* =========================
+   最終獎盃
+========================= */
+
+.final-trophy {
+    position: absolute;
+
+    right: 15%;
+    top: 20%;
+
+    font-size: 75px;
+
+    opacity: 0;
+
+    transform:
+        translateY(30px)
+        scale(0.6);
+
+    filter:
+        drop-shadow(
+            0 10px 15px
+            rgba(116, 79, 40, 0.2)
+        );
+
+    transition:
+        opacity 0.8s ease,
+        transform 0.8s ease;
+}
+
+
+.scene-5 .final-trophy {
+    opacity: 1;
+
+    transform:
+        translateY(0)
+        scale(1);
+
+    animation: trophyFloat 2.5s ease-in-out infinite;
+}
+
+
+@keyframes trophyFloat {
+
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+.background.scene-5 {
+    background:
+        linear-gradient(
+            to bottom,
+            #f0ecfa 0%,
+            #ffe7ef 45%,
+            #f8ead9 100%
+        );
+}
+
+
+.scene-5 .tree-crown {
+    background:
+        radial-gradient(
+            circle at 35% 30%,
+            #fff7fa,
+            #ffcbd8 40%,
+            #f19bb6 70%
+        );
+
+    filter:
+        saturate(1.15)
+        brightness(1.05);
+
+    transform: scale(1.08);
+}
+
+
+.scene-5 .sakura-tree {
+    transform: scale(1.08);
+}
+
+/* =========================
+   飄落櫻花
+========================= */
+
+.petal {
+    position: absolute;
+
+    top: -40px;
+
+    font-size: 18px;
+
+    opacity: 0;
+
+    pointer-events: none;
+}
+
+
+.scene-1 .petal,
+.scene-2 .petal,
+.scene-3 .petal,
+.scene-4 .petal,
+.scene-5 .petal {
+    opacity: 0.7;
+
+    animation:
+        petalFall 8s linear infinite;
+}
+
+
+.petal-1 {
+    left: 12%;
+    animation-delay: 0s !important;
+}
+
+.petal-2 {
+    left: 27%;
+    animation-delay: 1.3s !important;
+}
+
+.petal-3 {
+    left: 43%;
+    animation-delay: 2.6s !important;
+}
+
+.petal-4 {
+    left: 59%;
+    animation-delay: 0.8s !important;
+}
+
+.petal-5 {
+    left: 74%;
+    animation-delay: 3.5s !important;
+}
+
+.petal-6 {
+    left: 88%;
+    animation-delay: 2s !important;
+}
+
+
+@keyframes petalFall {
+
+    0% {
+        transform:
+            translateY(-50px)
+            rotate(0deg);
+
+        opacity: 0;
+    }
+
+    10% {
+        opacity: 0.75;
+    }
+
+    100% {
+        transform:
+            translateY(105vh)
+            translateX(100px)
+            rotate(360deg);
+
+        opacity: 0;
+    }
 }

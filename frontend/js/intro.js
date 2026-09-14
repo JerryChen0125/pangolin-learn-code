@@ -36,18 +36,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnStartGame = document.getElementById('btn-start-game');
     const btnGoHome = document.getElementById('btn-go-home');
 
+    const storyScene = document.getElementById('story-scene');
+
     const progressNodes = document.querySelectorAll('.progress-node');
     const progressLines = document.querySelectorAll('.progress-line');
 
+    function updateScene() {
+
+    // 清除上一個場景 class
+    storyScene.classList.remove(
+        'scene-0',
+        'scene-1',
+        'scene-2',
+        'scene-3',
+        'scene-4',
+        'scene-5'
+    );
+
+    // 加入目前場景
+    storyScene.classList.add(`scene-${currentStep}`);
+    }
+
     // 渲染畫面的函數
     function renderDialog() {
+
         const currentLine = storyScript[currentStep];
-        
-        // 替換文字
+
         dialogContent.innerHTML = currentLine.text;
-        
-        // 替換圖片
+
         characterImg.src = currentLine.image;
+
+        // 更新背景故事場景
+        updateScene();
 
         // 判斷是否為最後一步
         if (currentStep === storyScript.length - 1) {
