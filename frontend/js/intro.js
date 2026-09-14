@@ -36,6 +36,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnStartGame = document.getElementById('btn-start-game');
     const btnGoHome = document.getElementById('btn-go-home');
 
+    const progressNodes = document.querySelectorAll('.progress-node');
+    const progressLines = document.querySelectorAll('.progress-line');
+
     // 渲染畫面的函數
     function renderDialog() {
         const currentLine = storyScript[currentStep];
@@ -52,6 +55,31 @@ document.addEventListener('DOMContentLoaded', () => {
             btnStartGame.classList.remove('hidden'); // 顯示選擇 A
             btnGoHome.classList.remove('hidden'); // 顯示選擇 B
         }
+
+        // 更新故事進度
+        progressNodes.forEach((node, index) => {
+
+        node.classList.remove('active', 'completed');
+
+        if (index === currentStep) {
+        node.classList.add('active');
+        }
+
+        if (index < currentStep) {
+        node.classList.add('completed');
+        }
+
+    });
+
+
+        progressLines.forEach((line, index) => {
+
+        line.classList.toggle(
+        'completed',
+        index < currentStep
+        );
+
+    });
     }
 
     // 綁定「下一步」點擊事件
@@ -61,20 +89,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDialog();
         }
     });
-
-    // 綁定最終選擇按鈕事件 (這裡搭配您的路由)
-    btnStartGame.addEventListener('click', () => {
-        // 切換到刷題頁面 (石頭關卡頁)
-        window.location.href = '/levels'; 
-    });
-
-    btnGoHome.addEventListener('click', () => {
-        // 切換回首頁
-        window.location.href = '/'; 
-    });
-
-    // 頁面載入時先渲染第一句話
-    renderDialog();
 
     // 綁定最終選擇按鈕事件
     btnStartGame.addEventListener('click', () => {

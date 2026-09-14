@@ -43,37 +43,85 @@ body {
 
 /* 對話框樣式 (致敬您的截圖風格) */
 .dialog-box {
-    width: 80%;
-    max-width: 800px;
-    background-color: #ffffff;
-    border: 4px solid #f472b6;
-    border-radius: 15px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
-    padding: 30px;
-    margin-bottom: 50px;
+    width: 82%;
+    max-width: 850px;
+
+    /* RPG 對話框的奶油白半透明感 */
+    background: rgba(255, 253, 250, 0.95);
+
+    /* 雙層櫻花邊框感 */
+    border: 3px solid #f4a7bd;
+    outline: 6px solid rgba(255, 220, 230, 0.45);
+    outline-offset: 3px;
+
+    border-radius: 22px;
+
+    box-shadow:
+        0 14px 35px rgba(116, 72, 85, 0.12),
+        inset 0 0 20px rgba(255, 235, 241, 0.4);
+
+    padding: 28px 32px;
+
+    margin-bottom: 25px;
+
     position: relative;
     box-sizing: border-box;
-    min-height: 200px;
+
+    min-height: 210px;
+
     display: flex;
     flex-direction: column;
+
+    animation: dialogAppear 0.45s ease;
+}
+
+@keyframes dialogAppear {
+    from {
+        opacity: 0;
+        transform: translateY(15px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 /* 角色名稱標籤 */
 .dialog-name {
-    color: #ec4899;
-    font-size: 1.4rem;
+    align-self: flex-start;
+
+    color: #9f5268;
+
+    font-size: 1.15rem;
     font-weight: bold;
-    margin-top: 0;
-    margin-bottom: 15px;
+
+    background: linear-gradient(
+        135deg,
+        #ffe9ef,
+        #fff7f9
+    );
+
+    border: 2px solid #efb0c2;
+
+    padding: 7px 20px;
+
+    border-radius: 999px;
+
+    margin-top: -47px;
+    margin-bottom: 18px;
+
+    box-shadow: 0 4px 12px rgba(180, 105, 130, 0.12);
 }
 
 /* 對話內容 */
 .dialog-text {
-    font-size: 1.2rem;
-    line-height: 1.8;
-    color: #333;
+    font-size: 1.15rem;
+    line-height: 1.9;
+    color: #4f4648;
     flex-grow: 1;
     margin: 0;
+    letter-spacing: 0.03em;
 }
 
 /* 操作按鈕區 */
@@ -85,19 +133,45 @@ body {
 }
 
 .action-btn {
-    background-color: #3b82f6;
-    color: white;
     border: none;
-    padding: 10px 25px;
-    font-size: 1.1rem;
-    border-radius: 8px;
+
+    padding: 11px 26px;
+
+    font-size: 1rem;
+    font-weight: 600;
+
+    border-radius: 999px;
+
     cursor: pointer;
+
     font-family: inherit;
-    transition: background-color 0.2s, transform 0.1s;
+
+    color: #ffffff;
+
+    background: linear-gradient(
+        135deg,
+        #eda4ba,
+        #d77f9c
+    );
+
+    box-shadow: 0 6px 15px rgba(203, 110, 140, 0.22);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        filter 0.2s ease;
 }
 
 .action-btn:hover {
-    background-color: #2563eb;
+    transform: translateY(-3px);
+
+    box-shadow: 0 9px 20px rgba(203, 110, 140, 0.28);
+
+    filter: brightness(1.04);
+}
+
+.action-btn:active {
+    transform: translateY(0) scale(0.97);
 }
 
 .action-btn:active {
@@ -111,10 +185,112 @@ body {
 
 /* 次要按鈕 (灰底) */
 .btn-secondary {
-    background-color: #e5e7eb;
-    color: #4b5563;
+    color: #8a6570;
+
+    background: #fff7f9;
+
+    border: 2px solid #efc0ce;
+
+    box-shadow: none;
 }
 
 .btn-secondary:hover {
-    background-color: #d1d5db;
+    background: #ffeef3;
+
+    box-shadow: 0 6px 14px rgba(180, 105, 130, 0.12);
+}
+
+/* =========================
+   故事進度條
+========================= */
+
+.story-progress {
+    width: 75%;
+    max-width: 680px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    margin-bottom: 25px;
+}
+
+
+/* 每一個故事節點 */
+.progress-node {
+    width: 42px;
+    height: 42px;
+
+    flex-shrink: 0;
+
+    border-radius: 50%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 19px;
+
+    background: rgba(255, 255, 255, 0.8);
+
+    border: 2px solid #ead1d8;
+
+    opacity: 0.5;
+
+    transform: scale(0.88);
+
+    transition:
+        transform 0.35s ease,
+        opacity 0.35s ease,
+        background 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+
+/* 目前進度 */
+.progress-node.active {
+    opacity: 1;
+
+    transform: scale(1.15);
+
+    background: #fff3f6;
+
+    border-color: #e89cb3;
+
+    box-shadow:
+        0 0 0 5px rgba(244, 167, 189, 0.18),
+        0 5px 14px rgba(180, 90, 120, 0.18);
+}
+
+
+/* 已完成 */
+.progress-node.completed {
+    opacity: 1;
+
+    transform: scale(1);
+
+    background: #ffe1e9;
+
+    border-color: #e8a2b6;
+}
+
+
+/* 節點之間的線 */
+.progress-line {
+    width: 55px;
+    height: 3px;
+
+    background: #ead7dd;
+
+    transition: background 0.4s ease;
+}
+
+
+/* 已走過的路線 */
+.progress-line.completed {
+    background: linear-gradient(
+        to right,
+        #efb0c2,
+        #dd8ca7
+    );
 }

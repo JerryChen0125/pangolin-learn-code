@@ -498,6 +498,22 @@ function triggerProactiveHelp(aiData) {
     // ==========================================
     // 6. 執行判題
     // ==========================================
+    function resultTiltHTML(text) {
+    return `
+        <div class="result-tilt-box">
+            <div class="result-hover rbt-1"></div>
+            <div class="result-hover rbt-2"></div>
+            <div class="result-hover rbt-3"></div>
+            <div class="result-hover rbt-4"></div>
+            <div class="result-hover rbt-5"></div>
+            <div class="result-hover rbt-6"></div>
+
+            <div class="result-tilt-face">
+                ${text}
+            </div>
+        </div>
+    `;
+}
     let currentRawError = "";
     document.getElementById('btn-play')?.addEventListener('click', () => {
         const judgeTab = document.getElementById('btn-tab-judge') || document.querySelector('[data-target="tab-judge"]');
@@ -506,8 +522,9 @@ function triggerProactiveHelp(aiData) {
         const detectBox = document.getElementById('tab-detect');
 
         if (judgeTab) judgeTab.click();
-        if (judgeBox) judgeBox.innerHTML = "<p style='color: #888; padding: 10px;'>> 努力批改中...</p>";
-
+        if (judgeBox) {
+        judgeBox.innerHTML = resultTiltHTML("> 努力批改中...");
+        }
         const timeSpentSec = Math.floor((Date.now() - levelStartTime) / 1000);
 
         fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
@@ -527,8 +544,13 @@ function triggerProactiveHelp(aiData) {
             }
 
             if (data.status === 'success') {
-                if (judgeBox) judgeBox.innerHTML = `<p style="color: #22c55e; font-weight: bold; font-size: 1.1em; padding: 15px;">✅ ${escapeHTML(data.user_output)}</p>`;
-                if (detectBox) detectBox.innerHTML = "<p style='color: #22c55e; padding: 15px;'>程式碼無語法錯誤！</p>";
+                if (judgeBox) {
+    judgeBox.innerHTML = resultTiltHTML(`✅ ${escapeHTML(data.user_output)}`);
+}
+
+if (detectBox) {
+    detectBox.innerHTML = resultTiltHTML("程式碼無語法錯誤！");
+}
                 
                 currentRawError = "";
                 isLevelPassed = true;
