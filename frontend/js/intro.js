@@ -36,15 +36,38 @@ document.addEventListener('DOMContentLoaded', () => {
     const btnStartGame = document.getElementById('btn-start-game');
     const btnGoHome = document.getElementById('btn-go-home');
 
+    const storyScene = document.getElementById('story-scene');
+
+    const progressNodes = document.querySelectorAll('.progress-node');
+    const progressLines = document.querySelectorAll('.progress-line');
+
+    function updateScene() {
+
+    // 清除上一個場景 class
+    storyScene.classList.remove(
+        'scene-0',
+        'scene-1',
+        'scene-2',
+        'scene-3',
+        'scene-4',
+        'scene-5'
+    );
+
+    // 加入目前場景
+    storyScene.classList.add(`scene-${currentStep}`);
+    }
+
     // 渲染畫面的函數
     function renderDialog() {
+
         const currentLine = storyScript[currentStep];
-        
-        // 替換文字
+
         dialogContent.innerHTML = currentLine.text;
-        
-        // 替換圖片
+
         characterImg.src = currentLine.image;
+
+        // 更新背景故事場景
+        updateScene();
 
         // 判斷是否為最後一步
         if (currentStep === storyScript.length - 1) {
@@ -52,6 +75,31 @@ document.addEventListener('DOMContentLoaded', () => {
             btnStartGame.classList.remove('hidden'); // 顯示選擇 A
             btnGoHome.classList.remove('hidden'); // 顯示選擇 B
         }
+
+        // 更新故事進度
+        progressNodes.forEach((node, index) => {
+
+        node.classList.remove('active', 'completed');
+
+        if (index === currentStep) {
+        node.classList.add('active');
+        }
+
+        if (index < currentStep) {
+        node.classList.add('completed');
+        }
+
+    });
+
+
+        progressLines.forEach((line, index) => {
+
+        line.classList.toggle(
+        'completed',
+        index < currentStep
+        );
+
+    });
     }
 
     // 綁定「下一步」點擊事件
@@ -61,20 +109,6 @@ document.addEventListener('DOMContentLoaded', () => {
             renderDialog();
         }
     });
-
-    // 綁定最終選擇按鈕事件 (這裡搭配您的路由)
-    btnStartGame.addEventListener('click', () => {
-        // 切換到刷題頁面 (石頭關卡頁)
-        window.location.href = '/levels'; 
-    });
-
-    btnGoHome.addEventListener('click', () => {
-        // 切換回首頁
-        window.location.href = '/'; 
-    });
-
-    // 頁面載入時先渲染第一句話
-    renderDialog();
 
     // 綁定最終選擇按鈕事件
     btnStartGame.addEventListener('click', () => {

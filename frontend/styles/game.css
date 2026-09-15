@@ -191,13 +191,20 @@ body {
     border-radius: 25px;
 }
 /* 滑鼠懸浮按鈕時稍微抬起並微微發光 */
-.back-btn:hover, .ctrl-btn:hover, .theme-selector-game:hover, .btn-play-game:hover, .tab-btn:not(.active):hover {
+.back-btn:hover,
+.ctrl-btn:hover,
+.theme-selector-game:hover,
+.btn-play-game:hover {
     transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--btn-shadow); /* 陰影加深，讓按鈕看起來變厚 */
-    filter: brightness(1.05); /* 微微提亮，增加互動感 */
+    box-shadow: 0 6px 0 var(--btn-shadow);
+    filter: brightness(1.05);
 }
+
 /* 立體按壓動畫 */
-.back-btn:active, .ctrl-btn:active, .theme-selector-game:active, .btn-play-game:active, .tab-btn:active {
+.back-btn:active,
+.ctrl-btn:active,
+.theme-selector-game:active,
+.btn-play-game:active {
     transform: translateY(4px);
     box-shadow: 0 0 0 transparent;
 }
@@ -265,32 +272,95 @@ body {
 .bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: var(--bg-bottom); }
 
 /* =========================================
-   🌟 頁籤 UI (泡泡感設計與捲動修正)
+   🌟 Tabs：乾淨現代化風格
    ========================================= */
+
 .tabs {
     display: flex;
-    padding: 12px;
-    gap: 10px;
-    background: rgba(0,0,0,0.02);
-    border-bottom: 3px solid var(--border-light);
+    align-items: center;
+
+    padding: 10px 14px 8px;
+    gap: 6px;
+
+    background: #fdfbf8;
+
+    /* 原本 3px 太重，改細 */
+    border-bottom: 1px solid #eadfd3;
 }
 .tab-btn {
-    padding: 8px 18px;
-    border: 2px solid var(--btn-border);
-    border-radius: 20px;
-    background: var(--tab-btn-bg);
+    position: relative;
+
+    padding: 9px 16px;
+
+    border: 1px solid transparent;
+    border-radius: 10px;
+
+    background: transparent;
+
     cursor: pointer;
-    color: var(--text-main);
-    font-weight: bold;
-    box-shadow: 0 4px 0 var(--btn-shadow);
-    transition: all 0.1s;
+
+    color: #75665d;
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+
+    box-shadow: none;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
 }
-.tab-btn.active { 
-    background: var(--tab-btn-active); 
-    color: white; 
-    border-color: var(--tab-btn-active); 
-    transform: translateY(2px);
-    box-shadow: 0 2px 0 var(--btn-shadow);
+/* 被選中的 Tab */
+.tab-btn.active {
+    background: #f3ece4;
+
+    color: #7f6248;
+
+    border-color: #eadbca;
+
+    box-shadow: none;
+
+    transform: none;
+}
+
+.tab-btn:active {
+    transform: none;
+}
+
+/* Active Tab 底部短線 */
+.tab-btn.active::after {
+    content: '';
+
+    position: absolute;
+
+    left: 50%;
+    bottom: -9px;
+
+    width: 26px;
+    height: 3px;
+
+    transform: translateX(-50%);
+
+    background: #b79d7a;
+
+    border-radius: 999px;
+}
+
+/* 未選中的 Tab Hover */
+.tab-btn:not(.active):hover {
+    background: #f8f3ed;
+
+    color: #8b6d51;
+
+    border-color: #eee1d4;
+
+    box-shadow: none;
+
+    transform: none;
+
+    filter: none;
 }
 
 /* 🌟 修正：控制面板內部的伸縮與捲動 */
@@ -321,9 +391,193 @@ body {
 }
 
 /* =========================================
+   🌟 程式編輯器頂部工具列
+   ========================================= */
+
+.editor-toolbar {
+    height: 46px;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    padding: 0 16px;
+
+    /* 與整體奶茶色介面融合 */
+    background: linear-gradient(
+        180deg,
+        #fdfbf8 0%,
+        #faf6f1 100%
+    );
+
+    border-bottom: 1px solid #eadfd3;
+
+    color: var(--text-main);
+
+    user-select: none;
+}
+
+
+/* =========================================
+   左側：檔案資訊
+   ========================================= */
+
+.editor-file-info {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+
+    height: 100%;
+}
+
+
+/* C 語言小圖示 */
+.editor-file-icon {
+    width: 25px;
+    height: 25px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 7px;
+
+    background: #e9f2ff;
+    color: #4d7fc7;
+
+    border: 1px solid #d6e5f8;
+
+    font-size: 13px;
+    font-weight: 900;
+}
+
+
+/* main.c */
+.editor-file-name {
+    font-size: 14px;
+    font-weight: 800;
+
+    color: #62544b;
+
+    letter-spacing: 0.1px;
+}
+
+
+/* C Language 標籤 */
+.editor-language-badge {
+    margin-left: 4px;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    background: #f1e8dd;
+    color: #96795d;
+
+    border: 1px solid #e4d4c3;
+
+    font-size: 11px;
+    font-weight: 700;
+
+    letter-spacing: 0.2px;
+}
+
+
+/* =========================================
+   右側：自動儲存狀態
+   ========================================= */
+
+.editor-save-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 10px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 700;
+
+    color: #74826a;
+
+    background: rgba(239, 246, 235, 0.75);
+
+    border: 1px solid #dce8d6;
+
+    transition:
+        background 0.25s ease,
+        color 0.25s ease,
+        border-color 0.25s ease;
+}
+
+
+.editor-save-icon {
+    font-size: 12px;
+
+    color: #6f9665;
+
+    font-weight: 900;
+}
+
+
+/* 儲存中的狀態 */
+.editor-save-status.saving {
+    color: #9b7b5d;
+
+    background: #faf4ec;
+
+    border-color: #ead9c6;
+}
+
+
+.editor-save-status.saving .editor-save-icon {
+    color: #b49372;
+}
+
+
+/* 儲存完成的小動畫 */
+.editor-save-status.saved {
+    animation: editorSavedFlash 0.45s ease;
+}
+
+
+@keyframes editorSavedFlash {
+
+    0% {
+        transform: scale(1);
+    }
+
+    50% {
+        transform: scale(1.04);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+
+}
+
+
+/* =========================================
+   Ace Editor
+   ========================================= */
+
+#code-editor {
+    flex: 1;
+    width: 100%;
+
+    min-height: 0;
+
+    font-size: 16px;
+
+    background: transparent;
+}
+
+/* =========================================
    🌟 AI 聊天室 (氣泡框與輸入欄修正)
    ========================================= */
-#code-editor { flex: 1; width: 100%; font-size: 16px; background: transparent; }
 
 /* 確保 AI 聊天室的結構不被拉伸破壞 */
 #tab-ai.active { overflow: hidden; } 
@@ -332,65 +586,85 @@ body {
 .chat-history { 
     flex: 1; 
     overflow-y: auto; 
-    margin-bottom: 10px; 
-    padding-right: 5px; 
-}
-
-.chat-message { 
-    padding: 12px 18px; 
     margin-bottom: 12px; 
+    padding: 8px 6px 4px 2px;
+}
+.chat-message { 
+    padding: 14px 18px; 
+    margin-bottom: 14px; 
     max-width: 85%; 
-    color: #333; 
-    font-weight: bold;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    color: #4f4038; 
+    font-weight: 700;
+    line-height: 1.6;
+    box-shadow: 0 4px 12px rgba(92, 75, 81, 0.08);
+    border-radius: 18px;
+    position: relative;
 }
 .ai-message { 
-    background-color: #ffe4e1; 
+    background: linear-gradient(180deg, #fcf3ee 0%, #f7e8df 100%);
     align-self: flex-start; 
-    border-radius: 20px 20px 20px 5px;
-    border: 2px solid var(--border-dark);
+    border-radius: 20px 20px 20px 8px;
+    border: 1.5px solid #d9c2ad;
+    color: #5c4b43;
 }
 .user-message { 
-    background-color: #e0f7fa; 
+    background: linear-gradient(180deg, #f6efe8 0%, #efe3d7 100%);
     align-self: flex-end; 
     margin-left: auto; 
-    border-radius: 20px 20px 5px 20px;
-    border: 2px solid #80deea;
+    border-radius: 20px 20px 8px 20px;
+    border: 1.5px solid #dcc6b2;
+    color: #5f4a3d;
 }
 
 .chat-input-area { 
     display: flex; 
-    gap: 8px; 
-    flex-shrink: 0; /* 🌟 確保輸入區域不會因為縮排而被壓扁消失 */
-    padding-bottom: 6px; /* 🌟 新增：預留底部立體陰影與按壓時的空間 */
-    padding-right: 2px;  /* 🌟 新增：避免右側邊緣被捲軸或容器裁切 */
+    gap: 10px; 
+    flex-shrink: 0;
+    padding: 10px;
+    background: #fcf8f4;
+    border: 1px solid #eadacc;
+    border-radius: 20px;
 }
 
 .chat-input-area input { 
     flex: 1; 
-    min-width: 0; /* 🌟 關鍵修正：允許 Input 隨意縮小，避免把按鈕擠出畫面 */
-    padding: 10px 15px; 
-    border-radius: 20px; 
-    border: 2px solid var(--border-light); 
-    background: var(--input-bg); 
-    color: var(--text-main);
-    font-weight: bold;
+    min-width: 0;
+    padding: 12px 16px; 
+    border-radius: 16px; 
+    border: 1.5px solid #decdbc; 
+    background: #ffffff; 
+    color: #5c4b51;
+    font-weight: 700;
     outline: none;
+    box-shadow: inset 0 1px 3px rgba(92, 75, 81, 0.05);
 }
-.chat-input-area input:focus { border-color: var(--tab-btn-active); }
+.chat-input-area input:focus { 
+    border-color: #c9ab8c;
+    box-shadow: 0 0 0 3px rgba(201, 171, 140, 0.16);
+}
 
 .chat-input-area button { 
-    flex-shrink: 0; /* 🌟 確保按鈕不會變形 */
-    padding: 10px 20px; 
-    background: var(--tab-btn-active); 
+    flex-shrink: 0;
+    padding: 12px 20px; 
+    background: linear-gradient(180deg, #ccb08d 0%, #b59672 100%);
     color: white; 
-    border: none; 
-    border-radius: 20px; 
+    border: 1.5px solid #a98a68; 
+    border-radius: 16px; 
     cursor: pointer; 
-    font-weight: bold;
-    box-shadow: 0 4px 0 var(--btn-shadow);
+    font-weight: 800;
+    box-shadow: 0 4px 0 #957655;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
 }
-.chat-input-area button:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+.chat-input-area button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #957655;
+    filter: brightness(1.04);
+}
+
+.chat-input-area button:active { 
+    transform: translateY(4px); 
+    box-shadow: 0 0 0 transparent; 
+}
 
 /* =========================================
    吉祥物與對話框
@@ -739,25 +1013,127 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 程式視覺化播放器 (Visualizer) 專用樣式
+   🌟 程式視覺化入口卡片
    ========================================= */
-
-/* 啟動區塊樣式 (維持不變) */
 .vis-tab-container {
-    text-align: center;
-    padding: 20px;
-    width: 100%; /* 確保容器撐滿以利置中 */
+    width: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 30px;
+    /* 柔和粉奶油底 */
+    background:
+        linear-gradient(
+            135deg,
+            #fffdfb 0%,
+            #fff7f8 55%,
+            #fff2f6 100%
+        );
+    border: 1px solid #f1dfe1;
+    border-radius: 16px;
+    position: relative;
+    overflow: hidden;
 }
+/* 右上角淡淡的裝飾圓 */
+.vis-tab-container::before {
+    content: '';
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    right: -35px;
+    top: -55px;
+    border-radius: 50%;
+    background: rgba(244, 114, 182, 0.07);
+    pointer-events: none;
+}
+/* 左下角淡淡裝飾 */
+.vis-tab-container::after {
+    content: '';
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    left: -25px;
+    bottom: -35px;
+    border-radius: 50%;
+    background: rgba(183, 157, 122, 0.08);
+    pointer-events: none;
+}
+/* 上方提示文字 */
 .vis-tab-text {
-    margin-bottom: 20px;
-    color: var(--text-main);
-    font-weight: bold;
+    margin: 0 0 18px;
+    color: #6f5d54;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+    position: relative;
+    z-index: 1;
 }
+/* =========================================
+   🚀 開啟程式視覺化 CTA
+   ========================================= */
 .vis-open-btn {
-    padding: 12px 30px;
-    font-size: 1.1rem;
+    position: relative;
+    z-index: 1;
+    min-width: 230px;
+    padding: 13px 30px;
+    border: 2px solid #ef5da8;
+    border-radius: 14px;
+    background:
+        linear-gradient(
+            180deg,
+            #f4e7de 0%,
+            #ead7ca 100%
+        );
+    color: #765a4b;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    /* 立體遊戲按鈕感 */
+    box-shadow:
+        0 5px 0 #c6a690,
+        0 8px 16px rgba(163, 132, 111, 0.15);
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        background 0.18s ease;
 }
-
+/* 前面自動加入播放符號，不改 HTML 文字 */
+.vis-open-btn::before {
+    content: '▶';
+    margin-right: 9px;
+    font-size: 13px;
+    display: inline-block;
+}
+/* Hover */
+.vis-open-btn:hover {
+    background:
+        linear-gradient(
+            180deg,
+            #f8eee7 0%,
+            #efded2 100%
+        );
+    transform: translateY(-3px);
+    box-shadow:
+        0 8px 0 #cfac97,
+        0 12px 22px rgba(163, 132, 111, 0.28);
+}
+/* 按下 */
+.vis-open-btn:active {
+    transform: translateY(5px);
+    box-shadow:
+        0 0 0 #cfac97,
+        0 4px 8px rgba(163, 132, 111, 0.18);
+}
+/* 鍵盤操作也有焦點提示 */
+.vis-open-btn:focus-visible {
+    outline: 3px solid rgba(244, 114, 182, 0.28);
+    outline-offset: 4px;
+}
 /* Modal 彈出視窗調整 (加大) */
 .vis-dialog {
     width: 98vw !important; /* 寬度佔滿 98% 視窗 */
@@ -810,10 +1186,31 @@ body.theme-dark .play-btn {
 
 /* 左側：程式碼預覽區 (使用 Ace Editor) */
 .vis-code-panel {
-    flex: 1; /* 1:1 比例 */
+    flex: 3.8;
+    min-width: 300px;
     background: var(--pre-bg);
-    position: relative; /* 給 Ace Editor 定位用 */
+    position: relative;
 }
+
+#vis-right-column {
+    flex: 6.2;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0 !important;
+}
+
+/* 整個左右布局也要允許 Flex 正常計算 */
+.vis-layout {
+    display: flex;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    gap: 0 !important;
+    overflow: hidden !important;
+}
+
 /* 這裡是 Ace Editor 的掛載容器 */
 #visualize-code-editor {
     position: absolute;
@@ -851,7 +1248,6 @@ body.theme-dark .play-btn {
     position: relative;
 }
 
-/* 2. 壓低底部控制面板 (低矮化設計) */
 /* 2. 壓低底部控制面板 (低矮化設計) */
 .vis-controls-panel {
     display: flex;
@@ -1075,58 +1471,623 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   ⚙️ 系統設定面板專用樣式
+   ⚙️ 系統設定面板
+   與 AI 穿山甲助教對話框統一風格
    ========================================= */
+
+/* 設定視窗本體 */
 .settings-dialog {
     width: 90%;
-    max-width: 450px; /* 設定面板不需要像對話框那麼寬 */
-    padding: 30px;
-    
-    /* 🌸 新增：跟選擇關卡側欄 (.quest-panel) 一樣的毛玻璃風格 */
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.85) 0%, rgba(255, 228, 225, 0.7) 100%) !important;
-    backdrop-filter: blur(5px) !important;
-    border: 2px solid rgba(255, 183, 197, 0.8) !important;
-    border-radius: 8px !important;
-    box-shadow: 2px 4px 15px rgba(255, 183, 197, 0.4) !important;
+    max-width: 560px;
+    min-height: 360px;
+
+    padding: 38px 38px 34px;
+
+    /* 與 AI 穿山甲助教相同的粉白漸層 */
+    background:
+        linear-gradient(
+            135deg,
+            rgba(255, 255, 255, 0.97) 0%,
+            rgba(255, 240, 245, 0.97) 100%
+        ) !important;
+
+    backdrop-filter: blur(10px);
+
+    /* 與 AI 對話框一致 */
+    border: 4px solid rgba(255, 183, 197, 0.9) !important;
+    border-radius: 30px !important;
+
+    box-shadow:
+        0 20px 50px rgba(216, 27, 96, 0.20),
+        inset 0 0 20px rgba(255, 255, 255, 0.8) !important;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    text-align: center;
 }
 
+
+/* =========================================
+   標題
+   ========================================= */
+
+.settings-title {
+    margin-top: 0;
+    margin-bottom: 30px !important;
+
+    color: #d81b60;
+
+    font-size: 1.8rem;
+    font-weight: 900;
+
+    background: rgba(255, 228, 225, 0.7);
+
+    padding: 7px 28px;
+
+    border-radius: 22px;
+
+    text-shadow: 2px 2px 0 #ffe4e1;
+
+    box-shadow:
+        0 4px 10px rgba(244, 114, 182, 0.08);
+}
+
+
+/* =========================================
+   每一個設定項目
+   ========================================= */
+
 .settings-row {
-    width: 100%; /* 新增這行：讓設定列撐滿對話框寬度 */
+    width: 100%;
+
     display: flex;
     justify-content: space-between;
     align-items: center;
-    /* background: var(--bg-body); */
-    /* 🌸 修改：配合關卡側欄列表的半透明白 */
-    background: rgba(255, 255, 255, 0.6); 
-    padding: 15px 20px;
-    /* border-radius: 15px; */
-    border-radius: 4px; /* 改成與任務列表一致的微圓角 */
-    margin-bottom: 15px;
-    /* border: 2px solid var(--border-light); */
-    /* box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); */
-    
-    /* 🌸 新增：左側光條特效的預留邊框 */
-    border: none;
-    border-left: 3px solid transparent;
-    transition: all 0.2s ease;
-    color: #4e342e; /* 改為與側欄一致的深咖啡色文字 */
+
+    padding: 17px 20px;
+
+    margin-bottom: 18px;
+
+    /* 比 AI 對話框本體再白一點，
+       形成裡面的卡片層次 */
+    background:
+        linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.95) 0%,
+            rgba(255, 246, 248, 0.95) 100%
+        );
+
+    border: 2px solid #ffd1dc;
+
+    border-radius: 18px;
+
+    box-shadow:
+        0 5px 12px rgba(216, 27, 96, 0.07);
+
+    transition:
+        transform 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
-/* 🌸 新增：Hover 效果，左側亮起粉色光條並稍微右移 */
+
+/* 設定項目 Hover */
 .settings-row:hover {
-    background: rgba(255, 183, 197, 0.4); 
-    border-left: 3px solid #d81b60; 
-    transform: translateX(5px); 
+    transform: translateY(-2px);
+
+    border-color: #ffb7c5;
+
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fff0f5 100%
+        );
+
+    box-shadow:
+        0 8px 18px rgba(216, 27, 96, 0.12);
 }
+
+
+/* =========================================
+   左側文字
+   ========================================= */
 
 .settings-label {
-    font-size: 1.1rem;
-    font-weight: bold;
-    /* color: var(--text-main); */
-    color: #d81b60; /* 🌸 修改：與 quest-panel 標題色呼應 */
+    color: #5c4b51;
+
+    font-size: 1.08rem;
+    font-weight: 900;
+
+    display: flex;
+    align-items: center;
+
+    min-width: 100px;
+
+    text-align: left;
 }
 
-/* 微調下拉選單在設定面板中的寬度 */
-.settings-row #theme-selector {
-    min-width: 120px;
+
+/* =========================================
+   主題選擇器
+   ========================================= */
+
+#settings-overlay #theme-selector {
+    appearance: none;
+
+    min-width: 145px;
+
+    padding: 10px 40px 10px 18px;
+
+    background-color: #ffffff;
+
+    color: #d81b60;
+
+    border: 3px solid #f472b6;
+
+    border-radius: 18px;
+
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+
+    cursor: pointer;
+    outline: none;
+
+    /* AI 對話框按鈕相同的立體感 */
+    box-shadow:
+        0 5px 0 #ff9a9e,
+        0 8px 12px rgba(244, 114, 182, 0.12);
+
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        background 0.15s ease;
+
+    /* 粉色箭頭 */
+    background-image:
+        url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d81b60' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+
+    background-repeat: no-repeat;
+
+    background-position:
+        right 13px center;
+
+    background-size: 14px;
+}
+
+
+#settings-overlay #theme-selector:hover {
+    background-color: #fff0f5;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 0 #ff9a9e,
+        0 11px 16px rgba(244, 114, 182, 0.16);
+}
+
+
+#settings-overlay #theme-selector:active {
+    transform: translateY(5px);
+
+    box-shadow:
+        0 0 0 transparent;
+}
+
+
+/* =========================================
+   清空聊天紀錄按鈕
+   ========================================= */
+
+.settings-action-btn {
+    min-width: 145px;
+
+    padding: 10px 18px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #fff0f5 100%
+        );
+
+    color: #d81b60;
+
+    border: 3px solid #f472b6;
+
+    border-radius: 18px;
+
+    font-family: inherit;
+    font-size: 0.95rem;
+    font-weight: 900;
+
+    cursor: pointer;
+
+    box-shadow:
+        0 5px 0 #ff9a9e,
+        0 8px 12px rgba(244, 114, 182, 0.12);
+
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        color 0.15s ease,
+        background 0.15s ease;
+}
+
+
+.settings-action-btn:hover {
+    background:
+        linear-gradient(
+            180deg,
+            #f472b6 0%,
+            #d81b60 100%
+        );
+
+    color: white;
+
+    border-color: #d81b60;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 7px 0 #ad1457,
+        0 11px 16px rgba(216, 27, 96, 0.20);
+}
+
+
+.settings-action-btn:active {
+    transform: translateY(5px);
+
+    box-shadow:
+        0 0 0 transparent;
+}
+
+
+/* =========================================
+   設定視窗叉叉
+   ========================================= */
+
+#settings-overlay .close-dialog-btn {
+    top: 20px;
+    right: 25px;
+
+    color: #ffb7c5;
+
+    font-size: 32px;
+}
+
+
+#settings-overlay .close-dialog-btn:hover {
+    color: #f472b6;
+
+    transform:
+        scale(1.2)
+        rotate(90deg);
+}
+
+
+/* =========================================
+   小螢幕適配
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .settings-dialog {
+        width: 94%;
+        padding: 35px 22px 28px;
+    }
+
+    .settings-row {
+        padding: 15px;
+    }
+
+    .settings-label {
+        font-size: 1rem;
+    }
+
+    #settings-overlay #theme-selector,
+    .settings-action-btn {
+        min-width: 125px;
+    }
+}
+
+/* =========================================
+   🌟 Judge / 偵測問題 3D 狀態框
+   ========================================= */
+
+.result-tilt-box {
+    display: grid;
+
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+
+    position: relative;
+
+    width: 280px;
+    height: 58px;
+
+    /* 整個框在區域中水平置中 */
+    margin: 8px auto 0;
+
+    perspective: 800px;
+
+    transition: transform 0.3s ease;
+}
+
+
+/* 六個 Hover 感應區 */
+.result-hover {
+    position: relative;
+    z-index: 10;
+}
+
+.rbt-1 {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.rbt-2 {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.rbt-3 {
+    grid-column: 3;
+    grid-row: 1;
+}
+
+.rbt-4 {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.rbt-5 {
+    grid-column: 2;
+    grid-row: 2;
+}
+
+.rbt-6 {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+
+/* =========================================
+   框框本體
+   ========================================= */
+
+.result-tilt-face {
+    position: absolute;
+    inset: 0;
+
+    /* ⭐ 這三行就是讓文字完全正中央 */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    text-align: center;
+
+    padding: 0 18px;
+
+    background: linear-gradient(
+        180deg,
+        #f9f3ed 0%,
+        #efe2d6 100%
+    );
+
+    border: 2px solid #d2b89e;
+    border-radius: 14px;
+
+    color: #6b5445;
+
+    font-size: 15px;
+    font-weight: 800;
+
+    box-shadow:
+        0 4px 0 #b99a7a,
+        0 7px 14px rgba(92, 75, 81, 0.10);
+
+    pointer-events: none;
+
+    transform-style: preserve-3d;
+
+    transition:
+        transform 0.3s ease,
+        box-shadow 0.3s ease;
+}
+
+
+/* 左上 */
+.rbt-1:hover ~ .result-tilt-face {
+    transform: rotateX(10deg) rotateY(-10deg);
+
+    box-shadow:
+        -3px -3px 0 #b99a7a,
+        0 8px 16px rgba(92, 75, 81, 0.12);
+}
+
+
+/* 中上 */
+.rbt-2:hover ~ .result-tilt-face {
+    transform: rotateX(10deg);
+}
+
+
+/* 右上 */
+.rbt-3:hover ~ .result-tilt-face {
+    transform: rotateX(10deg) rotateY(10deg);
+
+    box-shadow:
+        3px -3px 0 #b99a7a,
+        0 8px 16px rgba(92, 75, 81, 0.12);
+}
+
+
+/* 左下 */
+.rbt-4:hover ~ .result-tilt-face {
+    transform: rotateX(-10deg) rotateY(-10deg);
+
+    box-shadow:
+        -3px 3px 0 #b99a7a,
+        0 8px 16px rgba(92, 75, 81, 0.12);
+}
+
+
+/* 中下 */
+.rbt-5:hover ~ .result-tilt-face {
+    transform: rotateX(-10deg);
+}
+
+
+/* 右下 */
+.rbt-6:hover ~ .result-tilt-face {
+    transform: rotateX(-10deg) rotateY(10deg);
+
+    box-shadow:
+        3px 3px 0 #b99a7a,
+        0 8px 16px rgba(92, 75, 81, 0.12);
+}
+
+
+.result-tilt-box:active {
+    transform: scale(0.97);
+}
+
+/* =========================================
+   🌟 Judge 尚未執行狀態
+   ========================================= */
+
+.judge-empty-state {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    width: fit-content;
+    min-width: 330px;
+
+    margin: 4px 0 0 0;
+    padding: 13px 18px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #fffdfb 0%,
+            #faf4ed 100%
+        );
+
+    border: 1px solid #eadbc9;
+    border-left: 4px solid #b79d7a;
+
+    border-radius: 12px;
+
+    box-shadow:
+        0 3px 10px rgba(93, 72, 50, 0.06);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+
+/* 左邊小圖示 */
+.judge-empty-icon {
+    width: 34px;
+    height: 34px;
+
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border-radius: 10px;
+
+    background: #f1e7dc;
+    color: #9a7b5f;
+
+    font-size: 13px;
+    font-weight: 900;
+
+    box-shadow:
+        inset 0 0 0 1px #e5d4c2;
+}
+
+
+/* 文字區 */
+.judge-empty-content {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+
+/* 主要文字 */
+.judge-empty-title {
+    margin: 0;
+
+    color: #69574d;
+
+    font-size: 15px;
+    font-weight: 800;
+}
+
+
+/* 下方提示 */
+.judge-empty-hint {
+    margin: 0;
+
+    color: #9a887c;
+
+    font-size: 12px;
+    font-weight: 600;
+}
+
+
+/* Hover：稍微有互動感，但不會太浮誇 */
+.judge-empty-state:hover {
+    transform: translateY(-1px);
+
+    border-color: #dcc6ae;
+
+    border-left-color: #a98a68;
+
+    box-shadow:
+        0 5px 14px rgba(93, 72, 50, 0.09);
+}
+
+/* =========================================
+   Judge / 偵測狀態卡置中
+   ========================================= */
+
+#tab-judge,
+#tab-detect {
+    position: relative;
+    height: 100%;
+}
+
+
+/* 狀態卡置中 */
+#tab-judge .result-status-card,
+#tab-detect .result-status-card {
+    position: absolute;
+
+    left: 50%;
+    top: 50%;
+
+    margin: 0;
+
+    transform: translate(-50%, -50%);
+}
+
+
+/* 原本 Hover 有 transform，
+   要把置中位移一起保留 */
+#tab-judge .result-status-card:hover,
+#tab-detect .result-status-card:hover {
+    transform: translate(-50%, calc(-50% - 2px));
 }
