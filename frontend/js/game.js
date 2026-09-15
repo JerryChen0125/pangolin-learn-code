@@ -1,5 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    // 🌟 1. 優先從 localStorage 拿（這是 login.js 存的），拿不到再找 sessionStorage
+    //  1. 優先從 localStorage 拿（這是 login.js 存的），拿不到再找 sessionStorage
     let userId = localStorage.getItem('user_id');
     if (!userId) {
         try {
@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("📥 收到 AI 深度思考結果！");
             finishAIAnalysis(data.payload);
         } else if (data.type === "proactive_help") {
-            // 🌟 修正 1：後端傳來的欄位名稱是 data.data！
+            //  修正 1：後端傳來的欄位名稱是 data.data！
             console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.data);
             triggerProactiveHelp(data.data); 
         }
@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
     // 主動介入機制：強制彈出對話框
     // ==========================================
 function triggerProactiveHelp(aiData) {
-        // 🌟 殺手鐧：取消掉 1.5 秒後預定彈出的常規報錯畫面！
+        // 取消掉 1.5 秒後預定彈出的常規報錯畫面！
         clearTimeout(guidanceTimeout);
 
         const galOverlay = document.getElementById('galgame-overlay');
@@ -39,10 +39,10 @@ function triggerProactiveHelp(aiData) {
         }
 
         // 2. 組合前言文字
-        const proactivePrefix = "<strong style='color:#e07a9a;'>【穿山甲的緊急關心 🚨】</strong><br>我看你連續好幾次都卡在類似的地方，先停下手邊的動作深呼吸！<br>我們暫停一下，來看看這個小觀念好嗎？<br><br>";
+        const proactivePrefix = "<strong style='color:#e07a9a;'>【穿山甲的緊急關心】</strong><br>我看你連續失敗了好幾次！<br>我們來看看這個觀念好嗎？<br><br>";
         const finalQuestion = proactivePrefix + (aiData.question || "跟我一起複習一下吧！");
         
-        // 🌟 3. 翻譯蒟蒻：把 AST 的 options 轉換成畫按鈕需要的 choices
+        //  3. 翻譯蒟蒻：把 AST 的 options 轉換成畫按鈕需要的 choices
         let formattedChoices = [];
         if (aiData.options && Array.isArray(aiData.options)) {
             formattedChoices = aiData.options.map((opt, index) => ({
@@ -57,7 +57,7 @@ function triggerProactiveHelp(aiData) {
         const modifiedData = {
             ...aiData,
             question: finalQuestion,
-            choices: formattedChoices // 把轉換好的陣列塞進去！
+            choices: formattedChoices 
         };
 
         // 4. 呼叫你寫好的渲染函數
@@ -108,19 +108,19 @@ function triggerProactiveHelp(aiData) {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
         resetIdleTimer();
         
-        // 🌟 交給 updateEditorDiagnostics 統一處理清空，避免畫面閃爍
+        //  交給 updateEditorDiagnostics 統一處理清空，避免畫面閃爍
         clearTimeout(lintTimeout);
         
-        // 🌟 防抖時間 1.5 秒
+        //  防抖時間 1.5 秒
         lintTimeout = setTimeout(() => {
             const code = editor.getValue();
             if (!code || isLevelPassed) return;
 
-            // 🌟 核心 1：無論 AI 開關是否開啟，永遠在背景執行 GCC 檢測以畫出紅線 (VS Code 風格)
+            //  核心 1：無論 AI 開關是否開啟，永遠在背景執行 GCC 檢測以畫出紅線
             fetch('http://localhost:5000/api/lint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include', // 🌟 加上這行帶入 Cookie
+                credentials: 'include', 
                 body: JSON.stringify({ code: code })
             })
             .then(res => res.json())
@@ -133,7 +133,7 @@ function triggerProactiveHelp(aiData) {
             })
             .catch(err => console.log("GCC 檢測連線中...", err));
 
-            // 🌟 核心 2：判斷 AI 開關狀態，執行深度偵測
+            //  核心 2：判斷 AI 開關狀態，執行深度偵測
             if (aiDetectSwitch && aiDetectSwitch.checked) {
                 const detectBox = document.getElementById('tab-detect');
                 if (!detectBox) return;
@@ -156,14 +156,14 @@ function triggerProactiveHelp(aiData) {
                         const aiData = data.data;
 
                         if (!aiData.has_issue) {
-                            // 🟢 邏輯完美！顯示綠色鼓勵框
+                            //  邏輯完美！顯示綠色鼓勵框
                             detectBox.innerHTML = `
                                 <div style="padding: 15px; border-radius: 10px; background-color: #f0fdf4; border: 1px solid #bbf7d0; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                                     <h4 style="color: #166534; margin-bottom: 8px; font-size: 1.1rem;">✨ 邏輯完美！</h4>
                                     <p style="color: #15803d; margin: 0; line-height: 1.5;">${escapeHTML(aiData.praise)}</p>
                                 </div>`;
                         } else {
-                            // 🔴 邏輯有洞，渲染精美卡片！
+                            //  邏輯有洞，渲染精美卡片
                             let issuesHtml = aiData.issues.map(issue => `
                                 <div style="padding: 15px; border-radius: 10px; background-color: #fff1f2; border: 1px solid #fecdd3; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                                     
@@ -214,7 +214,7 @@ function triggerProactiveHelp(aiData) {
     });
 
     // ==========================================
-    // 2. 標註錯誤函數 (VS Code 風格)
+    // 2. 標註錯誤函數
     // ==========================================
     function updateEditorDiagnostics(rawError) {
         const session = editor.getSession();
@@ -224,7 +224,7 @@ function triggerProactiveHelp(aiData) {
 
         if (!rawError) return;
 
-        // 🌟 修正 2：放寬正則表達式，不再鎖死 main.c，只要有「行號:列號: error」就抓！
+        //  放寬正則表達式，不再鎖死 main.c，只要有「行號:列號: error」就抓！
         const errorPattern = /.*?:(\d+):(\d+):\s+(error|warning):\s+(.*)/g;
         let match;
         const annotations = [];
@@ -254,11 +254,11 @@ function triggerProactiveHelp(aiData) {
     // 3. 載入題目資訊 (如果這步失敗，代表後端沒開)
     // ==========================================
     fetch(`http://localhost:5000/api/levels/${currentLevelId}`, {
-    credentials: 'include' // 🌟 GET 請求也需要放第二個參數把 Cookie 帶上
+    credentials: 'include' //  GET 請求也需要放第二個參數把 Cookie 帶上
     })
     .then(res => res.json())
     .then(data => {
-        // 🌟 關鍵修正：檢查 data 是否存在且直接包含 level_id (因為你的後端回傳是扁平的)
+        //  檢查 data 是否存在且直接包含 level_id 
         if (data && data.level_id) {
             // 1. 更新標題 (直接用 data.xxx，不要用 data.level.xxx)
             const titleEl = document.querySelector('.level-title');
@@ -292,7 +292,7 @@ function triggerProactiveHelp(aiData) {
             let exampleHtml = "";
             if (data.examples && Array.isArray(data.examples) && data.examples.length > 0) {
                 
-                // 🌟 關鍵淨化：
+                //  關鍵淨化：
                 // 1. .replace(/　/g, ' ') -> 把所有全形空白替換成半形空白
                 // 2. .trim() -> 去除前後多餘空白
                 // 3. + "\n" -> 強制加上換行符號，確保 scanf 順利吞下最後一個數字
@@ -401,7 +401,7 @@ function triggerProactiveHelp(aiData) {
 
     function startAIAnalysisWithProgress() {
         dialogText.innerHTML = `
-            穿山甲大腦正在努力為你分析原因... 🧠<br>
+            穿山甲正在努力分析原因... <br>
             <div style="margin-top: 15px; background: #ffd1dc; border-radius: 10px; height: 14px; overflow: hidden; border: 1px solid #ffb7c5; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
                 <div id="ai-progress-fill" style="background: linear-gradient(90deg, #ff9a9e 0%, #ff69b4 100%); width: 0%; height: 100%; transition: width 0.5s ease; border-radius: 10px;"></div>
             </div>
@@ -423,11 +423,11 @@ function triggerProactiveHelp(aiData) {
             }
         }, 500);
 
-        // 🌟 發送請求，但不用等它慢慢算完！
+        // 發送請求，但不用等它慢慢算完！
         fetch('http://localhost:5000/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', // 🌟 加上這行帶入 Cookie
+            credentials: 'include', //  加上這行帶入 Cookie
             body: JSON.stringify({ level_id: currentLevelId, code: editor.getValue(), error_message: currentRawError })
         })
         .then(res => res.json())
@@ -446,7 +446,7 @@ function triggerProactiveHelp(aiData) {
         });
     }
 
-    // 🌟 新增：讓 WebSocket 呼叫的完成處理函數
+    //讓 WebSocket 呼叫的完成處理函數
     function finishAIAnalysis(data) {
         clearInterval(progressInterval);
         const progressFill = document.getElementById('ai-progress-fill');
@@ -624,10 +624,10 @@ if (detectBox) {
     const chatInput = document.getElementById('chat-input'), sendBtn = document.getElementById('send-btn'), history = document.getElementById('chat-history');
     let currentChatLog = [];
     
-    // 🌟 新增：宣告會話 ID，為了未來多會話功能鋪路，目前先寫死 default
+    // 宣告會話 ID，為了未來多會話功能鋪路，目前先寫死 default
     let currentSessionId = 'default'; 
 
-    // 🌟 初始化時向後端請求歷史紀錄
+    // 初始化時向後端請求歷史紀錄
     fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
         credentials: 'include' 
     })
@@ -657,16 +657,16 @@ if (detectBox) {
         history.scrollTop = history.scrollHeight;
         if (save && !isLevelPassed && (sender === 'user' || sender === 'ai')) {
             currentChatLog.push({ role: sender === 'ai' ? 'assistant' : 'user', content: text });
-            // 🌟 已移除 LocalStorage safeSet
+            //  已移除 LocalStorage safeSet
         }
     }
 
-    // 🌟 齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
+    //  齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
     const clearChatBtn = document.getElementById('clear-chat-btn');
     if (clearChatBtn) {
         clearChatBtn.addEventListener('click', () => {
             if (confirm("確定要清空對話紀錄嗎？（紀錄將從畫面上隱藏）")) {
-                // 🌟 呼叫軟刪除 API
+                //  呼叫軟刪除 API
                 fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
                     method: 'DELETE',
                     credentials: 'include'
@@ -707,7 +707,7 @@ if (detectBox) {
             method: 'POST', 
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include', 
-            // 🌟 送出時帶上 session_id
+            //  送出時帶上 session_id
             body: JSON.stringify({ 
                 level_id: currentLevelId, 
                 session_id: currentSessionId,
@@ -805,7 +805,7 @@ if (detectBox) {
     }
 
     // ==========================================
-    // 🌟 8. 程式視覺化播放器控制邏輯 (後端 Trace 串接版)
+    //  8. 程式視覺化播放器控制邏輯 (後端 Trace 串接版)
     // ==========================================
     const openVisBtn = document.getElementById('open-visualizer-btn');
     const closeVisBtn = document.getElementById('close-visualize-btn');
@@ -814,7 +814,7 @@ if (detectBox) {
     
     const btnVisPrev = document.getElementById('btn-vis-prev');
     const btnVisNext = document.getElementById('btn-vis-next');
-    const btnVisPlay = document.getElementById('btn-vis-play'); // 🌟 抓取播放按鈕
+    const btnVisPlay = document.getElementById('btn-vis-play'); //  抓取播放按鈕
     const visStepIndicator = document.getElementById('vis-step-indicator');
     const visAnimStage = document.getElementById('visualize-anim-stage');
 
@@ -926,7 +926,7 @@ if (detectBox) {
         btnVisNext.disabled = (stepIndex === dynamicTraceData.length - 1);
         btnVisNext.style.opacity = (stepIndex === dynamicTraceData.length - 1) ? "0.5" : "1";
 
-        // 🌟 新增：更新進度條寬度百分比
+        //  更新進度條寬度百分比
         const progressBar = document.getElementById('vis-progress-bar');
         if (progressBar && dynamicTraceData.length > 0) {
             // 計算比例：(目前步數 / 總步數-1) * 100
@@ -936,7 +936,7 @@ if (detectBox) {
             progressBar.style.width = `${progressPercent}%`;
         }
 
-        // 🌟 新增：同步更新終端機畫面 (加入可視化空白)
+        // 同步更新終端機畫面 (加入可視化空白)
         const terminalEl = document.getElementById('vis-terminal-content');
         if (terminalEl) {
             // 1. 先用我們寫好的 escapeHTML 把特殊字元跳脫，避免 HTML 標籤被破壞
@@ -980,7 +980,7 @@ if (detectBox) {
                         </div>
                     `;
                 } else {
-                    // 🌟 新增：判斷是否為指標 (簡單判斷：值是否以 0x 開頭的十六進位字串)
+                    // 判斷是否為指標 (簡單判斷：值是否以 0x 開頭的十六進位字串)
                     const isPointer = typeof val === 'string' && val.startsWith('0x');
                     
                     if (isPointer) {
@@ -993,7 +993,7 @@ if (detectBox) {
                             </div>
                         `;
                     } else {
-                        // --- 一般變數的樣式 (保持原本的藍色風格) ---
+                        // --- 一般變數的樣式  ---
                         scalarsHtml += `
                             <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
                                 <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
@@ -1059,7 +1059,7 @@ if (detectBox) {
 
         const targetEl = document.getElementById(targetId);
         if (targetEl) {
-            // 🌟 核心修正：讓滾動容器自動捲動，把變化的元素「置中」顯示！
+            //  讓滾動容器自動捲動，把變化的元素「置中」顯示！
             targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
             targetEl.style.transform = 'scale(1.1)';
@@ -1131,9 +1131,9 @@ if (detectBox) {
         if (currentStep < dynamicTraceData.length - 1) { currentStep++; renderStep(currentStep); }
     });
 
-    // 🌟 綁定自動播放按鈕
+    //  綁定自動播放按鈕
     if (btnVisPlay) btnVisPlay.addEventListener('click', toggleVisPlay);
-    // 🌟 新增：綁定進度條的點擊跳轉 (Seek) 功能
+    // 綁定進度條的點擊跳轉功能
     // ==========================================
     const progressContainer = document.getElementById('vis-progress-container');
     if (progressContainer) {
@@ -1165,7 +1165,7 @@ if (detectBox) {
     if (openVisBtn) {
         openVisBtn.addEventListener('click', () => {
             if (visOverlay) {
-                // 🌟 新增：每次打開時重置為記憶體視角
+                // 每次打開時重置為記憶體視角
                 initVisualizerEditor();
                 const codeStr = editor.getValue();
                 
@@ -1174,13 +1174,13 @@ if (detectBox) {
                 }
                 
                 visOverlay.classList.add('active');
-                // 🌟 修復嚴重壓縮：Ace Editor 在隱藏狀態下會計算錯尺寸，必須在畫面顯示後強制重繪
+                //  修復嚴重壓縮：Ace Editor 在隱藏狀態下會計算錯尺寸，必須在畫面顯示後強制重繪
                 if (visualizerEditor) {
                     setTimeout(() => visualizerEditor.resize(), 50);
                 }
                 
                 visAnimStage.style.position = 'relative';
-                // 🌟 將 Lottie 容器放進 dynamic-content 這個可滾動的 div 裡面
+                //  將 Lottie 容器放進 dynamic-content 這個可滾動的 div 裡面
                 visAnimStage.innerHTML = `
                     <div id="vis-dynamic-content" style="width: 100%; height: 100%; overflow-y: auto; position: relative;">
                         <div id="vis-inner-content" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 100%; padding: 20px;">
@@ -1198,7 +1198,7 @@ if (detectBox) {
                     renderer: 'svg',
                     loop: true,
                     autoplay: true,
-                    // 👇 👇 👇 記得確認這裡是你準備好的 JSON 路徑
+                    //  記得確認這裡是你準備好的 JSON 路徑
                     path: './assets/character/Happy_Dog.json' 
                 });
 
@@ -1206,14 +1206,14 @@ if (detectBox) {
                 btnVisNext.disabled = true;
                 visStepIndicator.innerText = "載入中...";
 
-                // 🌟 關鍵修改：將真正的 currentLevelInputData 傳給後端！
+                // 將真正的 currentLevelInputData 傳給後端！
                 fetch('http://localhost:5000/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
                     body: JSON.stringify({ 
                         code: codeStr,
-                        input_data: currentLevelInputData // 👈 就是加了這行
+                        input_data: currentLevelInputData 
                     })
                 })
                 .then(res => res.json())
@@ -1251,7 +1251,7 @@ if (detectBox) {
     });
 
     // ==========================================
-    // 🌟 9. 視覺化視窗：三個區塊的拖曳縮放功能
+    //  9. 視覺化視窗：三個區塊的拖曳縮放功能
     // ==========================================
     const visResX = document.getElementById('vis-resizer-x');
     const visCodePanel = document.getElementById('vis-code-panel');
@@ -1326,7 +1326,7 @@ if (detectBox) {
     });
     
     // ==========================================
-    // 🌟 10. 系統設定面板互動邏輯
+    //  10. 系統設定面板互動邏輯
     // ==========================================
     const settingsBtn = document.getElementById('settings-btn');
     const settingsOverlay = document.getElementById('settings-overlay');
