@@ -40,7 +40,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
                         # 擷取 summary 的前 50 個字作為核心搜尋關鍵字，避免雜訊
                         core_summary = cached_data.get('summary', '')[:50]
                         search_query = f"{core_summary} C語言"
-                        cached_data["trusted_links"] = await get_links_for_dashboard(search_query)
+                        cached_data["trusted_links"] = await get_links_for_dashboard(search_query, feature_name="學習診斷")
                         
                         # 🌟 寫回資料庫！下次進來就不會再重跑了！
                         update_query = "UPDATE analysis_cache SET analysis_data = $1 WHERE user_id = $2 AND level_id = $3"
@@ -87,7 +87,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             # 3. RAG 檢索推薦連結 (使用乾淨的短字串搜尋)
             core_summary = report_data.get("summary", "")[:50]
             search_query = f"{core_summary} C語言"
-            trusted_links = await get_links_for_dashboard(search_query)
+            trusted_links = await get_links_for_dashboard(search_query, feature_name="學習診斷 (新分析)")
             report_data["trusted_links"] = trusted_links
 
             # 4. 更新快取

@@ -257,7 +257,7 @@ function addLiveFeedEvent(payload) {
   // 雙行式排版：上行 (玩家 + 時間) / 下行 (事件內容)
   li.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--muted);">
-      <strong style="color: #437699; font-size: 0.85rem;">🧑‍💻 ${payload.username}</strong>
+      <strong style="color: #437699; font-size: 0.85rem;"> ${payload.username}</strong>
       <span style="font-family: monospace;">${timeStr}</span>
     </div>
     <div style="font-size: 0.9rem; color: var(--text-title); line-height: 1.5; word-break: break-word;">

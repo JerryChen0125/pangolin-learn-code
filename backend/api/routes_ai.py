@@ -37,7 +37,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             
             # 檢索教材
-            retrieved_docs = await get_context_for_tutor(safe_message)
+            retrieved_docs = await get_context_for_tutor(safe_message, feature_name="AI 聊天室")
             safe_docs = (retrieved_docs[:2000] + "\n...(知識庫過長已截斷)") if retrieved_docs else ""
             
             # 🌟 修正：改用專為聊天室設計的 CHAT_SYSTEM_PROMPT
@@ -150,7 +150,7 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
             level_desc = level_info['description'] if level_info else '未知題目描述'
             
             search_query = safe_error if safe_error else "C語言 基礎 語法 迴圈"
-            retrieved_docs = await get_context_for_tutor(search_query)
+            retrieved_docs = await get_context_for_tutor(search_query, feature_name=" 背景任務")
             safe_docs = retrieved_docs[:2000]
 
             formatted_system_prompt = SCAFFOLD_SYSTEM_PROMPT.format(

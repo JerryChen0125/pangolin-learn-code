@@ -492,9 +492,22 @@ function triggerProactiveHelp(aiData) {
 
     // ==========================================
     // 6. 執行判題
-    // ==========================================
     let currentRawError = "";
+    let isJudging = false; // 防護鎖：用變數直接擋住微秒級的連點
+
     document.getElementById('btn-play')?.addEventListener('click', () => {
+        // 如果已經在判題中，直接退出，無視任何後續點擊
+        if (isJudging) return;
+        isJudging = true;
+        
+        // 點擊當下立刻清除殘留的提示框計時器，防止堆疊
+        clearTimeout(guidanceTimeout); 
+
+        const btnPlay = document.getElementById('btn-play');
+        if (btnPlay) {
+            btnPlay.disabled = true; // 畫面依然上鎖
+        }
+
         const judgeTab = document.getElementById('btn-tab-judge') || document.querySelector('[data-target="tab-judge"]');
         const detectTab = document.getElementById('btn-tab-detect') || document.querySelector('[data-target="tab-detect"]');
         const judgeBox = document.getElementById('tab-judge');
@@ -508,7 +521,7 @@ function triggerProactiveHelp(aiData) {
         fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', // 🌟 加上這行帶入 Cookie
+            credentials: 'include', 
             body: JSON.stringify({ code: editor.getValue(), time_spent: timeSpentSec })
         })
         .then(res => res.json())
@@ -531,7 +544,6 @@ function triggerProactiveHelp(aiData) {
                 localStorage.removeItem(codeKey);
                 //localStorage.removeItem(chatKey);
 
-                const btnPlay = document.getElementById('btn-play');
                 if (btnPlay) {
                     btnPlay.disabled = true;
                     btnPlay.innerText = "✅ 已通關";
@@ -545,17 +557,34 @@ function triggerProactiveHelp(aiData) {
                 if (detectBox) detectBox.innerHTML = `<pre style="color: #ef4444; white-space: pre-wrap; font-family: monospace; padding: 15px;">${escapeHTML(currentRawError)}</pre>`;
                 if (detectTab) detectTab.click();
                 
-                // 🌟 核心修改：只有在「非主動介入」的情況下，才跳出詢問視窗
+                // 只有在「非主動介入」的情況下，才跳出詢問視窗
                 if (!data.is_proactive) {
-                    guidanceTimeout = setTimeout(() => triggerGuidance(), 1500); 
+                    guidanceTimeout = setTimeout(() => {
+                        triggerGuidance();
+                        
+                        // 一般報錯，等 1.5 秒提示框跳出時再解鎖
+                        if (btnPlay) btnPlay.disabled = false;
+                        isJudging = false; 
+                    }, 1500); 
                 } else {
                     console.log("偵測到即將進行主動關懷，跳過普通詢問步驟。");
-                    // 也可以在介面上給一點提示，讓學生知道穿山甲正在趕來的路上
                     if (judgeBox) judgeBox.innerHTML += `<p style="color: #ff69b4; padding-left: 15px;">穿山甲正在分析你的程式碼結構...</p>`;
+                    
+                    // AI 主動介入時，設定 3 秒保底解鎖時間
+                    setTimeout(() => {
+                        if (btnPlay) btnPlay.disabled = false;
+                        isJudging = false;
+                    }, 3000);
                 }
             }
         })
-        .catch(() => { if (judgeBox) judgeBox.innerHTML = "<p style='color: #ef4444; padding: 15px;'>❌ 連線失敗</p>"; });
+        .catch(() => { 
+            if (judgeBox) judgeBox.innerHTML = "<p style='color: #ef4444; padding: 15px;'>❌ 連線失敗</p>"; 
+            
+            //  連線出錯：解鎖
+            if (btnPlay) btnPlay.disabled = false;
+            isJudging = false; 
+        });
     });
 
     // ==========================================
