@@ -22,6 +22,7 @@
         <a href="#overview" class="nav-link active" data-view="overview">總覽</a>
         <a href="#levels" class="nav-link" data-view="level">關卡分析</a>
         <a href="#players" class="nav-link" data-view="player">玩家分析</a>
+        <a href="#backup" class="nav-link" data-view="backup">系統備份與還原</a>
       </nav>
 
       <!-- 🌟 側欄抽屜式即時動態牆 -->
@@ -363,6 +364,73 @@
             </div>
           </article>
         </div>
+      </section>
+
+      <!-- 系統備份與還原視圖 -->
+      <section class="page-view is-hidden" id="backupView">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow">System Backup</span>
+            <h3>資料庫備份與還原</h3>
+          </div>
+        </div>
+
+        <div class="view-layout" style="grid-template-columns: 1fr 1fr;">
+          <!-- 左側：自動備份設定 -->
+          <article class="panel">
+            <div class="panel-header">
+              <div>
+                <span class="panel-kicker">Settings</span>
+                <h3>自動備份設定</h3>
+              </div>
+            </div>
+            <div style="padding: 16px; background: rgba(255,255,255,0.5); border-radius: 12px; margin-bottom: 16px;">
+              <label style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-weight: bold; cursor: pointer;">
+                <input type="checkbox" id="autoBackupEnable" style="width: 18px; height: 18px;" />
+                啟用每日自動備份
+              </label>
+              <div style="display: flex; flex-direction: column; gap: 6px;">
+                <label style="color: var(--muted); font-size: 0.9rem;">執行時間 (24小時制)</label>
+                <input type="time" id="autoBackupTime" value="03:00" style="padding: 8px; border-radius: 8px; border: 1px solid var(--panel-border); width: 120px;" />
+              </div>
+            </div>
+            <div style="display: flex; gap: 10px; flex-direction: column;">
+              <button class="primary-btn" id="btnSaveConfig" style="width: 100%;">儲存設定</button>
+            </div>
+          </article>
+
+          <!-- 右側：手動備份 -->
+          <article class="panel" style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+             <h3 style="margin-bottom: 16px;">建立即時備份</h3>
+             <p style="color: var(--muted); margin-bottom: 24px; font-size: 0.95rem;">將當前的所有資料、對話、提交紀錄完整匯出至伺服器硬碟中。</p>
+             <button class="primary-btn" id="btnManualBackup" style="width: 80%;">🚀 立即執行備份</button>
+          </article>
+        </div>
+
+        <!-- 備份檔案列表 -->
+        <article class="panel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-kicker">Backup Files</span>
+              <h3>伺服器備份檔清單</h3>
+            </div>
+          </div>
+          <div class="table-wrap" style="max-height: 400px; overflow-y: auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>檔案名稱</th>
+                  <th>大小 (MB)</th>
+                  <th>建立時間</th>
+                  <th style="text-align: center;">危險操作</th>
+                </tr>
+              </thead>
+              <tbody id="backupTable">
+                <!-- JS 生成 -->
+              </tbody>
+            </table>
+          </div>
+        </article>
       </section>
     </main>
   </div>

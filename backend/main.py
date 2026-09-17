@@ -22,6 +22,7 @@ from api import routes_user
 from api import routes_analysis
 from api import routes_pretest
 from api import routes_admin
+from api import routes_backup
 
 load_dotenv()
 
@@ -36,6 +37,7 @@ async def startup_event():
     asyncio.create_task(init_knowledge_base())
     #  在伺服器啟動時，也一併啟動背景監控任務
     asyncio.create_task(proactive_monitoring_task())
+    asyncio.create_task(routes_backup.auto_backup_task()) #啟動自動備份
 
 # 伺服器關閉時安全釋放連線池
 @app.on_event("shutdown")
@@ -100,3 +102,4 @@ app.include_router(websockets.router)
 app.include_router(routes_analysis.router)
 app.include_router(routes_pretest.router)
 app.include_router(routes_admin.router)
+app.include_router(routes_backup.router)

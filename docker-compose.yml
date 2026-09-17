@@ -45,12 +45,12 @@ services:
     ports:
       - "5000:5000"
     environment:
-      # 🌟 這裡根據你的 db 服務設定進行了對齊
       - DATABASE_URL=postgresql://root:123321@db:5432/db
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - JUDGE_URL=http://judge_worker:5001  # 告訴後端判題機在哪裡
       - TZ=Asia/Taipei  # 強制使用台北時區
-      - HF_HOME=/root/.cache/huggingface  # 🌟 指定 HuggingFace 模型的快取路徑
+      - HF_HOME=/root/.cache/huggingface  #  指定 HuggingFace 模型的快取路徑
+      - BACKUP_PASSWORD=${BACKUP_PASSWORD}  # 將 .env 的密碼傳入容器
     depends_on:
       - db
       - judge_worker # 確保判題機先啟動
@@ -58,11 +58,12 @@ services:
       - ./backend:/app
       - ./knowledge:/knowledge
       - ./pangolin_vdb:/app/pangolin_vdb
-      - hf_cache:/root/.cache/huggingface # 🌟將模型快取掛載出來，避免每次重抓
+      - hf_cache:/root/.cache/huggingface # 將模型快取掛載出來，避免每次重抓
+      - ./db_backup:/app/backup   # 掛載備份資料夾
     networks:
       - public_net    # 需要連接外部與前端
       - judge_net     # 也需要連接判題內網來下指令
-    # 🌟 之前完全沒設定，container 就不會拿到 GPU，即使宿主機驅動跟 nvidia-container-toolkit 都裝好也沒用
+    #  之前完全沒設定，container 就不會拿到 GPU，即使宿主機驅動跟 nvidia-container-toolkit 都裝好也沒用
     deploy:
       resources:
         reservations:

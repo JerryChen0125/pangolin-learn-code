@@ -11,6 +11,7 @@ const state = {
   levelSortAsc: true, 
   playerSortCol: "tokens",
   playerSortAsc: false,
+  backupPassword: null // 用來暫存已驗證的備份密碼
 };
 
 const els = {
@@ -41,6 +42,13 @@ const els = {
   submitSuccessRate: document.getElementById("submitSuccessRate"),
   avgPassTime: document.getElementById("avgPassTime"),
   levelActiveRatio: document.getElementById("levelActiveRatio"),
+  // --- 系統備份與還原 ---
+  backupView: document.getElementById("backupView"),
+  backupTable: document.getElementById("backupTable"),
+  autoBackupEnable: document.getElementById("autoBackupEnable"),
+  autoBackupTime: document.getElementById("autoBackupTime"),
+  btnSaveConfig: document.getElementById("btnSaveConfig"),
+  btnManualBackup: document.getElementById("btnManualBackup"),
   
   // --- AI 與成本監控 (替換後的新元素) ---
   aiChatTotal: document.getElementById("aiChatTotal"),
@@ -90,9 +98,16 @@ async function setActiveView(view) {
   document.querySelectorAll(".nav-link").forEach((el) => {
     el.classList.toggle("active", el.dataset.view === view);
   });
+  
   els.overviewView.classList.toggle("is-hidden", view !== "overview");
   els.levelView.classList.toggle("is-hidden", view !== "level");
   els.playerView.classList.toggle("is-hidden", view !== "player");
+  els.backupView.classList.toggle("is-hidden", view !== "backup"); // 控制備份視圖顯示/隱藏
+
+  // 如果切換到備份頁面，則執行讀取備份檔案清單的函式
+  if (view === "backup") {
+    loadBackupData();
+  }
 
   if (!data) return; // 新增防呆
   
@@ -696,11 +711,38 @@ function renderCharts() {
 }
 
 document.querySelectorAll(".nav-link").forEach((link) => {
-  link.addEventListener("click", (event) => {
+  link.addEventListener("click", async (event) => {
     event.preventDefault();
+    const targetView = link.dataset.view;
+
+    //  攔截：如果點擊的是備份頁面，且尚未驗證過密碼
+    if (targetView === "backup" && !state.backupPassword) {
+      const pwd = prompt("請輸入系統備份與還原專用密碼：");
+      if (!pwd) return; // 按下取消
+
+      try {
+        const res = await fetch("http://localhost:5000/api/admin/backups/verify", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ password: pwd })
+        });
+        
+        if (!res.ok) {
+          alert("備份專用密碼錯誤，拒絕存取！");
+          return; // 密碼錯誤，中斷切換畫面
+        }
+        
+        state.backupPassword = pwd; // 驗證成功，暫存密碼
+      } catch (err) {
+        alert("伺服器連線異常");
+        return;
+      }
+    }
+
     document.querySelectorAll(".nav-link").forEach((item) => item.classList.remove("active"));
     link.classList.add("active");
-    setActiveView(link.dataset.view);
+    setActiveView(targetView);
   });
 });
 
@@ -921,3 +963,114 @@ sidebarFeedHeader.addEventListener('click', () => {
     sidebarFeedIcon.style.transform = 'rotate(0deg)'; 
   }
 });
+
+// ==================== 備份系統邏輯 ====================
+async function loadBackupData() {
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/backups", { credentials: "include" });
+    if (res.ok) {
+      const data = await res.json();
+      els.autoBackupEnable.checked = data.config.auto_enabled;
+      els.autoBackupTime.value = data.config.backup_time;
+      
+      if (data.backups.length === 0) {
+        els.backupTable.innerHTML = `<tr><td colspan="4" style="text-align:center; color:var(--muted);">目前伺服器上沒有任何備份檔</td></tr>`;
+      } else {
+        els.backupTable.innerHTML = data.backups.map(b => `
+          <tr>
+            <td style="font-family: monospace;">${b.filename}</td>
+            <td>${b.size_mb} MB</td>
+            <td>${b.created_at}</td>
+            <td style="text-align: center;">
+              <button class="ghost-btn" style="color: #d81b60; border-color: #d81b60; padding: 6px 12px; font-size: 0.85rem;" onclick="promptRestore('${b.filename}')">執行還原</button>
+            </td>
+          </tr>
+        `).join("");
+      }
+    }
+  } catch (err) {
+    console.error("載入備份清單失敗", err);
+  }
+}
+
+// 儲存自動備份設定
+els.btnSaveConfig?.addEventListener("click", async () => {
+  if (!confirm("確定要儲存自動備份設定嗎？")) return;
+  
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/backups/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        password: state.backupPassword, // 使用暫存的密碼
+        auto_enabled: els.autoBackupEnable.checked,
+        backup_time: els.autoBackupTime.value
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert(data.message);
+    } else {
+      alert("設定失敗: " + data.detail);
+    }
+  } catch(e) {
+    alert("連線異常");
+  }
+});
+
+// 手動備份
+els.btnManualBackup?.addEventListener("click", async () => {
+  if (!confirm("確定要建立即時備份嗎？這將會花費一點時間。")) return;
+  
+  els.btnManualBackup.textContent = "備份中，請稍候...";
+  els.btnManualBackup.disabled = true;
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/backups/create", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ password: state.backupPassword }) // 使用暫存的密碼
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert(`備份成功！檔案名稱：${data.file}`);
+      loadBackupData();
+    } else {
+      alert("備份失敗: " + data.detail);
+    }
+  } catch(e) {
+    alert("連線異常");
+  } finally {
+    els.btnManualBackup.textContent = "🚀 立即執行備份";
+    els.btnManualBackup.disabled = false;
+  }
+});
+
+// 執行還原 (透過 Window 彈窗防呆)
+window.promptRestore = async function(filename) {
+  const confirmMsg = `⚠️ 嚴重警告 ⚠️\n\n您確定要將資料庫還原為【${filename}】嗎？\n\n此操作「完全不可逆」，現在資料庫內的所有資料將會被徹底覆蓋且無法救援！\n\n請按「確定」執行還原。`;
+  
+  if (!confirm(confirmMsg)) return; // 改為 confirm，不需再輸入密碼
+  
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/backups/restore", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ 
+        password: state.backupPassword, // 使用暫存的密碼
+        filename: filename 
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert(data.message + "\n\n建議您重新整理頁面以獲取最新數據。");
+      window.location.reload();
+    } else {
+      alert("還原失敗: " + data.detail);
+    }
+  } catch(e) {
+    alert("連線異常");
+  }
+};
