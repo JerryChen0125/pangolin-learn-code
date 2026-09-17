@@ -981,8 +981,9 @@ async function loadBackupData() {
             <td style="font-family: monospace;">${b.filename}</td>
             <td>${b.size_mb} MB</td>
             <td>${b.created_at}</td>
-            <td style="text-align: center;">
-              <button class="ghost-btn" style="color: #d81b60; border-color: #d81b60; padding: 6px 12px; font-size: 0.85rem;" onclick="promptRestore('${b.filename}')">執行還原</button>
+            <td style="text-align: center; display: flex; justify-content: center; gap: 8px;">
+              <button class="ghost-btn" style="color: #437699; border-color: #437699; padding: 6px 12px; font-size: 0.85rem;" onclick="promptRestore('${b.filename}')">還原</button>
+              <button class="ghost-btn" style="color: #d81b60; border-color: #d81b60; padding: 6px 12px; font-size: 0.85rem;" onclick="promptDelete('${b.filename}')">刪除</button>
             </td>
           </tr>
         `).join("");
@@ -1069,6 +1070,32 @@ window.promptRestore = async function(filename) {
       window.location.reload();
     } else {
       alert("還原失敗: " + data.detail);
+    }
+  } catch(e) {
+    alert("連線異常");
+  }
+};
+
+// 執行刪除備份檔
+window.promptDelete = async function(filename) {
+  if (!confirm(`確定要刪除備份檔【${filename}】嗎？\n刪除後將無法恢復！`)) return;
+  
+  try {
+    const res = await fetch("http://localhost:5000/api/admin/backups/delete", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ 
+        password: state.backupPassword, // 使用暫存的密碼
+        filename: filename 
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      alert(data.message);
+      loadBackupData(); // 刪除成功後自動重新整理清單
+    } else {
+      alert("刪除失敗: " + data.detail);
     }
   } catch(e) {
     alert("連線異常");
