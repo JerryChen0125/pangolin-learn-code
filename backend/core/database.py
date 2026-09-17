@@ -39,6 +39,7 @@ async def close_async_pool():
     global async_pool
     if async_pool:
         await async_pool.close()
+        async_pool = None
         print("🔌 資料庫非同步連線池已安全關閉")
 
 async def get_async_db_connection():
