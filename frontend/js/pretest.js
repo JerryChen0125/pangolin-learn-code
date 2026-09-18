@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     
     // 🌟 狀態檢查
     try {
-        const statusRes = await fetch('http://localhost:5000/api/pretest/status', { credentials: 'include' });
+        const statusRes = await fetch('/api/pretest/status', { credentials: 'include' });
         if (statusRes.ok) {
             const statusData = await statusRes.json();
             
@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // 取得題目
     try {
-        const res = await fetch('http://localhost:5000/api/pretest/questions', { credentials: 'include' });
+        const res = await fetch('/api/pretest/questions', { credentials: 'include' });
         if (res.ok) {
             const data = await res.json();
             questions = data.questions;
@@ -205,7 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             btnSubmit.innerText = "傳送中...";
 
             try {
-                const res = await fetch('http://localhost:5000/api/pretest/submit', {
+                const res = await fetch('/api/pretest/submit', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',

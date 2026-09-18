@@ -11,7 +11,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!userId) userId = "1"; 
 
     // 建立連線
-    const ws = new WebSocket(`ws://localhost:5000/ws/${userId}`);
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/${userId}`);
     ws.onopen = () => console.log(`🔗 WebSocket 已連線，頻道：${userId}`);
     ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
@@ -117,7 +118,7 @@ function triggerProactiveHelp(aiData) {
             if (!code || isLevelPassed) return;
 
             //  核心 1：無論 AI 開關是否開啟，永遠在背景執行 GCC 檢測以畫出紅線
-            fetch('http://localhost:5000/api/lint', {
+            fetch('/api/lint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include', 
@@ -141,7 +142,7 @@ function triggerProactiveHelp(aiData) {
                 // 顯示載入中狀態
                 detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>🤖 穿山甲大腦正在掃描程式碼...</p>";
 
-                fetch('http://localhost:5000/api/ai-detect', {
+                fetch('/api/ai-detect', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
@@ -253,7 +254,7 @@ function triggerProactiveHelp(aiData) {
     // ==========================================
     // 3. 載入題目資訊 (如果這步失敗，代表後端沒開)
     // ==========================================
-    fetch(`http://localhost:5000/api/levels/${currentLevelId}`, {
+    fetch(`/api/levels/${currentLevelId}`, {
     credentials: 'include' //  GET 請求也需要放第二個參數把 Cookie 帶上
     })
     .then(res => res.json())
@@ -424,7 +425,7 @@ function triggerProactiveHelp(aiData) {
         }, 500);
 
         // 發送請求，但不用等它慢慢算完！
-        fetch('http://localhost:5000/api/scaffold', {
+        fetch('/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include', //  加上這行帶入 Cookie
@@ -544,7 +545,7 @@ function triggerProactiveHelp(aiData) {
         }
         const timeSpentSec = Math.floor((Date.now() - levelStartTime) / 1000);
 
-        fetch(`http://localhost:5000/api/judge/${currentLevelId}`, {
+        fetch(`/api/judge/${currentLevelId}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include', 
@@ -628,7 +629,7 @@ if (detectBox) {
     let currentSessionId = 'default'; 
 
     // 初始化時向後端請求歷史紀錄
-    fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
+    fetch(`/api/chat/history/${currentLevelId}/${currentSessionId}`, {
         credentials: 'include' 
     })
     .then(res => res.json())
@@ -667,7 +668,7 @@ if (detectBox) {
         clearChatBtn.addEventListener('click', () => {
             if (confirm("確定要清空對話紀錄嗎？（紀錄將從畫面上隱藏）")) {
                 //  呼叫軟刪除 API
-                fetch(`http://localhost:5000/api/chat/history/${currentLevelId}/${currentSessionId}`, {
+                fetch(`/api/chat/history/${currentLevelId}/${currentSessionId}`, {
                     method: 'DELETE',
                     credentials: 'include'
                 })
@@ -703,7 +704,7 @@ if (detectBox) {
         const loadId = 'loading-' + Date.now();
         appendMsg("正在思考中...", 'ai', loadId, false);
 
-        fetch('http://localhost:5000/api/chat', {
+        fetch('/api/chat', {
             method: 'POST', 
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include', 
@@ -1207,7 +1208,7 @@ if (detectBox) {
                 visStepIndicator.innerText = "載入中...";
 
                 // 將真正的 currentLevelInputData 傳給後端！
-                fetch('http://localhost:5000/api/trace', {
+                fetch('/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',

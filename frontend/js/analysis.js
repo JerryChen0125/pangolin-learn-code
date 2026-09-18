@@ -13,7 +13,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =========================================
     async function initDropdown() {
         try {
-            const res = await fetch('http://localhost:5000/api/levels', {
+            const res = await fetch('/api/levels', {
                 credentials: 'include' // 🔑 必須加上身分驗證
             });
 
@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#a88d6c;">啟動時光機中...</div>';
 
         try {
-            const res = await fetch(`http://localhost:5000/api/user/timeline/${levelId}`, {
+            const res = await fetch(`/api/user/timeline/${levelId}`, {
                 credentials: 'include'
             });
             const data = await res.json();
@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function fetchAndRenderAnalysis(levelId) {
 
         try {
-            const res = await fetch(`http://localhost:5000/api/user/analysis/${levelId}`, {
+            const res = await fetch(`/api/user/analysis/${levelId}`, {
                 credentials: 'include'
             });
             const data = await res.json();

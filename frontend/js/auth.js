@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
           // 呼叫你的 backend/main.py 登入 API
-          const response = await fetch('http://localhost:5000/api/login', {
+          const response = await fetch('/api/login', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               credentials: 'include',
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
           // 呼叫你的 backend/main.py 註冊 API
-          const response = await fetch('http://localhost:5000/api/register', {
+          const response = await fetch('/api/register', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ username, email, password })
@@ -170,7 +170,7 @@ if (requestCodeForm) {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/forgot-password/request', {
+      const response = await fetch('/api/forgot-password/request', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -224,7 +224,7 @@ if (resetPasswordForm) {
     }
 
     try {
-      const response = await fetch('http://localhost:5000/api/forgot-password/reset', {
+      const response = await fetch('/api/forgot-password/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

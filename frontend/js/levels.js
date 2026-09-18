@@ -206,7 +206,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     async function fetchTreeData() {
         try {
-            const response = await fetch('http://localhost:5000/api/user/petals', {
+            const response = await fetch('/api/user/petals', {
                 credentials: 'include' 
             });
             if (response.ok) {
@@ -287,7 +287,7 @@ document.addEventListener("DOMContentLoaded", () => {
             playFertilizeEffect();
 
             try {
-                const response = await fetch('http://localhost:5000/api/user/fertilize', {
+                const response = await fetch('/api/user/fertilize', {
                     method: 'POST',
                     credentials: 'include'
                 });
@@ -342,7 +342,7 @@ document.addEventListener("DOMContentLoaded", () => {
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
-                const res = await fetch('http://localhost:5000/api/logout', { 
+                const res = await fetch('/api/logout', { 
                     method: 'POST',
                     credentials: 'include' 
                 });

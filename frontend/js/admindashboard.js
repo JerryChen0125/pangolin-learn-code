@@ -116,7 +116,7 @@ async function setActiveView(view) {
   } else if (view === "level" || view === "player") {
     // 切換分頁時，透過 HTTP 取得最新的關卡與玩家資料
     try {
-      const res = await fetch("http://localhost:5000/api/admin/dashboard", {
+      const res = await fetch("/api/admin/dashboard", {
         credentials: "include"
       });
       
@@ -219,9 +219,9 @@ function setSummary() {
 
 // WebSocket 全端接管連線
 function setupAdminWebSocket() {
-  // 將連線網址強制指向後端 5000 port 的安全通道
+  // 將連線網址強制指向後端 5000 port 的安全通道 (已改為 Nginx 動態轉發)
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const wsUrl = `${protocol}//${window.location.hostname}:5000/ws/admin`;
+  const wsUrl = `${protocol}//${window.location.host}/ws/admin`;
   const ws = new WebSocket(wsUrl);
 
   ws.onopen = () => {
@@ -721,7 +721,7 @@ document.querySelectorAll(".nav-link").forEach((link) => {
       if (!pwd) return; // 按下取消
 
       try {
-        const res = await fetch("http://localhost:5000/api/admin/backups/verify", {
+        const res = await fetch("/api/admin/backups/verify", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
@@ -810,7 +810,7 @@ document.addEventListener('click', async (e) => {
   document.getElementById('chatModal').style.display = 'flex';
   
   try {
-    const res = await fetch(`http://localhost:5000/api/admin/player/${uid}/chats`, {
+    const res = await fetch(`/api/admin/player/${uid}/chats`, {
       credentials: 'include'
     });
     const data = await res.json();
@@ -967,7 +967,7 @@ sidebarFeedHeader.addEventListener('click', () => {
 // ==================== 備份系統邏輯 ====================
 async function loadBackupData() {
   try {
-    const res = await fetch("http://localhost:5000/api/admin/backups", { credentials: "include" });
+    const res = await fetch("/api/admin/backups", { credentials: "include" });
     if (res.ok) {
       const data = await res.json();
       els.autoBackupEnable.checked = data.config.auto_enabled;
@@ -999,7 +999,7 @@ els.btnSaveConfig?.addEventListener("click", async () => {
   if (!confirm("確定要儲存自動備份設定嗎？")) return;
   
   try {
-    const res = await fetch("http://localhost:5000/api/admin/backups/config", {
+    const res = await fetch("/api/admin/backups/config", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -1027,7 +1027,7 @@ els.btnManualBackup?.addEventListener("click", async () => {
   els.btnManualBackup.textContent = "備份中，請稍候...";
   els.btnManualBackup.disabled = true;
   try {
-    const res = await fetch("http://localhost:5000/api/admin/backups/create", {
+    const res = await fetch("/api/admin/backups/create", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -1055,7 +1055,7 @@ window.promptRestore = async function(filename) {
   if (!confirm(confirmMsg)) return; // 改為 confirm，不需再輸入密碼
   
   try {
-    const res = await fetch("http://localhost:5000/api/admin/backups/restore", {
+    const res = await fetch("/api/admin/backups/restore", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
@@ -1081,7 +1081,7 @@ window.promptDelete = async function(filename) {
   if (!confirm(`確定要刪除備份檔【${filename}】嗎？\n刪除後將無法恢復！`)) return;
   
   try {
-    const res = await fetch("http://localhost:5000/api/admin/backups/delete", {
+    const res = await fetch("/api/admin/backups/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       credentials: "include",

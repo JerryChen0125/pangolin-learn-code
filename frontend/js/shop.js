@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     setupCategorySwitching(); // 啟動選單切換
     
-    // 🌟 側邊欄切換的邏輯 
+    //  側邊欄切換的邏輯 
     function setupCategorySwitching() {
         const categories = document.querySelectorAll('.category-item');
         const listHeader = document.querySelector('.list-header');
@@ -84,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function fetchUserInventory() {
     try {
         // 1. 取得礦石 (對應後端的 own_crystal)
-        const resOres = await fetch('http://localhost:5000/api/user/petals', {
+        const resOres = await fetch('/api/user/petals', {
             credentials: 'include' // 補上通行證
         });
         if (resOres.ok) {
@@ -95,8 +95,8 @@ async function fetchUserInventory() {
         }
 
         // 2. 取得肥料 (對應後端的 fertilizer)
-        const resProfile = await fetch('http://localhost:5000/api/user/profile', {
-            credentials: 'include' // 🌟 加上這行，確保帶上 cookie 以獲取正確的用戶資料
+        const resProfile = await fetch('/api/user/profile', {
+            credentials: 'include' //  加上這行，確保帶上 cookie 以獲取正確的用戶資料
         });
         if (resProfile.ok) {
             const dataProfile = await resProfile.json();
@@ -117,8 +117,7 @@ async function fetchUserInventory() {
 
 async function fetchShopItems() {
     try {
-        // 🌟 修正為與其他頁面相同的絕對路徑
-        const response = await fetch('http://localhost:5000/api/shop', {
+        const response = await fetch('/api/shop', {
             credentials: 'include' // 補上通行證
         });
         if (!response.ok) throw new Error('API 連線失敗');
@@ -126,7 +125,7 @@ async function fetchShopItems() {
         renderShopItems(data.items);
     } catch (error) {
         console.log('無法連接 API，啟用測試資料');
-        // 👇 將這裡的備用資料改成跟資料庫 db.sql 設定完全一致的 10 花瓣與說明文字
+        //  將這裡的備用資料改成跟資料庫 db.sql 設定完全一致的 10 花瓣與說明文字
         renderShopItems([
             { id: 1, name: '普通肥料', desc: '單價為10礦石，可以增加培育值。', price: 10, icon: '🍃', iconClass: 'icon-green' }
         ]);
@@ -211,8 +210,8 @@ async function handlePurchase() {
 
     if (currentOres >= totalCost) {
         try {
-            // 🌟 修正為與其他頁面相同的絕對路徑，並移除容易引發 CORS 錯誤的 credentials
-            const response = await fetch('http://localhost:5000/api/shop/purchase', {
+            // 並移除容易引發 CORS 錯誤的 credentials
+            const response = await fetch('/api/shop/purchase', {
                 method: 'POST',
                 credentials: 'include',
                 headers: { 'Content-Type': 'application/json' },
@@ -222,7 +221,7 @@ async function handlePurchase() {
             const data = await response.json();
             
             if (response.ok && data.success) {
-                // 🌟 購買成功後，重新跟資料庫抓取最新的礦石與肥料數量，保證畫面同步！
+                //  購買成功後，重新跟資料庫抓取最新的礦石與肥料數量，保證畫面同步！
                 await fetchUserInventory();
                 alert(`購買成功！總共花費 ${totalCost} 礦石`);
                 rows.forEach(row => row.querySelector('.qty-input').value = 0);

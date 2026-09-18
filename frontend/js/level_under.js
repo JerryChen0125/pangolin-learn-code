@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 🌟 前測攔截 (Pretest Guard)
     // =========================================
     try {
-        const checkRes = await fetch('http://localhost:5000/api/pretest/status', { credentials: 'include' });
+        const checkRes = await fetch('/api/pretest/status', { credentials: 'include' });
         if (checkRes.ok) {
             const checkData = await checkRes.json();
             if (!checkData.has_completed) {
@@ -46,7 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =========================================
     async function fetchPetalsInfo() {
         try {
-            const response = await fetch('http://localhost:5000/api/user/petals', {
+            const response = await fetch('/api/user/petals', {
                 credentials: 'include' // 🔑 必須加上
             });
             if (response.status === 401) {
@@ -70,7 +70,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =========================================
     let levelsData = [];
     try {
-        const response = await fetch('http://localhost:5000/api/levels', {
+        const response = await fetch('/api/levels', {
             credentials: 'include' // 🔑 必須加上
         });
         
