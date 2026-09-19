@@ -15,7 +15,7 @@
 body {
     margin: 0;
     padding: 20px;
-    background-image: url('../assets/06.png'); /* 🌟 使用你上傳的櫻花背景 */
+    background-image: url('../assets/06.png'); /*  使用你上傳的櫻花背景 */
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
@@ -41,7 +41,7 @@ body {
 }
 
 /* =========================================
-   🌟 核心：毛玻璃卡片共用樣式 (Glassmorphism)
+    核心：毛玻璃卡片共用樣式 (Glassmorphism)
    ========================================= */
 .glass-card {
     background: var(--glass-bg);

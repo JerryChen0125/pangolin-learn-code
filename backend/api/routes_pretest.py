@@ -15,7 +15,7 @@ async def check_pretest_status(user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 新增：把 answers (作答明細) 一併撈出來
+            #  新增：把 answers (作答明細) 一併撈出來
             record = await conn.fetchrow("SELECT score, answers FROM user_pretest WHERE user_id = $1", user_id)
             if record:
                 # 處理 asyncpg 回傳 JSONB 可能為字串的情況
@@ -26,7 +26,7 @@ async def check_pretest_status(user_id: int = Depends(get_current_user)):
                 return {
                     "has_completed": True, 
                     "score": record["score"], 
-                    "details": ans_data # 🌟 將批改細節傳給前端檢討用
+                    "details": ans_data #  將批改細節傳給前端檢討用
                 }
             else:
                 return {"has_completed": False, "score": None}
@@ -38,7 +38,7 @@ async def get_pretest_questions(user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 新增：從資料庫撈取 explanation 欄位
+            #  新增：從資料庫撈取 explanation 欄位
             query = "SELECT question_id, image_url, question_text, options, explanation FROM pretest_questions ORDER BY question_id ASC;"
             rows = await conn.fetch(query)
             
@@ -55,7 +55,7 @@ async def get_pretest_questions(user_id: int = Depends(get_current_user)):
                     "image": row["image_url"], # 若資料庫為 NULL，這裡會是 None，轉 JSON 後變成 null
                     "text": row["question_text"],
                     "options": opts,
-                    "explanation": row["explanation"] # 🌟 將詳解一起丟給前端
+                    "explanation": row["explanation"] #  將詳解一起丟給前端
                 })
             return {"questions": safe_q}
     except Exception as e:
@@ -67,7 +67,7 @@ async def submit_pretest(req: PretestSubmit, user_id: int = Depends(get_current_
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 資安防護 1 (後端邏輯層)：強制檢查是否已經作答過
+            #  資安防護 1 (後端邏輯層)：強制檢查是否已經作答過
             # 即使駭客繞過前端畫面，直接用 Postman 打 API，也會在這裡被擋下
             existing_record = await conn.fetchrow("SELECT score FROM user_pretest WHERE user_id = $1", user_id)
             if existing_record:
@@ -101,7 +101,7 @@ async def submit_pretest(req: PretestSubmit, user_id: int = Depends(get_current_
                     "is_correct": is_correct
                 }
             
-            # 🌟 資安防護 2 (資料庫層)：寫入成績與作答明細
+            #  資安防護 2 (資料庫層)：寫入成績與作答明細
             # 拿掉原本的 ON CONFLICT DO NOTHING，因為如果發生極端併發攻擊 (Race Condition) 導致重複寫入，
             # 資料庫的 PRIMARY KEY 約束會強制引發例外錯誤，進入下方的 except 區塊，達到完美防禦
             await conn.execute(

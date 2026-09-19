@@ -2,7 +2,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const transitionLayer = document.getElementById('page-transition');
     const startBtn = document.querySelector('a[href="levels.html"]');
 
-    // 🌟 初始化不開心狗狗動畫 (精準指向 character 資料夾)
+    //  初始化不開心狗狗動畫 (精準指向 character 資料夾)
     let dogAnimation;
     const dogContainer = document.getElementById('dog-container');
     
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded', () => {
             renderer: 'svg',
             loop: true,
             autoplay: false,
-            path: 'assets/character/Untitled file.json' // 🌟 確認路徑正確
+            path: 'assets/character/Untitled file.json' //  確認路徑正確
         });
     }
 
@@ -30,7 +30,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 dogContainer.classList.add('run-dog');
             }
 
-            // 3. 🌟 等待 1.5 秒 (1500毫秒) 讓穿山甲跑完，再進行網頁跳轉
+            // 3.  等待 1.5 秒 (1500毫秒) 讓穿山甲跑完，再進行網頁跳轉
             setTimeout(() => {
                 window.location.href = targetUrl;
             }, 3000); 

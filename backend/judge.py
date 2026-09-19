@@ -42,7 +42,7 @@ def lint_c_code(code: str):
     except Exception as e:
         return {"status": "error", "error_message": f"❌ 語法檢查連線失敗: {str(e)}"}
     
-# 🌟 補回：給 AI Reflexion 代理專用的轉發器
+#  補回：給 AI Reflexion 代理專用的轉發器
 def run_c_code(code: str, timeout_seconds: int = 2):
     try:
         response = requests.post(

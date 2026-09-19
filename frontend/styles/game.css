@@ -1,5 +1,5 @@
 /* =========================================
-   🌟 主題色彩變數設定 (增添可愛、粉嫩感)
+    主題色彩變數設定 (增添可愛、粉嫩感)
    ========================================= */
 :root {
     --bg-body: #F8F5F0;          /* ② 整頁背景改成柔和奶油白 */
@@ -256,7 +256,7 @@ body {
         box-shadow 0.25s ease;
 }
 
-/* 🌟 滑鼠懸浮時：工作區完全不位移（不跳動）
+/*  滑鼠懸浮時：工作區完全不位移（不跳動）
    改為邊框顏色稍微飽和加深（或變亮），且底部的軟陰影自然向外微微暈開，
    營造出「視覺焦點聚焦、面板極具分量」的高級遊戲介面質感。 */
 .left-panel:hover,
@@ -272,7 +272,7 @@ body {
 .bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: var(--bg-bottom); }
 
 /* =========================================
-   🌟 Tabs：乾淨現代化風格
+    Tabs：乾淨現代化風格
    ========================================= */
 
 .tabs {
@@ -363,7 +363,7 @@ body {
     filter: none;
 }
 
-/* 🌟 修正：控制面板內部的伸縮與捲動 */
+/*  修正：控制面板內部的伸縮與捲動 */
 .tab-content { 
     flex: 1; 
     padding: 15px; 
@@ -385,13 +385,13 @@ body {
     display: block !important; 
 }
 
-/* 🌟 新增：針對含有程式視覺化區塊的頁籤，強制關閉垂直捲動，消除無意義的滾輪 */
+/*  新增：針對含有程式視覺化區塊的頁籤，強制關閉垂直捲動，消除無意義的滾輪 */
 .tab-pane:has(.vis-tab-container) {
     overflow-y: hidden !important;
 }
 
 /* =========================================
-   🌟 程式編輯器頂部工具列
+    程式編輯器頂部工具列
    ========================================= */
 
 .editor-toolbar {
@@ -576,7 +576,7 @@ body {
 }
 
 /* =========================================
-   🌟 AI 聊天室 (氣泡框與輸入欄修正)
+    AI 聊天室 (氣泡框與輸入欄修正)
    ========================================= */
 
 /* 確保 AI 聊天室的結構不被拉伸破壞 */
@@ -681,17 +681,17 @@ body {
     transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.15));
     
-    /* 🌟 新增：套用上下漂浮的待機動畫 (3秒完整來回一次，無限循環) */
+    /*  新增：套用上下漂浮的待機動畫 (3秒完整來回一次，無限循環) */
     animation: mascot-float 3s ease-in-out infinite;
 }
 
-/* 🌟 新增：定義漂浮的動態軌跡 */
+/*  新增：定義漂浮的動態軌跡 */
 @keyframes mascot-float {
     0%, 100% { transform: translateY(0px); }
     50% { transform: translateY(-12px); } /* 升到最高點 */
 }
 
-/* 🌟 滑鼠移過去時的互動效果 */
+/*  滑鼠移過去時的互動效果 */
 .mascot-container:hover { 
     /* 放大並稍微往上提 */
     transform: scale(1.1) translateY(-5px); 
@@ -716,10 +716,10 @@ body {
    ========================================= */
 .galgame-overlay {
     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); /* 🌟 加強背景模糊，讓焦點更集中 */
+    background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); /*  加強背景模糊，讓焦點更集中 */
     z-index: 2000; display: flex; opacity: 0; visibility: hidden; pointer-events: none;
     flex-direction: column; 
-    justify-content: center; /* 🌟 讓對話框置中 */
+    justify-content: center; /*  讓對話框置中 */
     align-items: center; 
     padding: 20px;
     transition: opacity 0.4s ease-out, visibility 0.4s; 
@@ -728,28 +728,28 @@ body {
 
 .galgame-dialog {
     width: 90%; 
-    max-width: 750px; /* 🌟 縮小最大寬度，不要像之前那麼長，讓比例更好看 */
-    height: auto; /* 🌟 關鍵：根據內容自動決定高度 */
+    max-width: 750px; /*  縮小最大寬度，不要像之前那麼長，讓比例更好看 */
+    height: auto; /*  關鍵：根據內容自動決定高度 */
     max-height: 85vh; /* 絕對上限 */
     
-    /* 🌟 改用玻璃擬態與櫻花漸層背景 */
+    /*  改用玻璃擬態與櫻花漸層背景 */
     background: linear-gradient(135deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 240, 245, 0.95) 100%);
     backdrop-filter: blur(10px);
-    border: 4px solid rgba(255, 183, 197, 0.9); /* 🌟 柔和的櫻花粉邊框 */
+    border: 4px solid rgba(255, 183, 197, 0.9); /*  柔和的櫻花粉邊框 */
     border-radius: 30px; 
-    padding: 40px 50px 40px 50px; /* 🌟 增加內距，讓內容有呼吸空間 */
+    padding: 40px 50px 40px 50px; /*  增加內距，讓內容有呼吸空間 */
     z-index: 2002; 
-    box-shadow: 0 20px 50px rgba(216, 27, 96, 0.2), inset 0 0 20px rgba(255,255,255,0.8); /* 🌟 增加內外發光立體感 */
+    box-shadow: 0 20px 50px rgba(216, 27, 96, 0.2), inset 0 0 20px rgba(255,255,255,0.8); /*  增加內外發光立體感 */
     position: relative;
     display: flex; flex-direction: column;
-    align-items: center; /* 🌟 讓內部元素置中排列 */
-    text-align: center;  /* 🌟 文字置中 */
+    align-items: center; /*  讓內部元素置中排列 */
+    text-align: center;  /*  文字置中 */
 }
 
 .galgame-mascot {
     width: 250px; 
     height: 250px; 
-    /* 🌟 關鍵修改：用負的 margin-top 讓穿山甲往上浮出對話框外緣，形成破格的立體感 */
+    /*  關鍵修改：用負的 margin-top 讓穿山甲往上浮出對話框外緣，形成破格的立體感 */
     margin-top: -160px; 
     margin-bottom: 10px; 
     z-index: 2003; 
@@ -762,18 +762,18 @@ body {
 }
 
 @keyframes jumpToCenter {
-    /* 🌟 修正動畫軌跡，讓牠從正下方跳上來 */
+    /*  修正動畫軌跡，讓牠從正下方跳上來 */
     0% { transform: scale(0.2) translate(0, 50vh); opacity: 0; }
     100% { transform: scale(1) translate(0, 0); opacity: 1; }
 }
 
 .dialog-name { 
-    color: #d81b60; /* 🌟 更深的桃紅色，增加辨識度 */
+    color: #d81b60; /*  更深的桃紅色，增加辨識度 */
     margin-bottom: 20px; 
     font-size: 1.8rem; 
     font-weight: 900; 
     text-shadow: 2px 2px 0 #ffe4e1; 
-    background: rgba(255, 228, 225, 0.6); /* 🌟 加上名字底色，呈現 RPG 標籤感 */
+    background: rgba(255, 228, 225, 0.6); /*  加上名字底色，呈現 RPG 標籤感 */
     padding: 5px 25px;
     border-radius: 20px;
     display: inline-block;
@@ -782,7 +782,7 @@ body {
 .dialog-text { 
     font-size: 1.25rem; 
     line-height: 1.7; 
-    color: #5c4b51; /* 🌟 配合奶茶色系的主文字色 */
+    color: #5c4b51; /*  配合奶茶色系的主文字色 */
     font-weight: bold; 
     overflow-y: auto; 
     max-height: 40vh; /* 只有文字真的很長很長時，才允許內部捲動 */
@@ -792,7 +792,7 @@ body {
 }
 
 .dialog-choices { 
-    display: flex; /* 🌟 改為 flex 讓按鈕並排或換行置中 */
+    display: flex; /*  改為 flex 讓按鈕並排或換行置中 */
     flex-wrap: wrap;
     justify-content: center;
     gap: 20px; 
@@ -806,7 +806,7 @@ body {
 }
 .close-dialog-btn:hover { color: #f472b6; transform: scale(1.2) rotate(90deg); }
 
-/* 🌟 按鈕大升級：更有立體遊戲感 */
+/*  按鈕大升級：更有立體遊戲感 */
 .choice-btn.unified-btn {
     background: linear-gradient(180deg, #ffffff 0%, #fff0f5 100%); 
     color: #d81b60; 
@@ -859,13 +859,13 @@ body.theme-image .ace_marker-layer .ace_active-line { background-color: rgba(0, 
 /* =========================================
    AI 即時偵測切換開關 (Toggle Switch)
 ========================================= */
-/* 🌟 將原本單純漂浮的開關，改造成立體遊戲風的藥丸按鈕 */
+/*  將原本單純漂浮的開關，改造成立體遊戲風的藥丸按鈕 */
 .ai-toggle-container {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    height: 45px; /* 🌟 關鍵：強制與旁邊的齒輪按鈕、返回鍵一樣高 */
+    height: 45px; /*  關鍵：強制與旁邊的齒輪按鈕、返回鍵一樣高 */
     padding: 0 15px;
     background: var(--tab-btn-bg);
     border: 2px solid var(--btn-border);
@@ -938,7 +938,7 @@ input:checked + .slider:before {
 }
 
 /* =========================================
-   🌟 主題切換選單樣式 (立體圓潤感)
+    主題切換選單樣式 (立體圓潤感)
    ========================================= */
 #theme-selector {
     appearance: none; /* 移除瀏覽器預設的醜醜下拉箭頭 */
@@ -975,8 +975,8 @@ body.theme-dark #theme-selector {
    🚀 執行判題按鈕樣式 (立體遊戲感 - 亮眼草綠色)
    ========================================= */
 .play-btn {
-    background: #88d47e; /* 🌟 提高亮度的開心果草綠色，更吸睛 */
-    color: #0f4014; /* 🌟 改用深墨綠色文字，對比度更高，字體更清晰 */
+    background: #88d47e; /*  提高亮度的開心果草綠色，更吸睛 */
+    color: #0f4014; /*  改用深墨綠色文字，對比度更高，字體更清晰 */
     border: 2px solid #5bb84d; /* 鮮明的綠色邊框 */
     box-shadow: 0 4px 0 #3a8a2d; /* 扎實的深草綠色陰影 */
     padding: 10px 22px;
@@ -1013,7 +1013,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 程式視覺化入口卡片
+    程式視覺化入口卡片
    ========================================= */
 .vis-tab-container {
     width: 100%;
@@ -1142,7 +1142,7 @@ body.theme-dark .play-btn {
     max-height: none !important;
     display: flex;
     flex-direction: column;
-    /* 🌟 修復嚴重壓縮：覆蓋掉 .galgame-dialog 的置中設定，強制撐滿兩側 */
+    /*  修復嚴重壓縮：覆蓋掉 .galgame-dialog 的置中設定，強制撐滿兩側 */
     align-items: stretch !important; 
     text-align: left !important; /* 確保內部文字與編輯器排版正常 */
     padding: 20px;
@@ -1165,14 +1165,14 @@ body.theme-dark .play-btn {
     flex: 1;
     width: 100%; 
     height: 100%;
-    gap: 0 !important; /* 🌟 強制歸零，不讓間距影響縮放條 */
+    gap: 0 !important; /*  強制歸零，不讓間距影響縮放條 */
     overflow: hidden !important;
 }
 
 #vis-right-column {
     display: flex;
     flex-direction: column;
-    gap: 0 !important; /* 🌟 強制歸零，確保水平縮放條不會變粗 */
+    gap: 0 !important; /*  強制歸零，確保水平縮放條不會變粗 */
 }
 
 /* 通用面板樣式 */
@@ -1240,7 +1240,7 @@ body.theme-dark .play-btn {
 /* 1. 擴張動畫舞台範圍 */
 .vis-anim-stage {
     flex: 1; 
-    border: none !important; /* 🌟 移除原本的虛線邊框 */
+    border: none !important; /*  移除原本的虛線邊框 */
     border-radius: 0;        /* 不需要圓角，因為它現在貼著標題列 */
     background: #fdfaf7;
     margin-bottom: 0; 
@@ -1252,7 +1252,7 @@ body.theme-dark .play-btn {
 .vis-controls-panel {
     display: flex;
     align-items: center;
-    justify-content: flex-start; /* 🌟 修復重疊：強制最外層靠左，讓自動播放鍵待在左邊 */
+    justify-content: flex-start; /*  修復重疊：強制最外層靠左，讓自動播放鍵待在左邊 */
     padding: 0 20px !important;
     background: transparent !important;
     border: none !important;
@@ -1278,7 +1278,7 @@ body.theme-dark .play-btn {
     font-size: 0.95rem !important;
     height: 36px !important; /* 壓低高度 */
     line-height: 1 !important;
-    min-width: 0 !important; /* 🌟 核心修復：強制解除 unified-btn 預設的 200px 寬度 */
+    min-width: 0 !important; /*  核心修復：強制解除 unified-btn 預設的 200px 寬度 */
     border-width: 2px !important; /* 邊框變細 */
     box-shadow: 0 4px 0 #ff9a9e !important; /* 減輕陰影厚度 */
 }
@@ -1315,7 +1315,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 程式碼高亮專用樣式 (Ace Editor Marker)
+    程式碼高亮專用樣式 (Ace Editor Marker)
    ========================================= */
 .vis-highlight-line {
     position: absolute;
@@ -1333,7 +1333,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 自動播放按鈕專用樣式
+    自動播放按鈕專用樣式
    ========================================= */
 .vis-play-btn {
     background: #a8ff78 !important;
@@ -1355,7 +1355,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 視覺化視角切換與終端機樣式
+    視覺化視角切換與終端機樣式
    ========================================= */
 .vis-anim-header {
     display: flex;
@@ -1411,7 +1411,7 @@ body.theme-dark .play-btn {
 @keyframes blink { 50% { opacity: 0; } }
 
 /* =========================================
-   🌟 視覺化播放器：互動式進度條
+    視覺化播放器：互動式進度條
    ========================================= */
 .vis-progress-container {
     width: 100%;
@@ -1440,7 +1440,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 視覺化播放器：專屬縮放條瘦身設定
+    視覺化播放器：專屬縮放條瘦身設定
    ========================================= */
 /* 直的縮放條 (左右拖拽) */
 #vis-resizer-x {
@@ -1796,7 +1796,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 Judge / 偵測問題 3D 狀態框
+    Judge / 偵測問題 3D 狀態框
    ========================================= */
 
 .result-tilt-box {
@@ -1958,7 +1958,7 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   🌟 Judge 尚未執行狀態
+    Judge 尚未執行狀態
    ========================================= */
 
 .judge-empty-state {

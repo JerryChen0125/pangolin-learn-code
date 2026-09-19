@@ -88,10 +88,10 @@ async def register_user(request: Request):
     if not actual_username or not actual_password:
         raise HTTPException(status_code=400, detail="請提供帳號名稱與密碼")
 
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             if actual_email:
                 query = "SELECT username, email FROM users WHERE username = $1 OR email = $2;"
@@ -134,10 +134,10 @@ async def login_user(request: Request):
     if not identifier or not password:
         raise HTTPException(status_code=400, detail="請提供帳號或信箱，以及密碼")
 
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             query = "SELECT user_id, username, email, usertype FROM users WHERE (username = $1 OR email = $1) AND password = $2;"
             user = await conn.fetchrow(query, identifier, password)
@@ -146,7 +146,7 @@ async def login_user(request: Request):
             # 更新全域登入狀態
             db.CURRENT_LOGGED_IN_USER = user["user_id"]
             
-            # 🌟 新增 1：根據身分決定跳轉路徑
+            #  新增 1：根據身分決定跳轉路徑
             role = user["usertype"]
             target_url = "/admindashboard.html" if role == "admin" else "/levels.html"
 
@@ -162,7 +162,7 @@ async def login_user(request: Request):
                 key="user_id", value=str(user["user_id"]), path="/", 
                 max_age=7*24*3600, httponly=True, samesite="lax", secure=False
             )
-            # 🌟 新增 2：把身分也存進 Cookie，這樣每次切換網頁就不用查資料庫了！
+            #  新增 2：把身分也存進 Cookie，這樣每次切換網頁就不用查資料庫了！
             response.set_cookie(
                 key="usertype", value=role, path="/", 
                 max_age=7*24*3600, httponly=True, samesite="lax", secure=False
@@ -189,13 +189,13 @@ async def logout_user():
 
 @router.get("/api/user/profile")
 async def get_user_profile(user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
     
     try:
-        # 🌟 修改：使用連線池借用機制，並移除舊的 finally 關閉區塊
+        #  修改：使用連線池借用機制，並移除舊的 finally 關閉區塊
         async with pool.acquire() as conn:
-            # 🌟 修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
+            #  修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
             query = """
                 SELECT username, email, total_petals, own_crystal, fertilizer, 
                        created_at AS created 
@@ -252,11 +252,11 @@ async def use_fertilizer(user_id: int = Depends(get_current_user)):
 
 @router.get("/api/user/petals")
 async def get_user_petals(user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
         uid = user_id
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             query = "SELECT total_petals, own_crystal, fertilizer, tree_growing FROM users WHERE user_id = $1;"
             row = await conn.fetchrow(query, uid)

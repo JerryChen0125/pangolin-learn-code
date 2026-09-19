@@ -1,4 +1,4 @@
-// 🌟 將狗狗動畫變數宣告在最外層全域，解決 Safari 返回上一頁時抓不到變數的問題
+//  將狗狗動畫變數宣告在最外層全域，解決 Safari 返回上一頁時抓不到變數的問題
 let dogTransitionAnimation;
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 400); 
     }
     
-    // 🌟 初始化不開心狗狗動畫 (轉場用 / 精準指向 character 資料夾)
+    //  初始化不開心狗狗動畫 (轉場用 / 精準指向 character 資料夾)
     const dogContainer = document.getElementById('dog-container');
     if (dogContainer) {
         dogTransitionAnimation = lottie.loadAnimation({
@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: true,
             autoplay: false,
-            path: 'assets/character/Untitled file.json' // 🌟 確認路徑正確
+            path: 'assets/character/Untitled file.json' //  確認路徑正確
         });
     }
 
@@ -39,7 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 dogContainer.classList.add('run-dog');
             }
 
-            // 3. 🌟 等待 3 秒 (3000毫秒) 讓穿山甲跑完，再進行網頁跳轉
+            // 3.  等待 3 秒 (3000毫秒) 讓穿山甲跑完，再進行網頁跳轉
             setTimeout(() => {
                 window.location.href = targetUrl;
             }, 3000); 
@@ -98,7 +98,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (isTransitioning) return;
         isTransitioning = true; 
 
-        // 🌟 顯示轉場遮罩並讓狗狗開跑
+        //  顯示轉場遮罩並讓狗狗開跑
         if (transitionLayer) {
             transitionLayer.classList.add('transition-active');
         }
@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 🌟 定義共用的樹苗動畫渲染函式 (同步更新用)
+    //  定義共用的樹苗動畫渲染函式 (同步更新用)
     // =========================================
     let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
 
@@ -217,7 +217,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 updateProgressBar();
                 updateFertilizerBtn();
                 
-                // 🌟 初次取得資料後渲染樹苗
+                //  初次取得資料後渲染樹苗
                 renderTreeAnimation(currentExp);
             }
         } catch (error) {
@@ -231,7 +231,7 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateProgressBar() {
         if (!progressFill || !progressText) return;
         
-        // 🌟 定義櫻花樹成長的各個里程碑
+        //  定義櫻花樹成長的各個里程碑
         const milestones = [0, 1, 3, 8, 15, 25, 45, 80, maxExp];
         let percentage = 0;
 
@@ -281,7 +281,7 @@ document.addEventListener("DOMContentLoaded", () => {
             updateProgressBar();
             updateFertilizerBtn();
             
-            // 🌟 核心同步更新：施肥後立即重新渲染樹苗動畫！(現在在背景直接看得到)
+            //  核心同步更新：施肥後立即重新渲染樹苗動畫！(現在在背景直接看得到)
             renderTreeAnimation(currentExp);
 
             playFertilizeEffect();
@@ -316,7 +316,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const particle = document.createElement('div');
                 particle.classList.add('magic-particle'); 
                 
-                // 🌟 特效改為從小樹苗的周圍產生，而不是正中間
+                //  特效改為從小樹苗的周圍產生，而不是正中間
                 const saplingContainer = document.querySelector('.sapling-container');
                 if(saplingContainer) {
                     const rect = saplingContainer.getBoundingClientRect();
@@ -363,7 +363,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 🌟 載入穿山甲 Lottie JSON 動畫 (修正路徑)
+    //  載入穿山甲 Lottie JSON 動畫 (修正路徑)
     // =========================================
     const pangolinLottie = document.getElementById('pangolin-lottie');
     if (pangolinLottie) {
@@ -372,12 +372,12 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            path: 'assets/character/wmg_water.json' // 🌟 確認路徑正確
+            path: 'assets/character/wmg_water.json' //  確認路徑正確
         });
     }
 
     // =========================================
-    // 🌟 載入澆水壺 Lottie JSON 動畫 (wmg_water.json)
+    //  載入澆水壺 Lottie JSON 動畫 (wmg_water.json)
     // =========================================
     const waterContainer = document.getElementById('watering-can-container');
     let waterAnimation;
@@ -388,12 +388,12 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: false,       // 澆完一次就停止
             autoplay: false,   // 預設不播放
-            path: 'assets/character/wmg_water.json' // 🌟 請確認你的 JSON 存放路徑
+            path: 'assets/character/wmg_water.json' //  請確認你的 JSON 存放路徑
         });
     }
 
     // =========================================
-    // 🌟 觸發澆水動作的函式
+    //  觸發澆水動作的函式
     // =========================================
     async function playWateringAction() {
         if (!waterAnimation || !waterContainer) return;
@@ -421,7 +421,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    // 🌟 面板摺疊與展開邏輯
+    //  面板摺疊與展開邏輯
     // =========================================
     const questPanel = document.querySelector('.quest-panel');
     const leftToggleBtn = document.getElementById('left-toggle');

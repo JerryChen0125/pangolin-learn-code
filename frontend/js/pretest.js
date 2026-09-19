@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     let answers = {}; 
     let reviewDetails = {}; 
     
-    // 🌟 從網址判斷是否為檢討模式
+    //  從網址判斷是否為檢討模式
     const urlParams = new URLSearchParams(window.location.search);
     let isReviewMode = (urlParams.get('mode') === 'review'); 
 
@@ -27,7 +27,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const quizContent = document.getElementById('quiz-content');
     const resultContent = document.getElementById('result-content');
     
-    // 🌟 狀態檢查
+    //  狀態檢查
     try {
         const statusRes = await fetch('/api/pretest/status', { credentials: 'include' });
         if (statusRes.ok) {

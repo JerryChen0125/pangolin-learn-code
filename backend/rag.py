@@ -54,7 +54,7 @@ async def init_knowledge_base():
         print(f"❌ 找不到向量資料庫，請確認是否已執行向量化腳本: {e}")
         collection = None
 
-# 🌟 修改：新增 feature_name 參數
+#  修改：新增 feature_name 參數
 async def get_links_for_dashboard(query_text: str, n_results: int = 3, n_recall: int = 15, feature_name: str = "未知功能"): 
     global collection
     if collection is None: return []
@@ -119,14 +119,14 @@ async def get_links_for_dashboard(query_text: str, n_results: int = 3, n_recall:
         
         t5 = time.time()
         
-        # 🌟 修改：在印出的字串最前方加上功能名稱
+        #  修改：在印出的字串最前方加上功能名稱
         print(f"[{feature_name}] 前置:{t1-t0:.4f}s | ChromaDB核心:{t2-t1:.4f}s | 解析:{t3-t2:.4f}s | Reranker:{t4-t3:.4f}s | 封裝:{t5-t4:.4f}s | 總計:{t5-t0:.4f}s")
         return formatted_links
     except Exception as e:
         print(f"❌ [{feature_name}] 推薦連結檢索失敗: {e}")
         return []
 
-# 🌟 修改：新增 feature_name 參數
+#  修改：新增 feature_name 參數
 async def get_context_for_tutor(query_text: str, n_results: int = 5, n_recall: int = 15, feature_name: str = "未知功能"):
     global collection
     if collection is None: return ""
@@ -160,7 +160,7 @@ async def get_context_for_tutor(query_text: str, n_results: int = 5, n_recall: i
         top_docs = [doc for _, doc in scored_docs[:n_results]]
         t5 = time.time()
 
-        # 🌟 修改：在印出的字串最前方加上功能名稱
+        #  修改：在印出的字串最前方加上功能名稱
         print(f"[{feature_name}] 前置:{t1-t0:.4f}s | ChromaDB核心:{t2-t1:.4f}s | 解析:{t3-t2:.4f}s | Reranker:{t4-t3:.4f}s | 封裝:{t5-t4:.4f}s | 總計:{t5-t0:.4f}s")
 
         return "\n\n".join(top_docs)

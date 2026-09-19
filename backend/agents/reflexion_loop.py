@@ -89,7 +89,7 @@ async def reflexion_generate(system_prompt: str, user_message: str, user_id: int
             
         # 3. Evaluator：背景偷跑編譯與執行測試
         print(f"🔍 [第 {attempt + 1} 次嘗試] Evaluator 正在背景測試 AI 生成的程式碼...")
-        # 🌟 核心修改：取得當前事件迴圈，並將同步的 requests 丟到背景執行緒，避免卡死伺服器
+        #  核心修改：取得當前事件迴圈，並將同步的 requests 丟到背景執行緒，避免卡死伺服器
         loop = asyncio.get_running_loop()
         judge_result = await loop.run_in_executor(None, run_c_code, c_code)
         
@@ -117,7 +117,7 @@ async def reflexion_generate(system_prompt: str, user_message: str, user_id: int
     warning_msg = "<br><br>> ⚠️ **穿山甲助教提醒**：我剛剛試著在腦海中測試這段程式碼，但一直遇到編譯錯誤。請你當作參考，可能需要自己稍加修改喔！"
     
     try:
-        # 🌟 關鍵修復：把警告訊息塞進 JSON 的 question 裡面，而不是直接加在字串尾巴破壞 JSON 結構
+        #  關鍵修復：把警告訊息塞進 JSON 的 question 裡面，而不是直接加在字串尾巴破壞 JSON 結構
         ai_dict = json.loads(ai_reply)
         ai_dict["question"] = ai_dict.get("question", "") + warning_msg
         return json.dumps(ai_dict, ensure_ascii=False)

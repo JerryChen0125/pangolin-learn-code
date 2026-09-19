@@ -91,9 +91,9 @@ function triggerProactiveHelp(aiData) {
     const levelStartTime = Date.now();
     let idleTimeout;
     let currentMarkers = []; 
-    let lintTimeout; // 🌟 即時檢查的計時器
+    let lintTimeout; //  即時檢查的計時器
     let guidanceTimeout;
-    let currentLevelInputData = "";// 🌟 新增：用來儲存當前關卡的真實測資
+    let currentLevelInputData = "";//  新增：用來儲存當前關卡的真實測資
 
     // ==========================================
     // 1. 初始化 Ace Editor 與 即時偵錯 (Debounce)

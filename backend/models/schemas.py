@@ -12,7 +12,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     level_id: int              
     message: str
-    session_id: str = "default"  # 🌟 新增：預設為 default，方便過渡到多會話串機制               
+    session_id: str = "default"  #  新增：預設為 default，方便過渡到多會話串機制               
     code: str                  
     error_message: str         
     history: List[ChatMessage] 

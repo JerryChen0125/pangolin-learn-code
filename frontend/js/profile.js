@@ -21,13 +21,13 @@ document.addEventListener("DOMContentLoaded", () => {
             
             const data = await response.json();
             
-            // 🌟 這裡加上 'zh-TW' 參數，確保輸出的格式是整齊的 YYYY/MM/DD
+            //  這裡加上 'zh-TW' 參數，確保輸出的格式是整齊的 YYYY/MM/DD
             const joinDate = data.created ? new Date(data.created).toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' }) : '未知';
             
             // 更新畫面上的元素，並對數字加上千位數逗號 (toLocaleString)
             document.getElementById('profile-username').innerText = data.username || '無名英雄';
             
-            // 🌟 將這裡原本的 ${data.created} 替換成 ${joinDate}
+            //  將這裡原本的 ${data.created} 替換成 ${joinDate}
             document.getElementById('profile-created').innerText = `帳號創建時間：${joinDate}`;
             
             document.getElementById('profile-petals').innerText = (data.total_petals || 0).toLocaleString();

@@ -245,7 +245,7 @@ h1 {
 }
 
 /* =========================================
-   🌟 轉場遮罩專屬設定 (修復首頁排版消失問題)
+    轉場遮罩專屬設定 (修復首頁排版消失問題)
 ========================================= */
 #page-transition {
     /* 1. 讓遮罩浮動於視窗上方，絕對不會推擠到原本的首頁元素 */
@@ -268,19 +268,19 @@ h1 {
     transition: opacity 0.4s ease; /* 柔和的淡入淡出效果 */
 }
 
-/* 🌟 當 JavaScript 觸發轉場時，才顯示這個遮罩 */
+/*  當 JavaScript 觸發轉場時，才顯示這個遮罩 */
 #page-transition.transition-active {
     opacity: 1;
     pointer-events: auto; /* 轉場期間阻擋點擊，防止使用者亂按 */
 }
 
 /* =========================================
-   🌟 轉場角色容器設定 (恢復橫向跑法，草地位置)
+    轉場角色容器設定 (恢復橫向跑法，草地位置)
 ========================================= */
-/* 🌟 設定角色容器的大小與初始位置 */
+/*  設定角色容器的大小與初始位置 */
 #dog-container {
     position: absolute;
-    /* 🌟 將角色放置在畫面高度約 68% 的位置，讓他剛好踩在下方的草地上 */
+    /*  將角色放置在畫面高度約 68% 的位置，讓他剛好踩在下方的草地上 */
     top: 68%;              
     /* 核心修改：角色水平翻轉，讓他面向右邊跑 */
     transform: translateY(-50%) scaleX(-1); 
@@ -293,13 +293,13 @@ h1 {
     pointer-events: none;
 }
 
-/* 🌟 當 JS 觸發轉場時，執行橫向跑步動畫 */
+/*  當 JS 觸發轉場時，執行橫向跑步動畫 */
 .run-dog {
     /* 1.5 秒內完成跑步，線性移動 */
     animation: runRight 3s linear forwards; 
 }
 
-/* 🌟 從左側移動到右側的簡單位移 */
+/*  從左側移動到右側的簡單位移 */
 @keyframes runRight {
     0% {
         left: -300px;
@@ -310,7 +310,7 @@ h1 {
 }
 
 /* =========================================
-   🌟 轉場進度條樣式 (藤蔓風格版 - 精簡文字)
+    轉場進度條樣式 (藤蔓風格版 - 精簡文字)
 ========================================= */
 .custom-loader {
     position: absolute;
@@ -323,10 +323,10 @@ h1 {
     z-index: 9998; 
 }
 
-/* 🌟 進度條上方的文字排版 */
+/*  進度條上方的文字排版 */
 .loader-text-top {
     display: flex;
-    /* 🌟 核心修改：將原本的 space-between 改為 center，讓剩下的文字置中 */
+    /*  核心修改：將原本的 space-between 改為 center，讓剩下的文字置中 */
     justify-content: center; 
     color: #4e342e; /* 深咖啡色文字 */
     font-weight: 900;
@@ -336,7 +336,7 @@ h1 {
     text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff, 1px -1px 0 #fff, -1px 1px 0 #fff;
 }
 
-/* 🌟 藤蔓風格的外框 */
+/*  藤蔓風格的外框 */
 .custom-loader .transition-progress-wrapper.vine-style {
     position: relative;
     width: 100%;
@@ -347,7 +347,7 @@ h1 {
     box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
 }
 
-/* 🌟 漸層進度條本體 */
+/*  漸層進度條本體 */
 .custom-loader .transition-progress-fill {
     height: 100%;
     background: linear-gradient(90deg, #ff748c, #d81b60); 
@@ -355,7 +355,7 @@ h1 {
     border-radius: 10px; 
 }
 
-/* 🌟 當觸發轉場時，進度條在 1.5 秒內填滿 (配合剛剛改慢的狗狗跑動時間) */
+/*  當觸發轉場時，進度條在 1.5 秒內填滿 (配合剛剛改慢的狗狗跑動時間) */
 .transition-active .transition-progress-fill {
     animation: fillProgress 3s linear forwards;
 }

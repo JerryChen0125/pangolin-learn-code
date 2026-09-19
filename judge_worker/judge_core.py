@@ -5,8 +5,8 @@ import os
 import time
 import re
 import json
-import resource  # 🌟 引入 Linux 系統資源限制套件
-from pycparser import c_parser, c_ast # 🌟 新增：引入 AST 解析套件
+import resource  #  引入 Linux 系統資源限制套件
+from pycparser import c_parser, c_ast #  新增：引入 AST 解析套件
 
 # ==========================================
 # 🛡️ 靜態程式碼安全安檢 (防禦 root 越權)
@@ -19,7 +19,7 @@ class SecurityVisitor(c_ast.NodeVisitor):
         }
         self.violation = None
 
-    # 🌟 掃描所有的「識別字 (ID)」，防堵函數指標與各種變形
+    #  掃描所有的「識別字 (ID)」，防堵函數指標與各種變形
     def visit_ID(self, node):
         if node.name in self.forbidden_funcs:
             self.violation = node.name
@@ -33,12 +33,12 @@ def ast_security_check(code_str: str) -> dict:
     # 將 Windows 風格的 \r\n 統一替換為 \n，並濾除單獨的 \r
     code_str = code_str.replace('\r\n', '\n').replace('\r', '\n')
 
-    # 🌟 1. 暴力清除所有註解 (避免中文註解導致 pycparser 崩潰)
+    #  1. 暴力清除所有註解 (避免中文註解導致 pycparser 崩潰)
     # 這是為了修補 Lexer 無法處理非 ASCII 字元的缺陷
     clean_code = re.sub(r'//.*', '', code_str)
     clean_code = re.sub(r'/\*.*?\*/', '', clean_code, flags=re.DOTALL)
     
-    # 🌟 2. 拔除所有的前置處理器指令 (#include, #define 等)
+    #  2. 拔除所有的前置處理器指令 (#include, #define 等)
     # 因為 pycparser 在沒有預處理的情況下看不懂巨集與標頭檔
     clean_code = re.sub(r'^\s*#.*', '', clean_code, flags=re.MULTILINE)
     
@@ -63,7 +63,7 @@ def ast_security_check(code_str: str) -> dict:
         return {"status": "safe"}
 
     except Exception as e:
-        # 🌟 恢復為「安全放行」模式，將語法錯誤交由 GCC 處理
+        #  恢復為「安全放行」模式，將語法錯誤交由 GCC 處理
         # 如果學生寫了完全無法編譯的爛 Code (如誤打中文、少括號)，
         # pycparser 會崩潰。此時我們不該擋下，而是回傳 safe，
         # 讓這份爛 Code 送去給 GCC 編譯，這樣學生才會看到真正的「編譯錯誤」！
@@ -86,7 +86,7 @@ def check_code_security(code: str) -> dict:
             # 回傳多種 key 以相容不同的函式出口
             return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
 
-    # 🌟 新增防禦：禁止包含本地檔案或絕對路徑 (阻擋編譯器診斷訊息洩漏 LFI 漏洞)
+    #  新增防禦：禁止包含本地檔案或絕對路徑 (阻擋編譯器診斷訊息洩漏 LFI 漏洞)
     # 攔截使用雙引號的本地引入 ("...")，以及使用斜線或上一層符號的絕對/相對路徑 (< /... > 或 < ../... >)
     if re.search(r'#include\s*".*?"', code) or re.search(r'#include\s*<\s*[/\\\.].*?>', code):
         msg = "⚠️ 安全攔截：禁止引入本地端檔案或絕對路徑"
@@ -104,7 +104,7 @@ def check_code_security(code: str) -> dict:
             msg = f"⚠️ 安全攔截：禁止使用系統層級或危險的函數 -> {func}()"
             return {"status": "error", "output": msg, "user_output": msg, "raw_error": "Security Violation", "time": "0s"}
 
-    # 🌟 3. 啟動 AST 語法層級檢測 (精準捕捉函數指標與變數賦值)
+    #  3. 啟動 AST 語法層級檢測 (精準捕捉函數指標與變數賦值)
     ast_result = ast_security_check(code)
     if ast_result["status"] != "safe":
         return ast_result
@@ -123,7 +123,7 @@ def run_custom_code(code: str, custom_input: str = ""):
         with open(source_path, "w", encoding="utf-8") as f:
             f.write(code)
 
-        # 🌟 1. 編譯程式碼：加上 timeout 與 preexec_fn 防禦編譯炸彈
+        #  1. 編譯程式碼：加上 timeout 與 preexec_fn 防禦編譯炸彈
         try:
             compile_process = subprocess.run(
                 ["gcc", source_path, "-o", exec_path], 
@@ -138,7 +138,7 @@ def run_custom_code(code: str, custom_input: str = ""):
         if compile_process.returncode != 0:
             return {"status": "error", "output": f"編譯錯誤:\n{compile_process.stderr}"}
 
-        # 🌟 2. 關鍵解鎖：因為等一下要用 nobody 路人身分執行，
+        #  2. 關鍵解鎖：因為等一下要用 nobody 路人身分執行，
         # 必須開放這個暫存資料夾的權限，否則 nobody 會進不來！
         os.chmod(temp_dir, 0o755)
         os.chmod(exec_path, 0o755)
@@ -215,7 +215,7 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
         with open(source_file, 'w', encoding='utf-8') as f:
             f.write(code)
 
-        # 🌟 補上 1：加入編譯超時與記憶體防禦
+        #  補上 1：加入編譯超時與記憶體防禦
         try:
             compile_process = subprocess.run(
                 ['gcc', source_file, '-o', exec_file],
@@ -249,7 +249,7 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 # 執行程式，並透過 input 參數把測資餵給 C 語言的 scanf
                 run_process = subprocess.run(
                     [exec_file],
-                    input=input_data,       # 🌟 將測資當作鍵盤輸入
+                    input=input_data,       #  將測資當作鍵盤輸入
                     capture_output=True,
                     text=True,
                     timeout=timeout_seconds,
@@ -267,7 +267,7 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                         "time": f"{total_time:.3f}s"
                     }
 
-                # 🌟 最關鍵的步驟：比對答案 (AC / WA)。  修正：改為逐行使用 rstrip() 清除「右側」多餘空白，完美保留左側的排版空白！
+                #  最關鍵的步驟：比對答案 (AC / WA)。  修正：改為逐行使用 rstrip() 清除「右側」多餘空白，完美保留左側的排版空白！
                 actual_output = "\n".join(line.rstrip() for line in run_process.stdout.splitlines()).rstrip()
                 expected_clean = "\n".join(line.rstrip() for line in expected_output.splitlines()).rstrip()
 
@@ -334,7 +334,7 @@ def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
     sec_check = check_code_security(code)
     if sec_check["status"] != "safe": 
         return {"status": "error", "message": sec_check["output"]}
-    # 🌟 終端機魔法：強制關閉 C 語言的 stdout 緩衝區
+    #  終端機魔法：強制關閉 C 語言的 stdout 緩衝區
     # 這樣就算只印出一個 '*' (沒有換行)，也會立刻寫入 stdout.txt 給 GDB 抓取！
     # 修正：移除多餘的 \n，將 setvbuf 直接接在 { 後面同行，確保行號絕對不偏移！
     code = re.sub(

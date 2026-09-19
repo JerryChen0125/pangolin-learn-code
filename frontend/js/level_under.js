@@ -23,7 +23,7 @@ function formatTime(totalSeconds) {
 document.addEventListener("DOMContentLoaded", async () => {
     
 
-    // 🌟 前測攔截 (Pretest Guard)
+    //  前測攔截 (Pretest Guard)
     // =========================================
     try {
         const checkRes = await fetch('/api/pretest/status', { credentials: 'include' });
@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         console.warn("無法檢查前測狀態，允許放行以防死鎖", e);
     }
     // =========================================
-    // 🌟 修正 1：取得花瓣 (加入 credentials)
+    //  修正 1：取得花瓣 (加入 credentials)
     // =========================================
     async function fetchPetalsInfo() {
         try {
@@ -66,7 +66,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     fetchPetalsInfo();
 
     // =========================================
-    // 🌟 修正 2：取得關卡 (加入 credentials)
+    //  修正 2：取得關卡 (加入 credentials)
     // =========================================
     let levelsData = [];
     try {
@@ -111,7 +111,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     levelsData.forEach((level, index) => {
         const levelId = level.id || level.level_id;
 
-        // 🌟 左右晃動演算法 (35% vs 65%)
+        //  左右晃動演算法 (35% vs 65%)
         const isLeft = index % 2 === 0;
         const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
         const yPos = START_Y + (index * VERTICAL_SPACING);
@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         mapContainer.appendChild(stone);
     });
 
-    // 🌟 將生成的座標套用到遮罩挖洞系統與引導線上
+    //  將生成的座標套用到遮罩挖洞系統與引導線上
     const maskPathOuter = document.getElementById('mask-path-outer');
     const maskPathInner = document.getElementById('mask-path-inner');
     const pathLine = document.getElementById('path-line');

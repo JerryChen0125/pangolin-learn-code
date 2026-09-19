@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const chartsWrapper = document.querySelector('.charts-wrapper');
 
     // =========================================
-    // 🌟 1. 初始化下拉選單 (修正認證)
+    //  1. 初始化下拉選單 (修正認證)
     // =========================================
     async function initDropdown() {
         try {
@@ -56,7 +56,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     // =========================================
-    // 🌟 2. 錯誤時光機渲染邏輯
+    //  2. 錯誤時光機渲染邏輯
     // =========================================
     async function fetchAndRenderTimeline(levelId) {
         const listEl = document.getElementById('timeline-list');
@@ -78,7 +78,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (!data.timeline || data.timeline.length === 0) {
                 listEl.innerHTML = '<div style="text-align:center; padding:20px; color:#a88d6c;">目前尚無挑戰紀錄。</div>';
             
-                // 🌟 關鍵修正：清空右側顯示區
+                //  關鍵修正：清空右側顯示區
                 viewerTime.innerText = '--:--:--';
                 viewerCode.innerText = '// 目前尚無程式碼紀錄';
                 viewerStatusTag.innerText = '無紀錄';
@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     } else {
                         viewerStatusTag.innerHTML = `<span class="badge error">❌ 挑戰受挫</span>`;
         
-                        // 🌟 核心：展示精緻化的錯誤資訊
+                        //  核心：展示精緻化的錯誤資訊
                         const ref = item.refined || {};
                         viewerError.innerHTML = `
                             <div class="diagnostic-card">
@@ -138,7 +138,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // =========================================
-    // 🌟 3. AI 診斷圖表渲染 (修正認證與銷毀邏輯)
+    //  3. AI 診斷圖表渲染 (修正認證與銷毀邏輯)
     // =========================================
     async function fetchAndRenderAnalysis(levelId) {
 
@@ -152,7 +152,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 summaryEl.innerText = data.message;
                 if(chartsWrapper) chartsWrapper.style.display = 'none'; 
             
-                // 🌟 關鍵修正：清空補救教材區
+                //  關鍵修正：清空補救教材區
                 if (linksContainer) {
                     linksContainer.innerHTML = "<p style='color: #888;'>尚未產生失敗紀錄，無需補救教材。</p>";
                 }
@@ -241,7 +241,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (!isTextRendered) summaryEl.innerText = "無法連線至分析中心，請檢查登入狀態。";
         }
     }
-    // 🌟 4. 重新強制分析按鈕邏輯
+    //  4. 重新強制分析按鈕邏輯
     // =========================================
     const forceAnalyzeBtn = document.getElementById('force-analyze-btn');
     if (forceAnalyzeBtn) {

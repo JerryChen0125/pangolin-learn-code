@@ -12,10 +12,10 @@ client = AsyncOpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 async def get_error_history_from_db(user_id: str, level_id: int):
     """查詢該使用者在特定關卡最近的 5 筆錯誤紀錄，以分析其根本弱點。"""
-    # 🌟 修改：從連線池取得物件
+    #  修改：從連線池取得物件
     pool = await get_async_db_connection()
     try:
-        # 🌟 修改：使用 async with pool.acquire() 借用連線，區塊結束自動歸還
+        #  修改：使用 async with pool.acquire() 借用連線，區塊結束自動歸還
         async with pool.acquire() as conn:
             query = """
                 SELECT error_message
@@ -71,10 +71,10 @@ async def generate_proactive_material(level_id: int, error_history: list):
 # ==============================================================
 async def check_and_intervene(user_id: str, level_id: int):
     """當學生提交錯誤時，立即檢查是否需要主動介入"""
-    # 🌟 修改：改用連線池
+    #  修改：改用連線池
     pool = await get_async_db_connection()
     try:
-        # 🌟 修改：使用連線池借用機制，取代原本手動開啟與關閉 conn
+        #  修改：使用連線池借用機制，取代原本手動開啟與關閉 conn
         async with pool.acquire() as conn:
             # 統計最近一小時內該關卡的失敗次數
             query = """
@@ -131,7 +131,7 @@ async def check_and_intervene(user_id: str, level_id: int):
                 ai_content = response.choices[0].message.content
                 quiz_data = json.loads(ai_content)
 
-                # 🌟 新增：Token 消耗紀錄 (主動關懷推播)
+                #  新增：Token 消耗紀錄 (主動關懷推播)
                 # ==========================================
                 total_tokens = response.usage.total_tokens if response.usage else 0
                 try:

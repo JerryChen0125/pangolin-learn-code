@@ -10,7 +10,7 @@ body {
     width: 100vw;
     height: 100vh;
     
-    /* 🌟 修正背景圖片比例的關鍵設定 */
+    /*  修正背景圖片比例的關鍵設定 */
     background-image: url('../assets/03.png');
     background-size: cover;      /* 讓圖片等比例縮放，完全填滿視窗，保證不變形 */
     background-position: center; /* 讓圖片的視覺焦點保持在正中央 */
@@ -69,7 +69,7 @@ body {
 .profile-card {
     position: relative; 
     
-    /* 🌟 換成與 shop.css 一樣的 65% 透明度與毛玻璃效果 */
+    /*  換成與 shop.css 一樣的 65% 透明度與毛玻璃效果 */
     background: rgba(255, 255, 255, 0.65);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px); /* 增加 Safari 瀏覽器支援 */

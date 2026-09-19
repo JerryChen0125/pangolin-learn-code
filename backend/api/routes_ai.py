@@ -40,7 +40,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             retrieved_docs = await get_context_for_tutor(safe_message, feature_name="AI 聊天室")
             safe_docs = (retrieved_docs[:2000] + "\n...(知識庫過長已截斷)") if retrieved_docs else ""
             
-            # 🌟 修正：改用專為聊天室設計的 CHAT_SYSTEM_PROMPT
+            #  修正：改用專為聊天室設計的 CHAT_SYSTEM_PROMPT
             system_prompt = CHAT_SYSTEM_PROMPT.format(
                 safe_docs=safe_docs,
                 level_title=level_info['title'] if level_info else '未知',
@@ -67,7 +67,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             )
             
             raw_content = response.choices[0].message.content
-            total_tokens = response.usage.total_tokens if response.usage else 0 # 🌟 取得消耗 Token
+            total_tokens = response.usage.total_tokens if response.usage else 0 #  取得消耗 Token
             
             # 🛡️ 新增 JSON 解析與相容性保護
             try:
@@ -78,7 +78,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
                              parsed_data.get("message", 
                              parsed_data.get("answer", "我收到你的訊息了！")))
                              
-                # 🌟 將玩家與 AI 的發言寫入資料庫，並包含 session_id
+                #  將玩家與 AI 的發言寫入資料庫，並包含 session_id
                 await conn.execute(
                     "INSERT INTO ai_chat (user_id, level_id, session_id, role, message, trigger_event, token_use, is_visible) VALUES ($1, $2, $3, 'user', $4, 'user_ask', 0, TRUE)",
                     user_id, req.level_id, req.session_id, safe_message
@@ -99,14 +99,14 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
         print(f"AI Error Trace: {e}")
         return {"reply": f"連線大腦時發生了一點小錯誤 (除錯提示: {e})"}
 
-# 🌟 讀取歷史聊天紀錄 API (只抓取 is_visible = TRUE)
+#  讀取歷史聊天紀錄 API (只抓取 is_visible = TRUE)
 # ==========================================
 @router.get("/api/chat/history/{level_id}/{session_id}")
 async def get_chat_history(level_id: int, session_id: str, user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 只撈出未被軟刪除的紀錄
+            #  只撈出未被軟刪除的紀錄
             query = """
                 SELECT role, message 
                 FROM ai_chat 
@@ -120,14 +120,14 @@ async def get_chat_history(level_id: int, session_id: str, user_id: int = Depend
         return {"history": []}
 
 # ==========================================
-# 🌟 清空聊天紀錄 API (軟刪除 Soft Delete)
+#  清空聊天紀錄 API (軟刪除 Soft Delete)
 # ==========================================
 @router.delete("/api/chat/history/{level_id}/{session_id}")
 async def clear_chat_history(level_id: int, session_id: str, user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 🌟 執行軟刪除，將資料庫中的狀態改為隱藏，而非 DROP 掉資料
+            #  執行軟刪除，將資料庫中的狀態改為隱藏，而非 DROP 掉資料
             await conn.execute(
                 "UPDATE ai_chat SET is_visible = FALSE WHERE user_id = $1 AND level_id = $2 AND session_id = $3", 
                 user_id, level_id, session_id
@@ -140,7 +140,7 @@ async def clear_chat_history(level_id: int, session_id: str, user_id: int = Depe
 # 2. 背景執行的 AI 反思任務
 # ==========================================
 async def background_reflexion_task(user_id: str, level_id: int, safe_code: str, safe_error: str):
-    # 🌟 修改：背景任務也統一從池子拿連線
+    #  修改：背景任務也統一從池子拿連線
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
@@ -181,7 +181,7 @@ async def background_reflexion_task(user_id: str, level_id: int, safe_code: str,
 
     except Exception as e:
         print(f"❌ 背景 Reflexion 錯誤: {e}")
-        # 🌟 解藥 1：發生錯誤時，必須送一個「保底」結果給前端，解除 95% 卡死狀態
+        #  解藥 1：發生錯誤時，必須送一個「保底」結果給前端，解除 95% 卡死狀態
         fallback_payload = {
             "question": "穿山甲的大腦在進行深度思考時不小心打結了 😵‍💫<br>請直接去左側的「AI 聊天記錄」發問，或是稍後再試一次！",
             "choices": []

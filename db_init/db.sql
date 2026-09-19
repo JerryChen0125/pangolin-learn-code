@@ -70,9 +70,9 @@ CREATE TABLE IF NOT EXISTS program_submit (
 CREATE TABLE IF NOT EXISTS ai_chat (
     ai_chat_id BIGSERIAL PRIMARY KEY,
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
-    level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE, -- 🌟 新增：關聯關卡
-    session_id VARCHAR(50) DEFAULT 'default', -- 🌟 新增：會話串 ID，未來支援多個對話串
-    is_visible BOOLEAN DEFAULT TRUE, -- 🌟 新增：軟刪除標記，TRUE 為玩家可見，FALSE 為已隱藏
+    level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE, --  新增：關聯關卡
+    session_id VARCHAR(50) DEFAULT 'default', --  新增：會話串 ID，未來支援多個對話串
+    is_visible BOOLEAN DEFAULT TRUE, --  新增：軟刪除標記，TRUE 為玩家可見，FALSE 為已隱藏
     pro_sub_id BIGINT REFERENCES program_submit(pro_sub_id) ON DELETE SET NULL,
     role VARCHAR(10) CHECK (role IN ('ai', 'user')),
     message TEXT,
@@ -119,11 +119,11 @@ CREATE TABLE IF NOT EXISTS quizzes (
 
 -- 11. 建立提交日誌表 (Submission logs - 供穿山甲助教分析使用)
 CREATE TABLE IF NOT EXISTS submission_logs (
-    submission_id BIGSERIAL PRIMARY KEY, -- 🌟 修正：從 log_id 改為 submission_id
+    submission_id BIGSERIAL PRIMARY KEY, --  修正：從 log_id 改為 submission_id
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     status VARCHAR(20) NOT NULL, -- 'success' 或 'error'
-    error_message TEXT,          -- 🌟 修正：建議與 program_submit 統一命名
+    error_message TEXT,          --  修正：建議與 program_submit 統一命名
     code TEXT,                   -- 儲存學生送出的程式碼
     is_handled BOOLEAN DEFAULT FALSE, --  判斷該筆提交是否已被主動介入處理過，避免被刪除
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
@@ -158,7 +158,7 @@ CREATE TABLE IF NOT EXISTS pretest_questions (
     explanation TEXT
 );
 
--- 15.前測結果資料表 (🌟 獨立拆分，並關聯 users 表)
+-- 15.前測結果資料表 ( 獨立拆分，並關聯 users 表)
 CREATE TABLE IF NOT EXISTS user_pretest (
     user_id BIGINT PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
     score INTEGER NOT NULL,

@@ -9,11 +9,11 @@ router = APIRouter()
 
 @router.get("/api/shop")
 async def get_shop_items(user_id: int = Depends(get_current_user)):
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
 
     try:
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             query = "SELECT goods_id, good_name, goods_price, goods_info FROM shop ORDER BY goods_id ASC;"
             rows = await conn.fetch(query)
@@ -34,11 +34,11 @@ async def get_shop_items(user_id: int = Depends(get_current_user)):
 
 @router.get("/api/leaderboard")
 async def get_leaderboard(limit: int = 50):
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
 
     try:
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             query = """
                 SELECT username, total_petals 
@@ -73,10 +73,10 @@ async def purchase_items(request: Request, user_id: int = Depends(get_current_us
 
     uid = user_id
     
-    # 🌟 修改：取得連線池
+    #  修改：取得連線池
     pool = await db.get_async_db_connection()
     try:
-        # 🌟 修改：使用連線池借用機制
+        #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
             # 獲取目前使用者的礦石與肥料數
             user = await conn.fetchrow("SELECT own_crystal, fertilizer FROM users WHERE user_id = $1;", uid)

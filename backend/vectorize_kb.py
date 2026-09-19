@@ -82,15 +82,15 @@ def run_vectorization():
             with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read()
  
-            # 🌟 修正 1：升級版 Regex，無視大小寫並完美處理雙引號
+            #  修正 1：升級版 Regex，無視大小寫並完美處理雙引號
             url_match = re.search(r"(?i)source:\s*\"?(https?://[^\s\"]+)\"?", content)
             external_url = url_match.group(1) if url_match else ""
 
-            # 🌟 修正 2：抓取 source_tag (針對 microsoft / llvm 等參考資料)
+            #  修正 2：抓取 source_tag (針對 microsoft / llvm 等參考資料)
             tag_match = re.search(r"(?i)source_tag:\s*\"?([^\s\"]+)\"?", content)
             source_tag = tag_match.group(1) if tag_match else ""
 
-            # 🌟 修正 3：確保 reference 資料夾能被正確標記
+            #  修正 3：確保 reference 資料夾能被正確標記
             if "tutor" in root:
                 doc_type = "tutor"
             elif "reference" in root:

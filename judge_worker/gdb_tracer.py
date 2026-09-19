@@ -11,7 +11,7 @@ MAX_STEPS = 1000
 initial_states = {}
 initialized_mask = {}
 
-# 🌟 新增：一開始就讀取學生的原始碼，讓系統有能力比對語意
+#  新增：一開始就讀取學生的原始碼，讓系統有能力比對語意
 source_lines = []
 if os.path.exists("main.c"):
     with open("main.c", "r", encoding="utf-8") as f:
@@ -47,7 +47,7 @@ while step_count < MAX_STEPS:
         if sal.symtab and sal.symtab.filename.endswith("main.c"):
             line_no = sal.line
             
-            # 🌟 取得「剛剛執行完」的那一行程式碼字串
+            #  取得「剛剛執行完」的那一行程式碼字串
             executed_code = ""
             if prev_line_no is not None and 1 <= prev_line_no <= len(source_lines):
                 executed_code = source_lines[prev_line_no - 1]
@@ -62,12 +62,12 @@ while step_count < MAX_STEPS:
                             val = symbol.value(frame)
                             var_name = symbol.name
                             
-                            # 🌟 核心判斷：變數名稱是否有出現在剛執行的那行程式碼中？
+                            #  核心判斷：變數名稱是否有出現在剛執行的那行程式碼中？
                             is_in_executed_line = False
                             if executed_code and re.search(r'\b' + re.escape(var_name) + r'\b', executed_code):
                                 is_in_executed_line = True
 
-                            # 🌟 新增：防止編譯器提早初始化未宣告的「未來變數」
+                            #  新增：防止編譯器提早初始化未宣告的「未來變數」
                             # 透過 symbol.line 取得變數真正被宣告的行號
                             sym_line = symbol.line if hasattr(symbol, 'line') else 0
                             if sym_line > 0:
@@ -87,7 +87,7 @@ while step_count < MAX_STEPS:
                                     initial_states[var_name] = current_raw.copy()
                                     initialized_mask[var_name] = [False] * length
                                     
-                                # 🌟 只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變 (阻擋編譯器偷跑)
+                                #  只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變 (阻擋編譯器偷跑)
                                 if not is_future_var:
                                     for i in range(length):
                                         if current_raw[i] != initial_states[var_name][i]:
@@ -100,7 +100,7 @@ while step_count < MAX_STEPS:
                                         if current_raw[i] == 0 and initialized_mask[var_name][i-1] and current_raw[i-1] != 0:
                                             initialized_mask[var_name][i] = True
 
-                                # 🌟 強制顯示陣列的 0
+                                #  強制顯示陣列的 0
                                 if is_in_executed_line:
                                     # 1. 嚴格判斷是否為「整體初始化」 (避開 if (arr[i] == 0) { 的誤判地雷)
                                     if re.search(r'\b' + re.escape(var_name) + r'\b\s*(\[.*?\])?\s*=\s*([{\"])', executed_code):
@@ -136,12 +136,12 @@ while step_count < MAX_STEPS:
                                     initial_states[var_name] = current_val
                                     initialized_mask[var_name] = False
                                 
-                                # 🌟 只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變
+                                #  只有當程式碼已經「執行過」宣告行之後，才承認記憶體的改變
                                 if not is_future_var:
                                     if current_val != initial_states[var_name]: 
                                         initialized_mask[var_name] = True
                                 
-                                # 🌟 關鍵修復：如果是 scanf，絕對不強制曝光，避免讀取失敗導致垃圾值跑出來！
+                                #  關鍵修復：如果是 scanf，絕對不強制曝光，避免讀取失敗導致垃圾值跑出來！
                                 if is_in_executed_line and "scanf" not in executed_code:
                                     initialized_mask[var_name] = True
 
