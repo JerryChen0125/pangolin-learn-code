@@ -20,7 +20,7 @@ async def test():
     
     if len(ref_docs) > 0:
         # 印出第一筆看看有沒有成功抓到 URL
-        print("\n📝 抽查第一筆教材的 Metadata:")
+        print("\n 抽查第一筆教材的 Metadata:")
         print(ref_docs[0])
     else:
         print("\n❌ 警告：資料庫裡面沒有任何 textbook 或 reference 標籤的資料！")

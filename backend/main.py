@@ -69,7 +69,7 @@ async def check_login_middleware(request: Request, call_next):
     user_id = request.cookies.get("user_id")
     usertype = request.cookies.get("usertype")
 
-    # 🔍 偵錯用：在終端機印出目前的請求路徑與 Cookie 狀態
+    #  偵錯用：在終端機印出目前的請求路徑與 Cookie 狀態
     # 如果看到 user_id 是 None，代表瀏覽器根本沒把 Cookie 塞進這個請求
     if "/api/" in path:
         print(f"DEBUG: 收到 API 請求 {path}, Cookie 中的 user_id: {user_id}")
