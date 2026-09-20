@@ -49,6 +49,7 @@ CREATE TABLE IF NOT EXISTS user_level (
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     status VARCHAR(20) DEFAULT 'not_started' CHECK (status IN ('not_started', 'in_progress', 'completed')), -- [優化] 統一全小寫底線格式
     time_spent INTEGER, --  紀錄通關花費時間(秒)
+    pass_count INTEGER DEFAULT 0, -- 紀錄該關卡總共成功通關的次數
     begin_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     completed_at TIMESTAMPTZ,
     last_activity_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,

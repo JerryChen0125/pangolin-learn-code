@@ -202,6 +202,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById('card-petals-second').innerText = level.pass_crystal || 0;
         document.getElementById('card-petals-third').innerText = level.repeat_pass_fertilizer || 0;
         
+        // 把通關次數塞入卡片中
+        const passCountEl = document.getElementById('card-pass-count');
+        if (passCountEl) passCountEl.innerText = level.pass_count || 0;
+        
         if (startBtn) {
             startBtn.classList.remove('retry');
             if(level.status === 'completed') {
