@@ -11,13 +11,26 @@ from api.dependencies import get_current_user
 router = APIRouter()
 
 @router.get("/api/levels")
-async def get_all_levels(user_id: int = Depends(get_current_user)):
+async def get_all_levels(label: Optional[str] = None, user_id: int = Depends(get_current_user)):
     # 取得非同步連線池
     pool = await db.get_async_db_connection()
     try:
         uid = user_id
         async with pool.acquire() as conn:
-            levels_rows = await conn.fetch("SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer FROM level WHERE active = TRUE ORDER BY level_id ASC")
+            if label and label.strip() and label.lower() != 'all':
+                levels_rows = await conn.fetch("""
+                    SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer, label 
+                    FROM level 
+                    WHERE active = TRUE AND (LOWER(label) = LOWER($1) OR (LOWER($1) LIKE 'basic concept%' AND LOWER(label) LIKE 'basic concept%'))
+                    ORDER BY level_id ASC
+                """, label.strip())
+            else:
+                levels_rows = await conn.fetch("""
+                    SELECT level_id AS id, title, petals, pass_crystal, repeat_pass_fertilizer, label 
+                    FROM level 
+                    WHERE active = TRUE 
+                    ORDER BY level_id ASC
+                """)
             
             levels = [dict(row) for row in levels_rows]
 
@@ -27,8 +40,7 @@ async def get_all_levels(user_id: int = Depends(get_current_user)):
             # 將資料轉換為字典，包含時間與通關次數
             user_records = {row['level_id']: {'time_spent': row['time_spent'], 'pass_count': row['pass_count']} for row in user_records_rows}
 
-        max_completed = max(user_records.keys()) if user_records else 0
-
+        has_unlocked_next = False
         for level in levels:
             lid = level['id']
             record = user_records.get(lid, {})
@@ -36,10 +48,11 @@ async def get_all_levels(user_id: int = Depends(get_current_user)):
             level['time_spent'] = record.get('time_spent') 
             level['pass_count'] = record.get('pass_count') or 0  # 寫入 pass_count，若無則為 0
             
-            if lid <= max_completed:
+            if lid in user_records:
                 level['status'] = 'completed'
-            elif lid == max_completed + 1:
+            elif not has_unlocked_next:
                 level['status'] = 'unlocked'
+                has_unlocked_next = True
             else:
                 level['status'] = 'locked'
 
@@ -47,6 +60,44 @@ async def get_all_levels(user_id: int = Depends(get_current_user)):
     except Exception as e:
         print(f"取得關卡列表錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/api/levels/labels")
+async def get_level_labels(user_id: int = Depends(get_current_user)):
+    pool = await db.get_async_db_connection()
+    try:
+        uid = user_id
+        async with pool.acquire() as conn:
+            rows = await conn.fetch("""
+                SELECT 
+                    label,
+                    COUNT(level_id) as total_count,
+                    COUNT(CASE WHEN level_id IN (SELECT level_id FROM user_level WHERE user_id = $1 AND status = 'completed') THEN 1 END) as completed_count
+                FROM level 
+                WHERE active = TRUE AND label IS NOT NULL AND label != ''
+                GROUP BY label
+                ORDER BY CASE 
+                    WHEN LOWER(label) LIKE '%basic concept%' THEN 1
+                    WHEN LOWER(label) LIKE '%input%output%' THEN 2
+                    WHEN LOWER(label) LIKE '%operation%' THEN 3
+                    WHEN LOWER(label) LIKE '%flow control%' THEN 4
+                    WHEN LOWER(label) LIKE '%loop%' THEN 5
+                    WHEN LOWER(label) LIKE '%array%' THEN 6
+                    WHEN LOWER(label) LIKE '%pointer%' THEN 7
+                    ELSE 8
+                END ASC, MIN(level_id) ASC
+            """, uid)
+            
+            labels = [{
+                "label": r["label"],
+                "total": r["total_count"],
+                "completed": r["completed_count"]
+            } for r in rows]
+
+            return {"labels": labels}
+    except Exception as e:
+        print(f"取得關卡主題列表錯誤: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/api/levels/{level_id}")
 async def get_level_detail(level_id: int, user_id: int = Depends(get_current_user)):

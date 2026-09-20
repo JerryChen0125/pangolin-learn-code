@@ -1,15 +1,17 @@
 // frontend/js/level_under.js
 
-// 1. 生成背景漂浮粒子 (完全保留你的原創代碼)
+// 1. 生成背景漂浮粒子
 const particleContainer = document.getElementById('particles-container');
-for(let i=0; i<30; i++) {
-    let p = document.createElement('div');
-    p.className = 'particle';
-    p.style.left = Math.random() * 100 + 'vw';
-    p.style.top = Math.random() * 100 + 'vh';
-    p.style.animationDelay = (Math.random() * 5) + 's';
-    p.style.animationDuration = (5 + Math.random() * 5) + 's';
-    particleContainer.appendChild(p);
+if (particleContainer) {
+    for(let i=0; i<30; i++) {
+        let p = document.createElement('div');
+        p.className = 'particle';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.top = Math.random() * 100 + 'vh';
+        p.style.animationDelay = (Math.random() * 5) + 's';
+        p.style.animationDuration = (5 + Math.random() * 5) + 's';
+        particleContainer.appendChild(p);
+    }
 }
 
 // 2. 轉換秒數為 MM:SS 的輔助函數
@@ -20,19 +22,33 @@ function formatTime(totalSeconds) {
     return `${m}:${s}`;
 }
 
-document.addEventListener("DOMContentLoaded", async () => {
-    
+const CUSTOM_ORDER = [
+    'basic concepts',
+    'basic concept',
+    'input and output',
+    'operation',
+    'flow control',
+    'loop',
+    'array',
+    'pointer'
+];
 
-    //  前測攔截 (Pretest Guard)
-    // =========================================
+function getOrderIndex(labelStr) {
+    if (!labelStr) return 99;
+    const lower = labelStr.toLowerCase();
+    const idx = CUSTOM_ORDER.findIndex(o => lower.includes(o) || o.includes(lower));
+    return idx !== -1 ? idx : 99;
+}
+
+document.addEventListener("DOMContentLoaded", async () => {
+    // 檢查前測
     try {
         const checkRes = await fetch('/api/pretest/status', { credentials: 'include' });
         if (checkRes.ok) {
             const checkData = await checkRes.json();
             if (!checkData.has_completed) {
-                // 如果沒做過前測，直接強迫導向前測頁面
                 window.location.replace("pretest.html");
-                return; // 終止後續的關卡渲染
+                return;
             }
         } else if (checkRes.status === 401) {
             window.location.replace("login.html");
@@ -41,155 +57,208 @@ document.addEventListener("DOMContentLoaded", async () => {
     } catch(e) {
         console.warn("無法檢查前測狀態，允許放行以防死鎖", e);
     }
-    // =========================================
-    //  修正 1：取得花瓣 (加入 credentials)
-    // =========================================
+
+    // 取得花瓣與礦石
     async function fetchPetalsInfo() {
         try {
-            const response = await fetch('/api/user/petals', {
-                credentials: 'include' // 🔑 必須加上
-            });
+            const response = await fetch('/api/user/petals', { credentials: 'include' });
             if (response.status === 401) {
                 window.location.replace("login.html");
                 return;
             }
             if (response.ok) {
                 const data = await response.json();
-                document.getElementById('history-petals').innerText = (data.total_petals || 0).toLocaleString();
-                document.getElementById('trade-petals').innerText = (data.own_crystal || 0).toLocaleString();
+                const historyEl = document.getElementById('history-petals');
+                const tradeEl = document.getElementById('trade-petals');
+                if (historyEl) historyEl.innerText = (data.total_petals || 0).toLocaleString();
+                if (tradeEl) tradeEl.innerText = (data.own_crystal || 0).toLocaleString();
             }
         } catch (error) {
             console.error("無法取得花瓣礦石資料:", error);
         }
     }
-
     fetchPetalsInfo();
 
-    // =========================================
-    //  修正 2：取得關卡 (加入 credentials)
-    // =========================================
-    let levelsData = [];
-    try {
-        const response = await fetch('/api/levels', {
-            credentials: 'include' // 🔑 必須加上
-        });
-        
-        if (response.status === 401) {
-            window.location.replace("login.html");
-            return;
-        }
+    // 取得當前網址標籤參數
+    const urlParams = new URLSearchParams(window.location.search);
+    let activeLabel = urlParams.get('label') || 'all';
 
-        if (!response.ok) throw new Error("無法連接後端伺服器");
-        const data = await response.json();
-        levelsData = data.levels || data; 
-        
-    } catch (error) {
-        console.warn("⚠️ 獲取關卡資料失敗，啟用備用展示資料。", error);
-        levelsData = [
-            { id: 1, title: "初入地底：變數誕生", petals: 3, status: "completed", time: "01:25" },
-            { id: 2, title: "岔路抉擇：If-Else", petals: 2, status: "completed", time: "03:10" },
-            { id: 3, title: "無盡迴圈：For 的試煉", petals: 0, status: "unlocked" },
-            { id: 4, title: "陣列礦脈", petals: 0, status: "locked" },
-            { id: 5, title: "函式的神秘祭壇", petals: 0, status: "locked" }
-        ];
-    }
+    // 取得主題分類選單
+    async function fetchAndRenderLabels() {
+        const labelBar = document.getElementById('label-filter-bar');
+        if (!labelBar) return;
+        labelBar.innerHTML = '';
 
-    if (!Array.isArray(levelsData)) levelsData = [];
+        try {
+            const res = await fetch('/api/levels/labels', { credentials: 'include' });
+            if (res.ok) {
+                const data = await res.json();
+                let rawLabels = data.labels || [];
+                
+                rawLabels.sort((a, b) => getOrderIndex(a.label) - getOrderIndex(b.label));
 
-    // --- 3. 渲染邏輯 (使用 .stone 與百分比座標) ---
-    const mapContainer = document.getElementById('map-container');
-    const world = document.getElementById('underground-world');
-    
-    // 恢復你原本的間距計算
-    const VERTICAL_SPACING = window.innerHeight * 0.35; 
-    const START_Y = 180; 
-    if (world) world.style.height = `${START_Y + (levelsData.length * VERTICAL_SPACING)}px`;
+                const totalAll = rawLabels.reduce((acc, item) => acc + (item.total || 0), 0);
+                const completedAll = rawLabels.reduce((acc, item) => acc + (item.completed || 0), 0);
 
-    let pathD = ""; 
-    let currentUnlockedId = null; 
+                const allTab = document.createElement('button');
+                allTab.className = `label-tab ${activeLabel.toLowerCase() === 'all' ? 'active' : ''}`;
+                allTab.innerHTML = `<span>🌟 全部主題</span> <span class="label-badge">${completedAll}/${totalAll}</span>`;
+                allTab.addEventListener('click', () => switchLabel('all'));
+                labelBar.appendChild(allTab);
 
-    levelsData.forEach((level, index) => {
-        const levelId = level.id || level.level_id;
+                rawLabels.forEach(item => {
+                    const labelName = item.label;
+                    const displayName = labelName.toLowerCase();
+                    const isSelected = activeLabel.toLowerCase() === displayName.toLowerCase();
 
-        //  左右晃動演算法 (35% vs 65%)
-        const isLeft = index % 2 === 0;
-        const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
-        const yPos = START_Y + (index * VERTICAL_SPACING);
-
-        if (index === 0) {
-            pathD += `M ${window.innerWidth * 0.5} 0 C ${window.innerWidth * 0.5} 100, ${xPos} ${yPos - 80}, ${xPos} ${yPos} `;
-        } else {
-            const prevIsLeft = (index - 1) % 2 === 0;
-            const prevX = prevIsLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
-            const prevY = START_Y + ((index - 1) * VERTICAL_SPACING);
-            pathD += `C ${prevX} ${prevY + 100}, ${xPos} ${yPos - 100}, ${xPos} ${yPos} `;
-        }
-
-        const stone = document.createElement('div');
-        stone.className = `stone ${level.status}`; 
-        stone.id = `stone-${levelId}`;
-        stone.style.left = `${xPos}px`;
-        stone.style.top = `${yPos}px`;
-        stone.innerText = levelId;
-        
-        if (level.status === 'unlocked') currentUnlockedId = levelId;
-
-        stone.addEventListener('click', () => {
-            stone.style.transform = `translate(-50%, -50%) scale(0.9)`;
-            setTimeout(() => stone.style.transform = `translate(-50%, -50%) scale(1.15)`, 150);
-
-            if (level.status !== 'locked') {
-                setTimeout(() => openInfoCard(level, stone), 150);
-            } else {
-                setTimeout(() => alert("🔒 此關卡尚未解鎖喔！"), 150);
+                    const tab = document.createElement('button');
+                    tab.className = `label-tab ${isSelected ? 'active' : ''}`;
+                    tab.innerHTML = `<span>${displayName}</span> <span class="label-badge">${item.completed}/${item.total}</span>`;
+                    tab.addEventListener('click', () => switchLabel(labelName));
+                    labelBar.appendChild(tab);
+                });
             }
-        });
-
-        mapContainer.appendChild(stone);
-    });
-
-    //  將生成的座標套用到遮罩挖洞系統與引導線上
-    const maskPathOuter = document.getElementById('mask-path-outer');
-    const maskPathInner = document.getElementById('mask-path-inner');
-    const pathLine = document.getElementById('path-line');
-
-    if (maskPathOuter) maskPathOuter.setAttribute('d', pathD);
-    if (maskPathInner) maskPathInner.setAttribute('d', pathD);
-    if (pathLine) pathLine.setAttribute('d', pathD);
-
-    // --- 4. 建立穿山甲吉祥物 (替換為 JSON 動畫) ---
-    const pangolin = document.createElement('div');
-    pangolin.className = 'pangolin';
-    pangolin.id = 'pangolin-mascot';
-    mapContainer.appendChild(pangolin);
-
-    // 載入 JSON 動畫 (請確認你的 HTML 已經引入了 lottie-web)
-    lottie.loadAnimation({
-        container: pangolin, // 指定容器
-        renderer: 'svg',
-        loop: true,
-        autoplay: true,
-        path: './assets/character/揮手.json' // ⚠️ 注意：請將這裡替換成您實際存放 JSON 檔案的路徑
-    });
-
-    function moveMascotTo(levelId) {
-        const targetStone = document.getElementById(`stone-${levelId}`);
-        if (targetStone) {
-            pangolin.style.left = targetStone.style.left;
-            pangolin.style.top = targetStone.style.top;
-            const xPos = parseFloat(targetStone.style.left);
-            pangolin.style.transform =xPos > window.innerWidth / 2? 'translate(-130px, -40px) scaleX(-1)': 'translate(50px, -40px) scaleX(1)';
-            
-            setTimeout(() => {
-                window.scrollTo({ top: parseFloat(targetStone.style.top) - window.innerHeight / 2, behavior: 'smooth' });
-            }, 500);
+        } catch (e) {
+            console.error("載入主題分類失敗", e);
         }
     }
-    
-    const targetId = currentUnlockedId || (levelsData.length > 0 ? (levelsData[levelsData.length-1].id || levelsData[levelsData.length-1].level_id) : null);
-    if (targetId) setTimeout(() => moveMascotTo(targetId), 300);
 
-    // --- 5. 彈出卡片邏輯 (完全保留原版) ---
+    function switchLabel(label) {
+        activeLabel = label;
+        const newUrl = `${window.location.pathname}?label=${encodeURIComponent(label)}`;
+        window.history.pushState({ path: newUrl }, '', newUrl);
+        fetchAndRenderLabels();
+        loadAndRenderLevels();
+    }
+
+    let levelsData = [];
+
+    async function loadAndRenderLevels() {
+        const mapContainer = document.getElementById('map-container');
+        if (mapContainer) mapContainer.innerHTML = '';
+
+        try {
+            const endpoint = (activeLabel && activeLabel !== 'all') 
+                ? `/api/levels?label=${encodeURIComponent(activeLabel)}` 
+                : '/api/levels';
+            
+            const response = await fetch(endpoint, { credentials: 'include' });
+            if (response.status === 401) {
+                window.location.replace("login.html");
+                return;
+            }
+
+            if (!response.ok) throw new Error("無法連接後端伺服器");
+            const data = await response.json();
+            levelsData = data.levels || data; 
+        } catch (error) {
+            console.warn("獲取關卡資料失敗", error);
+            levelsData = [];
+        }
+
+        if (!Array.isArray(levelsData)) levelsData = [];
+
+        renderMap();
+    }
+
+    function renderMap() {
+        const mapContainer = document.getElementById('map-container');
+        const world = document.getElementById('underground-world');
+        if (!mapContainer) return;
+
+        const VERTICAL_SPACING = window.innerHeight * 0.35; 
+        const START_Y = 180; 
+        if (world) world.style.height = `${START_Y + Math.max(1, levelsData.length) * VERTICAL_SPACING}px`;
+
+        let pathD = ""; 
+        let currentUnlockedId = null; 
+
+        levelsData.forEach((level, index) => {
+            const realLevelId = level.id || level.level_id;
+            const displayIndex = index + 1; // 從第 1 關開始順序顯示
+            level.displayIndex = displayIndex;
+
+            const isLeft = index % 2 === 0;
+            const xPos = isLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
+            const yPos = START_Y + (index * VERTICAL_SPACING);
+
+            if (index === 0) {
+                pathD += `M ${window.innerWidth * 0.5} 0 C ${window.innerWidth * 0.5} 100, ${xPos} ${yPos - 80}, ${xPos} ${yPos} `;
+            } else {
+                const prevIsLeft = (index - 1) % 2 === 0;
+                const prevX = prevIsLeft ? window.innerWidth * 0.35 : window.innerWidth * 0.65;
+                const prevY = START_Y + ((index - 1) * VERTICAL_SPACING);
+                pathD += `C ${prevX} ${prevY + 100}, ${xPos} ${yPos - 100}, ${xPos} ${yPos} `;
+            }
+
+            const stone = document.createElement('div');
+            stone.className = `stone ${level.status}`; 
+            stone.id = `stone-${realLevelId}`;
+            stone.style.left = `${xPos}px`;
+            stone.style.top = `${yPos}px`;
+            stone.innerText = displayIndex; // 石頭刻字顯示從 1 開始
+            
+            if (level.status === 'unlocked' && currentUnlockedId === null) {
+                currentUnlockedId = realLevelId;
+            }
+
+            stone.addEventListener('click', () => {
+                stone.style.transform = `translate(-50%, -50%) scale(0.9)`;
+                setTimeout(() => stone.style.transform = `translate(-50%, -50%) scale(1.15)`, 150);
+
+                if (level.status !== 'locked') {
+                    setTimeout(() => openInfoCard(level, stone), 150);
+                } else {
+                    setTimeout(() => alert("🔒 此關卡尚未解鎖喔！"), 150);
+                }
+            });
+
+            mapContainer.appendChild(stone);
+        });
+
+        const maskPathOuter = document.getElementById('mask-path-outer');
+        const maskPathInner = document.getElementById('mask-path-inner');
+        const pathLine = document.getElementById('path-line');
+
+        if (maskPathOuter) maskPathOuter.setAttribute('d', pathD);
+        if (maskPathInner) maskPathInner.setAttribute('d', pathD);
+        if (pathLine) pathLine.setAttribute('d', pathD);
+
+        // 吉祥物動畫
+        const pangolin = document.createElement('div');
+        pangolin.className = 'pangolin';
+        pangolin.id = 'pangolin-mascot';
+        mapContainer.appendChild(pangolin);
+
+        if (window.lottie) {
+            lottie.loadAnimation({
+                container: pangolin,
+                renderer: 'svg',
+                loop: true,
+                autoplay: true,
+                path: './assets/character/揮手.json'
+            });
+        }
+
+        function moveMascotTo(levelId) {
+            const targetStone = document.getElementById(`stone-${levelId}`);
+            if (targetStone) {
+                pangolin.style.left = targetStone.style.left;
+                pangolin.style.top = targetStone.style.top;
+                const xPos = parseFloat(targetStone.style.left);
+                pangolin.style.transform = xPos > window.innerWidth / 2 ? 'translate(-130px, -40px) scaleX(-1)' : 'translate(50px, -40px) scaleX(1)';
+                
+                setTimeout(() => {
+                    window.scrollTo({ top: parseFloat(targetStone.style.top) - window.innerHeight / 2, behavior: 'smooth' });
+                }, 500);
+            }
+        }
+        
+        const targetId = currentUnlockedId || (levelsData.length > 0 ? (levelsData[0].id || levelsData[0].level_id) : null);
+        if (targetId) setTimeout(() => moveMascotTo(targetId), 300);
+    }
+
+    // Modal 與跳轉
     const modal = document.getElementById('info-modal');
     const closeBtn = document.getElementById('close-modal');
     const startBtn = document.getElementById('start-level-btn');
@@ -197,12 +266,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function openInfoCard(level, stoneElement) {
         activeLevelData = level;
-        document.getElementById('card-title').innerText = level.title;
+        const displayNum = level.displayIndex || level.id || level.level_id;
+        
+        document.getElementById('card-title').innerText = `第 ${displayNum} 關：${level.title}`;
         document.getElementById('card-petals').innerText = level.petals || 0;
         document.getElementById('card-petals-second').innerText = level.pass_crystal || 0;
         document.getElementById('card-petals-third').innerText = level.repeat_pass_fertilizer || 0;
         
-        // 把通關次數塞入卡片中
         const passCountEl = document.getElementById('card-pass-count');
         if (passCountEl) passCountEl.innerText = level.pass_count || 0;
         
@@ -223,7 +293,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.remove('active'));
     if (modal) modal.addEventListener('click', (e) => { if(e.target === modal) modal.classList.remove('active'); });
 
-    // --- 6. 跳轉邏輯 ---
     if (startBtn) {
         startBtn.addEventListener('click', () => {
             if (activeLevelData) {
@@ -232,6 +301,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
     }
-    
-    window.addEventListener('resize', () => { location.reload(); });
+
+    await fetchAndRenderLabels();
+    await loadAndRenderLevels();
+
+    window.addEventListener('resize', () => { renderMap(); });
 });

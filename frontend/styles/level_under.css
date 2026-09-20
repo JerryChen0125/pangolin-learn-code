@@ -106,6 +106,94 @@ body::before {
 }
 
 /* =========================================
+    2.1. 主題分類導覽列 (Label Filter Bar)
+========================================= */
+.label-filter-wrapper {
+    position: fixed;
+    top: 75px;
+    left: 20px;
+    z-index: 100;
+    max-height: calc(100vh - 95px);
+    width: 210px;
+}
+
+.label-filter-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(28, 12, 6, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 190, 150, 0.35);
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(255, 158, 128, 0.15);
+    overflow-y: auto;
+    overflow-x: hidden;
+    max-height: calc(100vh - 95px);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 183, 197, 0.4) transparent;
+}
+
+.label-filter-bar::-webkit-scrollbar {
+    width: 4px;
+}
+.label-filter-bar::-webkit-scrollbar-thumb {
+    background: rgba(255, 183, 197, 0.4);
+    border-radius: 4px;
+}
+
+.label-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    color: #e0d0c5;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    user-select: none;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.label-tab:hover {
+    background: rgba(255, 183, 197, 0.25);
+    color: #ffffff;
+    border-color: rgba(255, 183, 197, 0.4);
+    transform: translateX(4px);
+}
+
+.label-tab.active {
+    background: linear-gradient(135deg, #ff8fa3 0%, #d81b60 100%);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 4px 14px rgba(216, 27, 96, 0.45), inset 0 0 6px rgba(255, 255, 255, 0.3);
+    transform: translateX(4px) scale(1.02);
+}
+
+.label-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.35);
+    color: #ffd54f;
+    font-weight: 800;
+}
+
+.label-tab.active .label-badge {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* =========================================
     3. 地下地圖與地道 (方案A：櫻花暖橘金色安全版)
 ========================================= */
 .underground-world {
