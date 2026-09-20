@@ -116,6 +116,21 @@ function triggerProactiveHelp(aiData) {
     editor.setValue(safeGet(codeKey) || `#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}`, 1);
     
     const aiDetectSwitch = document.getElementById('ai-detect-switch'); // 抓取開關元素
+
+    // 取消空白鍵的預設觸發行為
+    if (aiDetectSwitch) {
+        // 1. 滑鼠點擊後立刻移除焦點，讓後續的空白鍵不會誤觸
+        aiDetectSwitch.addEventListener('click', function() {
+            this.blur(); 
+        });
+
+        // 2. 更徹底的防護：直接攔截在這個按鈕上按下的空白鍵
+        aiDetectSwitch.addEventListener('keydown', function(e) {
+            if (e.key === ' ' || e.code === 'Space') {
+                e.preventDefault(); // 阻止瀏覽器預設的切換行為
+            }
+        });
+    }
     
     editor.session.on('change', () => {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
@@ -343,6 +358,33 @@ function triggerProactiveHelp(aiData) {
     let galAnim;
     if (galmascot) galAnim = lottie.loadAnimation({ container: galmascot, renderer: 'svg', loop: true, autoplay: true, path: lp });
 
+    // 取得閒置開關的設定狀態（預設為開啟）
+    const idlePrefKey = 'pangolin_idle_guidance_enabled';
+    let isIdleGuidanceEnabled = safeGet(idlePrefKey) !== 'false';
+    const idleGuidanceSwitch = document.getElementById('idle-guidance-switch');
+
+    if (idleGuidanceSwitch) {
+        idleGuidanceSwitch.checked = isIdleGuidanceEnabled;
+        
+        // 綁定點擊事件，切換時立刻儲存玩家偏好，並決定是否重啟計時器
+        idleGuidanceSwitch.addEventListener('change', (e) => {
+            isIdleGuidanceEnabled = e.target.checked;
+            safeSet(idlePrefKey, isIdleGuidanceEnabled);
+            
+            if (isIdleGuidanceEnabled) {
+                resetIdleTimer(); // 開啟時立刻重啟計時
+            } else {
+                clearTimeout(idleTimeout); // 關閉時直接清除目前的倒數
+            }
+        });
+
+        // 避免按下空白鍵誤觸開關 
+        idleGuidanceSwitch.addEventListener('click', function() { this.blur(); });
+        idleGuidanceSwitch.addEventListener('keydown', function(e) {
+            if (e.key === ' ' || e.code === 'Space') e.preventDefault();
+        });
+    }
+
     function triggerIdleGuidance() {
         const galOverlay = document.getElementById('galgame-overlay');
         if (isLevelPassed || (galOverlay && galOverlay.classList.contains('active'))) return;
@@ -359,7 +401,10 @@ function triggerProactiveHelp(aiData) {
 
     function resetIdleTimer() {
         clearTimeout(idleTimeout);
-        if (!isLevelPassed) idleTimeout = setTimeout(triggerIdleGuidance, 60000); 
+        // 必須在開關為 True 時才啟動計時器
+        if (!isLevelPassed && isIdleGuidanceEnabled) {
+            idleTimeout = setTimeout(triggerIdleGuidance, 90000); 
+        }
     }
     resetIdleTimer();
 
