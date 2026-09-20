@@ -28,53 +28,6 @@
     --accent-hover: #a88d6c;
 }
 
-/* 🌙 極簡黑主題 (保有圓潤感，但顏色轉深) */
-body.theme-dark {
-    --bg-body: #1a1a24;
-    --bg-header: #2d2d3f;
-    --bg-panel: #252535;
-    --bg-bottom: #2d2d3f;
-    --text-main: #e5e7eb;
-    --text-title: #818cf8;
-    --border-dark: #4f46e5;
-    --border-light: #3730a3;
-    --pre-bg: #1e1e2f;
-    --pre-text: #c7d2fe;
-    --input-bg: #1e1e2f;
-    --tab-btn-bg: #2d2d3f;
-    --tab-btn-active: #4f46e5;
-    --btn-border: #4f46e5;
-    --btn-shadow: #312e81;
-    --header-shadow: rgba(0, 0, 0, 0.4);
-    --scroll-thumb: #4f46e5;
-}
-
-/* 🌸 櫻花彩 (圖片) 主題 */
-body.theme-image {
-    background-image: url('../assets/game_background_1.jpg');
-    background-size: cover;
-    background-position: center;
-    background-attachment: fixed;
-    
-    --bg-body: transparent;
-    --bg-header: rgba(255, 255, 255, 0.9);
-    --bg-panel: rgba(255, 255, 255, 0.85); 
-    --bg-bottom: rgba(255, 255, 255, 0.95); /* 圖片模式下也給予清楚的白底 */
-    --text-main: #222;
-    --text-title: #2563eb;
-    --border-dark: rgba(170, 170, 170, 0.5);
-    --border-light: rgba(221, 221, 221, 0.5);
-    --pre-bg: rgba(255, 255, 255, 0.9);
-    --pre-text: #111;
-    --input-bg: rgba(255, 255, 255, 0.9);
-    --tab-btn-bg: rgba(255, 255, 255, 0.9);
-    --tab-btn-active: #3b82f6;
-    --btn-border: rgba(170, 170, 170, 0.8);
-    --btn-shadow: rgba(170, 170, 170, 0.6);
-    --header-shadow: rgba(0,0,0,0.1);
-    --scroll-thumb: #93c5fd;
-}
-
 /* =========================================
    基礎重置與可愛化捲軸
    ========================================= */
@@ -866,11 +819,6 @@ body {
     transform: translateY(6px); 
     box-shadow: 0 0 0 transparent, 0 5px 10px rgba(216, 27, 96, 0.2); 
 }
-
-/* 🌸 修正透明模式下的 Ace Editor */
-body.theme-image .ace_editor { background-color: rgba(255, 255, 255, 0.7) !important; }
-body.theme-image .ace_gutter { background-color: rgba(240, 240, 240, 0.7) !important; }
-body.theme-image .ace_marker-layer .ace_active-line { background-color: rgba(0, 0, 0, 0.05) !important; }
 
 .ace_error-line {
     position: absolute;
@@ -2458,4 +2406,138 @@ body.theme-dark .play-btn {
 
     box-shadow:
         0 2px 5px rgba(168, 141, 108, 0.15);
+}
+
+/* =========================================
+   程式碼編輯器專用主題
+   不影響 Game 其他介面
+   ========================================= */
+
+
+/* =========================
+   預設主題
+   ========================= */
+
+.editor-area {
+    background: #ffffff;
+}
+
+
+/* =========================
+   黑色程式碼主題
+   ========================= */
+
+.editor-area.editor-theme-dark {
+    background: #272822;
+}
+
+
+/* 工具列仍維持原本奶茶色，不跟著變黑 */
+.editor-area.editor-theme-dark .editor-toolbar {
+    background: linear-gradient(
+        180deg,
+        #fdfbf8 0%,
+        #faf6f1 100%
+    );
+
+    color: #5c4b51;
+}
+
+
+/* =========================
+   櫻花程式碼主題
+   ========================= */
+
+.editor-area.editor-theme-image #code-editor {
+    background-image:
+        linear-gradient(
+            rgba(255, 255, 255, 0.82),
+            rgba(255, 255, 255, 0.82)
+        ),
+        url('../assets/game_background_1.jpg');
+
+    background-size: cover;
+    background-position: center;
+}
+
+
+/* Ace 本身原本有背景，改透明才看得到圖片 */
+.editor-area.editor-theme-image #code-editor .ace_scroller {
+    background: transparent !important;
+}
+
+
+/* 程式碼文字區透明 */
+.editor-area.editor-theme-image #code-editor .ace_content {
+    background: transparent !important;
+}
+
+
+/* 行號區保留半透明白底，避免看不清楚 */
+.editor-area.editor-theme-image #code-editor .ace_gutter {
+    background: rgba(248, 245, 240, 0.88) !important;
+}
+
+
+/* 目前所在行淡淡顯示 */
+.editor-area.editor-theme-image
+#code-editor
+.ace_marker-layer
+.ace_active-line {
+
+    background: rgba(230, 213, 195, 0.32) !important;
+}
+
+
+/* 行號目前行 */
+.editor-area.editor-theme-image
+#code-editor
+.ace_gutter-active-line {
+
+    background: rgba(230, 213, 195, 0.55) !important;
+}
+
+/* =========================================
+   黑色程式碼主題完整修正
+   ========================================= */
+
+/* 整個程式碼內容區變黑 */
+.editor-area.editor-theme-dark #code-editor {
+    background: #2d2d2d !important;
+}
+
+
+/* Ace 實際捲動內容也設成深色 */
+.editor-area.editor-theme-dark #code-editor .ace_scroller {
+    background: #2d2d2d !important;
+}
+
+
+/* 編輯器本體 */
+.editor-area.editor-theme-dark #code-editor.ace_editor {
+    background: #2d2d2d !important;
+}
+
+
+/* 行號區 */
+.editor-area.editor-theme-dark #code-editor .ace_gutter {
+    background: #252525 !important;
+    color: #aaaaaa !important;
+}
+
+
+/* 目前編輯中的那一行 */
+.editor-area.editor-theme-dark
+#code-editor
+.ace_marker-layer
+.ace_active-line {
+    background: rgba(255, 255, 255, 0.06) !important;
+}
+
+
+/* 行號目前行 */
+.editor-area.editor-theme-dark
+#code-editor
+.ace_gutter-active-line {
+    background: rgba(255, 255, 255, 0.08) !important;
 }

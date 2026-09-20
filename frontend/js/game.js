@@ -784,16 +784,34 @@ if (detectBox) {
         });
     });
 
-    const themeSelector = document.getElementById('theme-selector');
-    if (themeSelector) {
-        themeSelector.addEventListener('change', (e) => {
-            const theme = e.target.value;
-            document.body.classList.remove('theme-dark', 'theme-image');
-            if (theme === 'dark') { document.body.classList.add('theme-dark'); editor.setTheme("ace/theme/tomorrow_night_eighties"); } 
-            else if (theme === 'image') { document.body.classList.add('theme-image'); editor.setTheme("ace/theme/chrome"); } 
-            else { editor.setTheme("ace/theme/chrome"); }
-        });
-    }
+    const mainEditorArea = document.getElementById('editor-area');
+
+const themeSelector = document.getElementById('theme-selector');
+
+if (themeSelector) {
+    themeSelector.addEventListener('change', (e) => {
+        const theme = e.target.value;
+
+        // 先清除程式碼區塊主題
+        mainEditorArea?.classList.remove('editor-theme-dark');
+
+        if (theme === 'dark') {
+
+            // Ace 黑色主題
+            editor.setTheme("ace/theme/tomorrow_night_eighties");
+
+            // 只讓程式碼區變黑
+            mainEditorArea?.classList.add('editor-theme-dark');
+
+        } else {
+
+            // 預設亮色
+            editor.setTheme("ace/theme/chrome");
+        }
+
+        editor.resize();
+    });
+}
 
     const resX = document.getElementById('resizer-x'), leftPanel = document.getElementById('left-panel');
     const resY = document.getElementById('resizer-y'), editorArea = document.getElementById('editor-area');
