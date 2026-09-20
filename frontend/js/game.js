@@ -1,16 +1,21 @@
-document.addEventListener("DOMContentLoaded", () => {
-    //  1. 優先從 localStorage 拿（這是 login.js 存的），拿不到再找 sessionStorage
-    let userId = localStorage.getItem('user_id');
-    if (!userId) {
-        try {
-            const userData = JSON.parse(sessionStorage.getItem('userData'));
-            if (userData && userData.user_id) userId = userData.user_id.toString();
-        } catch(e) {}
-    }
-    // 如果真的都找不到（通常是被 guard.js 擋下來前），預設為 1
-    if (!userId) userId = "1"; 
+document.addEventListener("DOMContentLoaded", async () => {
+    let userId = "1"; // 預設防呆值
 
-    // 建立連線
+    // 向後端獲取真實身分，確保 WebSocket 頻道不會串線
+    try {
+        const profileRes = await fetch('/api/user/profile', { credentials: 'include' });
+        if (profileRes.ok) {
+            const data = await profileRes.json();
+            // 從 API 取回真實 user_id
+            if (data.user_id) {
+                userId = data.user_id.toString();
+            }
+        }
+    } catch (e) {
+        console.warn("無法取得使用者 ID，可能影響 AI 推播功能");
+    }
+
+    // 建立專屬 WebSocket 連線
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const ws = new WebSocket(`${protocol}//${window.location.host}/ws/${userId}`);
     ws.onopen = () => console.log(`🔗 WebSocket 已連線，頻道：${userId}`);
@@ -20,7 +25,6 @@ document.addEventListener("DOMContentLoaded", () => {
             console.log("📥 收到 AI 深度思考結果！");
             finishAIAnalysis(data.payload);
         } else if (data.type === "proactive_help") {
-            //  修正 1：後端傳來的欄位名稱是 data.data！
             console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.data);
             triggerProactiveHelp(data.data); 
         }

@@ -1,4 +1,4 @@
-// js/auth.js 極簡版起手式
+// js/auth.js 
 document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loginForm.addEventListener('submit', async e => {
       e.preventDefault();
       
-      // 自動抓取信箱與密碼輸入框
       const emailInput = document.getElementById('email') || document.querySelector('input[type="email"]') || document.querySelector('input[type="text"]');
       const passwordInput = document.getElementById('password') || document.querySelector('input[type="password"]');
 
@@ -25,7 +24,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       try {
-          // 呼叫你的 backend/main.py 登入 API
           const response = await fetch('/api/login', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -36,13 +34,11 @@ document.addEventListener('DOMContentLoaded', () => {
           const data = await response.json();
 
           if (response.ok && data.success) {
-              alert('登入成功！');
+              // 【資安修補】移除 localStorage 的 user_id 寫入，改依賴後端 HttpOnly Cookie
               if(data.user) {
-                  sessionStorage.setItem('userData', JSON.stringify(data.user));
-                  //  遵循架構：在後端確認成功後，才在 JS 寫入 localStorage 登入狀態
-                  localStorage.setItem('user_id', data.user.user_id);
+                  sessionStorage.setItem('userData', JSON.stringify(data.user)); // 僅用於前端 UI 顯示，不作權限判斷
               }
-              // 登入成功後跳轉至關卡選擇頁面
+              alert('登入成功！');
               location.href = data.redirect || 'levels.html';
           } else {
               alert(data.detail || data.message || '信箱或密碼錯誤！');
@@ -58,7 +54,6 @@ document.addEventListener('DOMContentLoaded', () => {
     registerForm.addEventListener('submit', async e => {
       e.preventDefault();
       
-      // 自動抓取註冊資料輸入框
       const usernameInput = document.getElementById('username') || document.querySelector('input[name="username"]') || document.querySelectorAll('input[type="text"]')[0];
       const emailInput = document.getElementById('email') || document.querySelector('input[type="email"]') || document.querySelectorAll('input[type="text"]')[1] || document.querySelector('input[name="email"]');
       const passwordInput = document.getElementById('password') || document.querySelectorAll('input[type="password"]')[0];
@@ -85,7 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       try {
-          // 呼叫你的 backend/main.py 註冊 API
           const response = await fetch('/api/register', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
@@ -96,7 +90,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
           if (response.ok && data.success) {
               alert('註冊成功！請登入。');
-              // 註冊成功後導向登入頁面
               location.href = data.redirect || 'login.html';
           } else {
               alert(data.detail || data.message || '註冊失敗！');
@@ -109,52 +102,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-
-// 忘記密碼
-const resetForm = document.getElementById('resetForm');
-
-if (resetForm) {
-  resetForm.addEventListener('submit', e => {
-    e.preventDefault();
-    
-    const email = document.getElementById('email').value.trim();
-    
-    if (!email || !email.includes('@')) {
-      showMessage('請輸入有效的信箱喔～', 'error');
-      return;
-    }
-
-    // 目前階段：假的成功流程
-    // 之後換成 fetch 打後端 API
-    showMessage('重設密碼連結已寄到你的信箱！（假的，檢查控制台）', 'success');
-    
-    console.log('使用者請求重設密碼，信箱：', email);
-    
-    // 3 秒後跳回登入頁（可調整）
-    setTimeout(() => {
-      location.href = 'login.html';
-    }, 3000);
-  });
-}
-
-// 共用顯示訊息函式
-function showMessage(text, type = 'info') {
-  // 先移除舊訊息
-  const oldMsg = document.querySelector('.form-message');
-  if (oldMsg) oldMsg.remove();
-
-  const messageEl = document.createElement('div');
-  messageEl.className = `form-message ${type}`;
-  messageEl.textContent = text;
-  
-  // 插入到按鈕上方
-  const btn = resetForm ? resetForm.querySelector('.btn-primary') : null;
-  if (btn) {
-    btn.parentNode.insertBefore(messageEl, btn.nextSibling);
-  } else {
-    document.querySelector('.auth-card').appendChild(messageEl);
-  }
-}
+// 【清理】已移除原本互相干擾的「假的成功流程 (resetForm)」
 
 // 寄驗證碼
 const requestCodeForm = document.getElementById('requestCodeForm');
@@ -182,7 +130,6 @@ if (requestCodeForm) {
 
       if (response.ok) {
         alert(`驗證碼已寄至 ${email}，請檢查信箱（有效期 ${data.expire_minutes || 10} 分鐘）`);
-        // 跳轉到 resetpw.html 並帶 email
         const params = new URLSearchParams({ email });
         location.href = `resetpw.html?${params.toString()}`;
       } else {
@@ -198,10 +145,11 @@ if (requestCodeForm) {
 // 重設密碼
 const resetPasswordForm = document.getElementById('resetPasswordForm');
 if (resetPasswordForm) {
-  // 顯示信箱
   const urlParams = new URLSearchParams(location.search);
   const email = urlParams.get('email') || '你的信箱';
-  document.getElementById('showEmail').textContent = email;
+  
+  const showEmailEl = document.getElementById('showEmail');
+  if(showEmailEl) showEmailEl.textContent = email;
 
   resetPasswordForm.addEventListener('submit', async e => {
     e.preventDefault();

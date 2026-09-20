@@ -197,7 +197,7 @@ async def get_user_profile(user_id: int = Depends(get_current_user)):
         async with pool.acquire() as conn:
             #  修正點：補上 created_at 欄位，並對齊前端的 key 名稱 (created)
             query = """
-                SELECT username, email, total_petals, own_crystal, fertilizer, 
+                SELECT user_id,username, email, total_petals, own_crystal, fertilizer, 
                        created_at AS created 
             FROM users 
             WHERE user_id = $1
