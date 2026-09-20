@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // 3.  等待 1.5 秒 (1500毫秒) 讓穿山甲跑完，再進行網頁跳轉
             setTimeout(() => {
-                window.location.href = targetUrl;
+                window.location.replace(targetUrl);
             }, 3000); 
         });
     }

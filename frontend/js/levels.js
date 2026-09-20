@@ -338,27 +338,33 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    const logoutBtn = document.getElementById('logout-stone'); 
+    const logoutBtn = document.getElementById('logout-stone');
     if (logoutBtn) {
         logoutBtn.addEventListener('click', async () => {
             try {
-                const res = await fetch('/api/logout', { 
+                const res = await fetch('/api/logout', {
                     method: 'POST',
-                    credentials: 'include' 
+                    credentials: 'include'
                 });
-                if (res.ok) {
-                    sessionStorage.removeItem('userData'); 
-                    localStorage.removeItem('user_id');    
-                    window.location.href = 'index.html';   
-                } else {
-                    alert('登出失敗，請稍後再試');
-                }
-            } catch (error) {
-                console.error('登出發生錯誤:', error);
+
+            if (res.ok) {
                 sessionStorage.removeItem('userData');
                 localStorage.removeItem('user_id');
-                window.location.href = 'index.html'; 
+
+                window.location.replace('index.html');
+
+            } else {
+                alert('登出失敗，請稍後再試');
             }
+
+        } catch (error) {
+            console.error('登出發生錯誤:', error);
+
+            sessionStorage.removeItem('userData');
+            localStorage.removeItem('user_id');
+
+            window.location.replace('index.html');
+        }
         });
     }
 

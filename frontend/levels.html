@@ -3,6 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script>
+    (function () {
+        const levelsUrl = window.location.href;
+
+        history.replaceState(
+            { page: 'levels-base' },
+            '',
+            levelsUrl
+        );
+
+        history.pushState(
+            { page: 'levels-lock' },
+            '',
+            levelsUrl
+        );
+
+        window.addEventListener('popstate', function () {
+            history.pushState(
+                { page: 'levels-lock' },
+                '',
+                levelsUrl
+            );
+        });
+    })();
+</script>
     <script src="./js/guard.js"></script>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
@@ -39,9 +65,6 @@
                 </div>
                 
                 <ul class="quest-list">
-                    <li onclick="window.location.href='index.html'">
-                        <span class="icon">🏠</span> 首頁
-                    </li>
                     <li onclick="window.location.href='shop.html'">
                         <span class="icon">🌸</span> 櫻花商店
                     </li>
