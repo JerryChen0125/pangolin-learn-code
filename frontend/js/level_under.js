@@ -40,6 +40,27 @@ function getOrderIndex(labelStr) {
     return idx !== -1 ? idx : 99;
 }
 
+const LABEL_MAP = {
+    'basic concepts': '基礎練習',
+    'basic concept': '基礎練習',
+    'operation': '運算',
+    'flow control': '流程控制',
+    'loop': '迴圈',
+    'array': '陣列',
+    'pointer': '指標'
+};
+
+function getDisplayName(labelStr) {
+    if (!labelStr) return '';
+    const lower = labelStr.toLowerCase().trim();
+    for (const [key, val] of Object.entries(LABEL_MAP)) {
+        if (lower === key || lower.includes(key) || key.includes(lower)) {
+            return val;
+        }
+    }
+    return labelStr;
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
     // 檢查前測
     try {
@@ -108,8 +129,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 rawLabels.forEach(item => {
                     const labelName = item.label;
-                    const displayName = labelName.toLowerCase();
-                    const isSelected = activeLabel.toLowerCase() === displayName.toLowerCase();
+                    const displayName = getDisplayName(labelName);
+                    const isSelected = activeLabel.toLowerCase() === labelName.toLowerCase();
 
                     const tab = document.createElement('button');
                     tab.className = `label-tab ${isSelected ? 'active' : ''}`;

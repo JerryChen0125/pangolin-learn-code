@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,6 +12,7 @@
     <link rel="stylesheet" href="./styles/back_btn.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 </head>
+
 <body>
     <div class="particles" id="particles-container"></div>
 
@@ -36,27 +38,31 @@
             <defs>
                 <filter id="rough-edge" x="-20%" y="-20%" width="140%" height="140%">
                     <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" result="noise" />
-                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="25" xChannelSelector="R" yChannelSelector="G" />
+                    <feDisplacementMap in="SourceGraphic" in2="noise" scale="25" xChannelSelector="R"
+                        yChannelSelector="G" />
                     <feGaussianBlur stdDeviation="1" />
                 </filter>
 
                 <pattern id="dirt-texture" width="150" height="150" patternUnits="userSpaceOnUse">
                     <rect width="150" height="150" fill="#3e2417" />
-                    <image width="150" height="150" href="data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.3'/%3E%3C/svg%3E" />
+                    <image width="150" height="150"
+                        href="data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.3'/%3E%3C/svg%3E" />
                 </pattern>
 
                 <mask id="dig-mask">
                     <rect width="100%" height="100%" fill="white" />
-                    <path id="mask-path-outer" fill="none" stroke="black" stroke-width="110" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough-edge)" opacity="0.65"/>
-                    <path id="mask-path-inner" fill="none" stroke="black" stroke-width="70" stroke-linecap="round" stroke-linejoin="round" filter="url(#rough-edge)"/>
+                    <path id="mask-path-outer" fill="none" stroke="black" stroke-width="110" stroke-linecap="round"
+                        stroke-linejoin="round" filter="url(#rough-edge)" opacity="0.65" />
+                    <path id="mask-path-inner" fill="none" stroke="black" stroke-width="70" stroke-linecap="round"
+                        stroke-linejoin="round" filter="url(#rough-edge)" />
                 </mask>
             </defs>
 
             <rect width="100%" height="100%" fill="url(#dirt-texture)" mask="url(#dig-mask)" />
-            
+
             <path class="tunnel-path" id="path-line"></path>
         </svg>
-        
+
         <div id="map-container"></div>
     </div>
 
@@ -77,4 +83,5 @@
 
     <script src="./js/level_under.js"></script>
 </body>
+
 </html>

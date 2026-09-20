@@ -98,7 +98,6 @@ async def get_level_labels(user_id: int = Depends(get_current_user)):
         print(f"取得關卡主題列表錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
-
 @router.get("/api/levels/{level_id}")
 async def get_level_detail(level_id: int, user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
