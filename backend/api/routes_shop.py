@@ -43,7 +43,7 @@ async def get_leaderboard(limit: int = 50):
             query = """
                 SELECT username, total_petals 
                 FROM users 
-                WHERE total_petals IS NOT NULL
+                WHERE total_petals IS NOT NULL AND usertype = 'user'
                 ORDER BY total_petals DESC 
                 LIMIT $1;
             """
