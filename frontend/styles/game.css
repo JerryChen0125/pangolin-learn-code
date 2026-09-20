@@ -162,7 +162,6 @@ body {
 /* =========================================
    立體按鈕群
    ========================================= */
-.back-btn,
 .ctrl-btn,
 .theme-selector-game,
 .btn-play-game {
@@ -178,7 +177,6 @@ body {
     outline: none;
 }
 
-.back-btn { width: 45px; height: 45px; font-size: 20px; border-radius: 50%; color: var(--text-title); }
 .ctrl-btn { width: 45px; height: 45px; font-size: 18px; border-radius: 50%; }
 .theme-selector-game { padding: 8px 12px; }
 .btn-play-game { 
@@ -191,7 +189,6 @@ body {
     border-radius: 25px;
 }
 /* 滑鼠懸浮按鈕時稍微抬起並微微發光 */
-.back-btn:hover,
 .ctrl-btn:hover,
 .theme-selector-game:hover,
 .btn-play-game:hover {
@@ -201,7 +198,6 @@ body {
 }
 
 /* 立體按壓動畫 */
-.back-btn:active,
 .ctrl-btn:active,
 .theme-selector-game:active,
 .btn-play-game:active {
