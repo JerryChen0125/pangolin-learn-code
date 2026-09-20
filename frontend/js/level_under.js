@@ -178,7 +178,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             pangolin.style.left = targetStone.style.left;
             pangolin.style.top = targetStone.style.top;
             const xPos = parseFloat(targetStone.style.left);
-            pangolin.style.transform = xPos > window.innerWidth / 2 ? 'translate(-60px, -20px) scaleX(-1)' : 'translate(40px, -20px) scaleX(1)';
+            pangolin.style.transform =xPos > window.innerWidth / 2? 'translate(-130px, -40px) scaleX(-1)': 'translate(50px, -40px) scaleX(1)';
             
             setTimeout(() => {
                 window.scrollTo({ top: parseFloat(targetStone.style.top) - window.innerHeight / 2, behavior: 'smooth' });

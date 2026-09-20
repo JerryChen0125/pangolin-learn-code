@@ -131,6 +131,35 @@ function triggerProactiveHelp(aiData) {
             }
         });
     }
+    // ==========================================
+    // 右上角玻璃控制列
+    // ==========================================
+
+    const topControlGroup = document.getElementById('top-control-group');
+    const topJudgeBtn = document.getElementById('btn-play');
+    const topSettingsBtn = document.getElementById('settings-btn');
+
+    if (topControlGroup) {
+    
+    // 一開始不選任何按鈕
+    topControlGroup.removeAttribute('data-active');
+
+    // 執行判題
+    topJudgeBtn?.addEventListener('click', () => {
+        topControlGroup.dataset.active = 'judge';
+    });
+
+    // AI 即時偵測
+    aiDetectSwitch?.addEventListener('change', () => {
+        topControlGroup.dataset.active = 'ai';
+    });
+
+    // 系統設定
+    topSettingsBtn?.addEventListener('click', () => {
+        topControlGroup.dataset.active = 'settings';
+    });
+
+    }
     
     editor.session.on('change', () => {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
@@ -812,16 +841,34 @@ if (detectBox) {
         });
     });
 
-    const themeSelector = document.getElementById('theme-selector');
-    if (themeSelector) {
-        themeSelector.addEventListener('change', (e) => {
-            const theme = e.target.value;
-            document.body.classList.remove('theme-dark', 'theme-image');
-            if (theme === 'dark') { document.body.classList.add('theme-dark'); editor.setTheme("ace/theme/tomorrow_night_eighties"); } 
-            else if (theme === 'image') { document.body.classList.add('theme-image'); editor.setTheme("ace/theme/chrome"); } 
-            else { editor.setTheme("ace/theme/chrome"); }
-        });
-    }
+    const mainEditorArea = document.getElementById('editor-area');
+
+const themeSelector = document.getElementById('theme-selector');
+
+if (themeSelector) {
+    themeSelector.addEventListener('change', (e) => {
+        const theme = e.target.value;
+
+        // 先清除程式碼區塊主題
+        mainEditorArea?.classList.remove('editor-theme-dark');
+
+        if (theme === 'dark') {
+
+            // Ace 黑色主題
+            editor.setTheme("ace/theme/tomorrow_night_eighties");
+
+            // 只讓程式碼區變黑
+            mainEditorArea?.classList.add('editor-theme-dark');
+
+        } else {
+
+            // 預設亮色
+            editor.setTheme("ace/theme/chrome");
+        }
+
+        editor.resize();
+    });
+}
 
     const resX = document.getElementById('resizer-x'), leftPanel = document.getElementById('left-panel');
     const resY = document.getElementById('resizer-y'), editorArea = document.getElementById('editor-area');
