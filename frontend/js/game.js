@@ -97,7 +97,7 @@ function triggerProactiveHelp(aiData) {
     let currentMarkers = []; 
     let lintTimeout; //  即時檢查的計時器
     let guidanceTimeout;
-    let currentLevelInputData = "";//  新增：用來儲存當前關卡的真實測資
+    let currentLevelInputData = "";//  用來儲存當前關卡的真實測資
 
     // ==========================================
     // 1. 初始化 Ace Editor 與 即時偵錯 (Debounce)
@@ -105,6 +105,14 @@ function triggerProactiveHelp(aiData) {
     const editor = ace.edit("code-editor");
     editor.setTheme("ace/theme/chrome");
     editor.session.setMode("ace/mode/c_cpp");
+
+    // 【開啟自動完成與即時提示功能
+    editor.setOptions({
+        enableBasicAutocompletion: true, // 啟用基本自動完成
+        enableSnippets: true,            // 啟用程式碼片段
+        enableLiveAutocompletion: true   // 啟用即時自動完成 (邊打邊跳出提示)
+    });
+
     editor.setValue(safeGet(codeKey) || `#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}`, 1);
     
     const aiDetectSwitch = document.getElementById('ai-detect-switch'); // 抓取開關元素
