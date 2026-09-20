@@ -1,248 +1,870 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-    
+
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-    
+
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!--  前端路由守衛：在畫面渲染前優先攔截 -->
+
+    <!-- 前端路由守衛 -->
     <script src="./js/guard.js"></script>
+
     <title>第一關 - 穿山甲 C 語言教學</title>
+
     <link rel="stylesheet" href="./styles/game.css">
     <link rel="stylesheet" href="./styles/base.css">
+
     <script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.js"></script>
 </head>
+
+
 <body>
+
+    <!-- =========================
+         頂部導覽列
+         ========================= -->
     <header class="game-header">
-        <button class="back-btn" onclick="window.location.href='level_under.html'">←</button>
-        <h1 class="level-title">第一關 讀取中...</h1>
-        
+
+        <button
+            class="back-btn"
+            onclick="window.location.href='level_under.html'">
+            ←
+        </button>
+
+        <h1 class="level-title">
+            第一關 讀取中...
+        </h1>
+
+
         <div class="control-panel">
-            <!-- 1. 執行判題改到最前面 -->
-            <button class="play-btn" id="btn-play">執行判題</button>
-            
-            <!-- 2. AI 即時偵測開關保持在中間 -->
+
+            <!-- 執行判題 -->
+            <button
+                class="play-btn"
+                id="btn-play">
+                執行判題
+            </button>
+
+
+            <!-- AI 即時偵測 -->
             <div class="ai-toggle-container">
-                <span class="ai-toggle-label">AI 即時偵測</span>
+
+                <span class="ai-toggle-label">
+                    AI 即時偵測
+                </span>
+
                 <label class="switch">
-                    <input type="checkbox" id="ai-detect-switch">
+
+                    <input
+                        type="checkbox"
+                        id="ai-detect-switch">
+
                     <span class="slider round"></span>
+
                 </label>
+
             </div>
-            
-            <!-- 3. 系統設定 (齒輪) 放到最後面 -->
-            <button id="settings-btn" class="ctrl-btn" title="系統設定">⚙️</button>
+
+
+            <!-- 系統設定 -->
+            <button
+                id="settings-btn"
+                class="ctrl-btn"
+                title="系統設定">
+                ⚙️
+            </button>
+
         </div>
+
     </header>
 
+
+
+    <!-- =========================
+         主要工作區
+         ========================= -->
     <main class="workspace">
-        
-        <section class="left-panel" id="left-panel">
+
+
+        <!-- =========================
+             左側題目區
+             ========================= -->
+        <section
+            class="left-panel"
+            id="left-panel">
+
+
+            <!-- 左側 Tabs -->
             <div class="tabs">
-                <button class="tab-btn active" data-target="tab-desc">題目敘述</button>
-                <button class="tab-btn" data-target="tab-ai" id="tab-btn-ai">AI聊天記錄</button>
+
+                <button
+                    class="tab-btn active"
+                    data-target="tab-desc">
+                    題目敘述
+                </button>
+
+                <button
+                    class="tab-btn"
+                    data-target="tab-ai"
+                    id="tab-btn-ai">
+                    AI聊天記錄
+                </button>
+
             </div>
+
+
+            <!-- 左側內容 -->
             <div class="tab-content">
-                <div id="tab-desc" class="tab-pane active">
-                    <div id="level-description" style="padding: 10px;">
-                        <p>努力載入題目中，請稍候...</p>
+
+
+                <!-- 題目敘述 -->
+                <div
+                    id="tab-desc"
+                    class="tab-pane active">
+
+                    <div
+                        id="level-description"
+                        style="padding: 10px;">
+
+                        <p>
+                            努力載入題目中，請稍候...
+                        </p>
+
                     </div>
+
                 </div>
-                
-                <div id="tab-ai" class="tab-pane ai-chat-container">
-                    <div class="chat-history" id="chat-history">
+
+
+
+                <!-- AI 聊天記錄 -->
+                <div
+                    id="tab-ai"
+                    class="tab-pane ai-chat-container">
+
+
+                    <div
+                        class="chat-history"
+                        id="chat-history">
+
                         <div class="chat-message ai-message">
                             你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！
                         </div>
+
                     </div>
+
+
                     <div class="chat-input-area">
-                        <input type="text" id="chat-input" placeholder="輸入問題與穿山甲討論...">
-                        <button id="send-btn">發送</button>
-                    </div>
-                </div>
-            </div>
-        </section>
 
-        <div class="resizer resizer-x" id="resizer-x"></div>
+                        <input
+                            type="text"
+                            id="chat-input"
+                            placeholder="輸入問題與穿山甲討論...">
 
-        <section class="right-panel">
-            
-            <div class="editor-area" id="editor-area">
-
-    <!--  程式編輯器上方工具列 -->
-    <div class="editor-toolbar">
-
-        <!-- 左側：目前檔案 -->
-        <div class="editor-file-info">
-            <span class="editor-language-badge">
-                C Language
-            </span>
-        </div>
-    </div>
-
-    <!-- Ace Editor -->
-    <div id="code-editor"></div>
-
-</div>
-
-            <div class="resizer resizer-y" id="resizer-y"></div>
-
-            <div class="bottom-area" id="bottom-area">
-                <div class="tabs">
-                    <button class="tab-btn active" data-target="tab-judge" id="btn-tab-judge">Judge結果</button>
-                    <button class="tab-btn" data-target="tab-detect" id="btn-tab-detect">偵測問題</button>
-                    <button class="tab-btn" data-target="tab-visualize" id="btn-tab-visualize">程式視覺化</button>
-                </div>
-                <div class="tab-content">
-                    <div id="tab-judge" class="tab-pane active">
-                    <div class="judge-empty-state">
-                    <div class="judge-empty-icon">
-                        ▶
-                </div>
-
-                <div class="judge-empty-content">
-                    <p class="judge-empty-title">尚未執行判題...</p>
-                    <p class="judge-empty-hint">點擊右上角「執行判題」開始檢查程式</p>
-                </div>
-
-            </div>
-
-</div>
-
-<div id="tab-detect" class="tab-pane">
-
-    <div class="result-tilt-box">
-        <div class="result-hover rbt-1"></div>
-        <div class="result-hover rbt-2"></div>
-        <div class="result-hover rbt-3"></div>
-        <div class="result-hover rbt-4"></div>
-        <div class="result-hover rbt-5"></div>
-        <div class="result-hover rbt-6"></div>
-
-        <div class="result-tilt-face">
-            > 無語法錯誤...
-        </div>
-    </div>
-
-</div>
-                    <div id="tab-visualize" class="tab-pane">
-                        <div class="vis-tab-container">
-                            <p class="vis-tab-text">程式碼已經準備就緒，準備好進入變數的世界了嗎？</p>
-                            <button id="open-visualizer-btn" class="vis-open-btn">
-                            開啟程式視覺化
+                        <button id="send-btn">
+                            發送
                         </button>
-                        </div>
+
                     </div>
+
                 </div>
 
-                <div class="mascot-container" id="mascot-btn">
-                    <div class="speech-bubble">需要幫忙嗎？點我！</div>
-                    <div id="corner-mascot" class="mascot-anim"></div>
-                </div>
             </div>
 
         </section>
+
+
+
+        <!-- 左右拖曳桿 -->
+        <div
+            class="resizer resizer-x"
+            id="resizer-x">
+        </div>
+
+
+
+        <!-- =========================
+             右側區域
+             ========================= -->
+        <section class="right-panel">
+
+
+            <!-- =========================
+                 程式編輯器
+                 ========================= -->
+            <div
+                class="editor-area"
+                id="editor-area">
+
+
+                <!-- 編輯器上方工具列 -->
+                <div class="editor-toolbar">
+
+                    <div class="editor-file-info">
+
+                        <span class="editor-language-badge">
+                            C Language
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <!-- Ace Editor -->
+                <div id="code-editor"></div>
+
+            </div>
+
+
+
+            <!-- 上下拖曳桿 -->
+            <div
+                class="resizer resizer-y"
+                id="resizer-y">
+            </div>
+
+
+
+            <!-- =========================
+                 底部功能區
+                 ========================= -->
+            <div
+                class="bottom-area"
+                id="bottom-area">
+
+
+                <!-- 底部 Tabs -->
+                <div class="tabs">
+
+                    <button
+                        class="tab-btn active"
+                        data-target="tab-judge"
+                        id="btn-tab-judge">
+                        Judge結果
+                    </button>
+
+                    <button
+                        class="tab-btn"
+                        data-target="tab-detect"
+                        id="btn-tab-detect">
+                        偵測問題
+                    </button>
+
+                    <button
+                        class="tab-btn"
+                        data-target="tab-visualize"
+                        id="btn-tab-visualize">
+                        程式視覺化
+                    </button>
+
+                </div>
+
+
+
+                <!-- =========================
+                     底部 Tab 內容
+                     ========================= -->
+                <div class="tab-content bottom-tab-content">
+
+
+                    <!-- =========================
+                         Judge結果
+                         ========================= -->
+                    <div
+                        id="tab-judge"
+                        class="tab-pane active">
+
+
+                        <div class="bottom-tab-card">
+
+
+                            <div class="judge-empty-state">
+
+
+                                <div class="judge-empty-content">
+
+                                    <p class="judge-empty-title">
+                                        尚未執行判題...
+                                    </p>
+
+                                    <p class="judge-empty-hint">
+                                        點擊右上角「執行判題」開始檢查程式
+                                    </p>
+
+                                </div>
+
+
+                            </div>
+
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =========================
+                         偵測問題
+                         ========================= -->
+                    <div
+                        id="tab-detect"
+                        class="tab-pane">
+
+
+                        <div class="bottom-tab-card">
+
+
+                            <!--
+                                直接使用與 Judge 相同的卡片
+                                因此外觀會一致
+                            -->
+                            <div class="judge-empty-state detect-empty-state">
+
+
+                                <div class="judge-empty-content">
+
+                                    <p class="judge-empty-title">
+                                         無語法錯誤...
+                                    </p>
+
+                                </div>
+
+
+                            </div>
+
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =========================
+                         程式視覺化
+                         ========================= -->
+                    <div
+                        id="tab-visualize"
+                        class="tab-pane">
+
+
+                        <div class="bottom-tab-card">
+
+
+                            <p class="vis-tab-text">
+                                程式碼已經準備就緒，準備好進入變數的世界了嗎？
+                            </p>
+
+
+                            <button
+                                id="open-visualizer-btn"
+                                class="vis-open-btn">
+                                開啟程式視覺化
+                            </button>
+
+
+                        </div>
+
+
+                    </div>
+
+
+                </div>
+
+
+
+                <!-- =========================
+                     右下角穿山甲
+                     ========================= -->
+                <div
+                    class="mascot-container"
+                    id="mascot-btn">
+
+
+                    <div class="speech-bubble">
+                        需要幫忙嗎？點我！
+                    </div>
+
+
+                    <div
+                        id="corner-mascot"
+                        class="mascot-anim">
+                    </div>
+
+
+                </div>
+
+
+            </div>
+
+
+        </section>
+
+
     </main>
 
-    <div id="galgame-overlay" class="galgame-overlay">
+
+
+    <!-- =========================
+         AI 穿山甲助教對話框
+         ========================= -->
+    <div
+        id="galgame-overlay"
+        class="galgame-overlay">
+
+
         <div class="galgame-dialog">
-            <button id="close-dialog-btn" class="close-dialog-btn">✖</button>
-            
-            <div id="galgame-mascot" class="galgame-mascot"></div>
-            <h3 class="dialog-name">AI穿山甲助教</h3>
-            <p class="dialog-text" id="dialog-text">我看你盯著螢幕很久了，需要我給你一些提示嗎？</p>
-            <div class="dialog-choices" id="dialog-choices">
-                </div>
+
+
+            <button
+                id="close-dialog-btn"
+                class="close-dialog-btn">
+                ✖
+            </button>
+
+
+            <div
+                id="galgame-mascot"
+                class="galgame-mascot">
+            </div>
+
+
+            <h3 class="dialog-name">
+                AI穿山甲助教
+            </h3>
+
+
+            <p
+                class="dialog-text"
+                id="dialog-text">
+                我看你盯著螢幕很久了，需要我給你一些提示嗎？
+            </p>
+
+
+            <div
+                class="dialog-choices"
+                id="dialog-choices">
+            </div>
+
+
         </div>
+
+
     </div>
 
-    <div id="visualize-overlay" class="galgame-overlay">
+
+
+    <!-- =========================
+         程式視覺化 Overlay
+         ========================= -->
+    <div
+        id="visualize-overlay"
+        class="galgame-overlay">
+
+
         <div class="galgame-dialog vis-dialog">
-            <button id="close-visualize-btn" class="close-dialog-btn vis-close-btn">✖</button>
-            
-            <h2 class="vis-title">程式視覺化</h2>
-            
+
+
+            <button
+                id="close-visualize-btn"
+                class="close-dialog-btn vis-close-btn">
+                ✖
+            </button>
+
+
+            <h2 class="vis-title">
+                程式視覺化
+            </h2>
+
+
+
+            <!-- =========================
+                 視覺化主要布局
+                 ========================= -->
             <div class="vis-layout">
-                
-                <div id="vis-code-panel"
+
+
+                <!-- =========================
+                     左側程式碼
+                     ========================= -->
+                <div
+                    id="vis-code-panel"
                     class="vis-panel vis-code-panel"
-                    style="display: flex; flex-direction: column;">
-                    <div style="background: var(--bg-header); padding: 10px; border-bottom: 2px solid var(--border-light); text-align: center; font-weight: bold; color: var(--text-title); z-index: 10;">程式碼</div>
-                    <div style="flex: 1; position: relative;">
+                    style="
+                        display: flex;
+                        flex-direction: column;
+                    ">
+
+
+                    <div
+                        style="
+                            background: var(--bg-header);
+                            padding: 10px;
+                            border-bottom: 2px solid var(--border-light);
+                            text-align: center;
+                            font-weight: bold;
+                            color: var(--text-title);
+                            z-index: 10;
+                        ">
+                        程式碼
+                    </div>
+
+
+                    <div
+                        style="
+                            flex: 1;
+                            position: relative;
+                        ">
+
                         <div id="visualize-code-editor"></div>
+
                     </div>
+
+
                 </div>
-                
-                <div class="resizer resizer-x" id="vis-resizer-x"></div>
 
-                <div id="vis-right-column"
-                    style="display: flex; flex-direction: column;">
-                    
-                    <div id="vis-anim-panel" class="vis-panel" style="flex: 3; display: flex; flex-direction: column; background: white;">
-                        <div style="background: var(--bg-header); padding: 10px; border-bottom: 2px solid var(--border-light); text-align: center; font-weight: bold; color: #f472b6; z-index: 10;">記憶體與動畫</div>
-    
-                        <div id="visualize-anim-stage" class="vis-anim-stage" style="flex: 1; margin: 0; border: none; position: relative;">
-                            <p style="color: #aaa; text-align: center; margin-top: 20px;">尚未產生視覺化結果...</p>
+
+
+                <!-- 左右拖曳 -->
+                <div
+                    class="resizer resizer-x"
+                    id="vis-resizer-x">
+                </div>
+
+
+
+                <!-- =========================
+                     右側區域
+                     ========================= -->
+                <div
+                    id="vis-right-column"
+                    style="
+                        display: flex;
+                        flex-direction: column;
+                    ">
+
+
+                    <!-- =========================
+                         記憶體與動畫
+                         ========================= -->
+                    <div
+                        id="vis-anim-panel"
+                        class="vis-panel"
+                        style="
+                            flex: 3;
+                            display: flex;
+                            flex-direction: column;
+                            background: white;
+                        ">
+
+
+                        <div
+                            style="
+                                background: var(--bg-header);
+                                padding: 10px;
+                                border-bottom: 2px solid var(--border-light);
+                                text-align: center;
+                                font-weight: bold;
+                                color: #f472b6;
+                                z-index: 10;
+                            ">
+                            記憶體與動畫
                         </div>
-                    </div>
 
-                    <div class="resizer resizer-y" id="vis-resizer-y"></div>
 
-                    <div id="vis-term-panel" class="vis-panel" style="flex: 1.2; background: #1e1e1e; padding: 10px; display: flex; flex-direction: column; border: 4px solid #333; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);">
-                        <h3 style="color: #a8ff78; margin-bottom: 5px; font-size: 1rem; text-align: center; border-bottom: 1px dashed #555; padding-bottom: 5px;">終端機輸出</h3>
-                        <div id="vis-terminal-stage" style="flex: 1; overflow-y: auto; padding: 5px 10px;">
-                            <div style="font-family: 'Courier New', monospace; font-size: 1.2rem; color: #a8ff78; white-space: pre-wrap; word-break: break-all; width: 100%; text-align: left;"><span id="vis-terminal-content"></span><span class="terminal-cursor"></span></div>
+
+                        <div
+                            id="visualize-anim-stage"
+                            class="vis-anim-stage"
+                            style="
+                                flex: 1;
+                                margin: 0;
+                                border: none;
+                                position: relative;
+                            ">
+
+
+                            <p
+                                style="
+                                    color: #aaa;
+                                    text-align: center;
+                                    margin-top: 20px;
+                                ">
+                                尚未產生視覺化結果...
+                            </p>
+
+
                         </div>
+
+
                     </div>
 
-                    <div class="vis-progress-container" id="vis-progress-container" title="點擊跳轉步驟">
-                        <div class="vis-progress-bar" id="vis-progress-bar"></div>
+
+
+                    <!-- 上下拖曳 -->
+                    <div
+                        class="resizer resizer-y"
+                        id="vis-resizer-y">
                     </div>
-                    
+
+
+
+                    <!-- =========================
+                         終端機
+                         ========================= -->
+                    <div
+                        id="vis-term-panel"
+                        class="vis-panel"
+                        style="
+                            flex: 1.2;
+                            background: #1e1e1e;
+                            padding: 10px;
+                            display: flex;
+                            flex-direction: column;
+                            border: 4px solid #333;
+                            box-shadow:
+                                inset 0 0 20px rgba(0,0,0,0.8);
+                        ">
+
+
+                        <h3
+                            style="
+                                color: #a8ff78;
+                                margin-bottom: 5px;
+                                font-size: 1rem;
+                                text-align: center;
+                                border-bottom: 1px dashed #555;
+                                padding-bottom: 5px;
+                            ">
+                            終端機輸出
+                        </h3>
+
+
+
+                        <div
+                            id="vis-terminal-stage"
+                            style="
+                                flex: 1;
+                                overflow-y: auto;
+                                padding: 5px 10px;
+                            ">
+
+
+                            <div
+                                style="
+                                    font-family: 'Courier New', monospace;
+                                    font-size: 1.2rem;
+                                    color: #a8ff78;
+                                    white-space: pre-wrap;
+                                    word-break: break-all;
+                                    width: 100%;
+                                    text-align: left;
+                                ">
+
+
+                                <span id="vis-terminal-content"></span>
+
+                                <span class="terminal-cursor"></span>
+
+
+                            </div>
+
+
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =========================
+                         視覺化進度條
+                         ========================= -->
+                    <div
+                        class="vis-progress-container"
+                        id="vis-progress-container"
+                        title="點擊跳轉步驟">
+
+
+                        <div
+                            class="vis-progress-bar"
+                            id="vis-progress-bar">
+                        </div>
+
+
+                    </div>
+
+
+
+                    <!-- =========================
+                         視覺化控制列
+                         ========================= -->
                     <div class="vis-controls-panel">
-                        <button id="btn-vis-play" class="choice-btn unified-btn vis-control-btn vis-play-btn">▶ 自動播放</button>
-                        
+
+
+                        <button
+                            id="btn-vis-play"
+                            class="
+                                choice-btn
+                                unified-btn
+                                vis-control-btn
+                                vis-play-btn
+                            ">
+                            ▶ 自動播放
+                        </button>
+
+
+
                         <div class="vis-step-control-group">
-                            <button id="btn-vis-prev" class="choice-btn unified-btn vis-control-btn">⬅ 上一步</button>
-                            <div id="vis-step-indicator" class="vis-step-indicator">Step 0/0</div>
-                            <button id="btn-vis-next" class="choice-btn unified-btn vis-control-btn">下一步 ➡</button>
+
+
+                            <button
+                                id="btn-vis-prev"
+                                class="
+                                    choice-btn
+                                    unified-btn
+                                    vis-control-btn
+                                ">
+                                ⬅ 上一步
+                            </button>
+
+
+                            <div
+                                id="vis-step-indicator"
+                                class="vis-step-indicator">
+                                Step 0/0
+                            </div>
+
+
+                            <button
+                                id="btn-vis-next"
+                                class="
+                                    choice-btn
+                                    unified-btn
+                                    vis-control-btn
+                                ">
+                                下一步 ➡
+                            </button>
+
+
                         </div>
-                        
-                        <div style="flex: 1;"></div> 
+
+
+                        <div style="flex: 1;"></div>
+
+
                     </div>
+
+
                 </div>
 
+
             </div>
 
+
         </div>
+
+
     </div>
 
-    <div id="settings-overlay" class="galgame-overlay">
+
+
+    <!-- =========================
+         系統設定 Overlay
+         ========================= -->
+    <div
+        id="settings-overlay"
+        class="galgame-overlay">
+
+
         <div class="galgame-dialog settings-dialog">
-            <button id="close-settings-btn" class="close-dialog-btn">✖</button>
-            <h2 class="dialog-name" style="text-align: center; margin-bottom: 25px;">⚙️ 系統設定</h2>
-            
-            
 
+
+            <button
+                id="close-settings-btn"
+                class="close-dialog-btn">
+                ✖
+            </button>
+
+
+            <h2
+                class="dialog-name"
+                style="
+                    text-align: center;
+                    margin-bottom: 25px;
+                ">
+                ⚙️ 系統設定
+            </h2>
+
+
+
+            <!-- 介面主題 -->
             <div class="settings-row">
-                <span class="settings-label">介面主題</span>
+
+
+                <span class="settings-label">
+                    介面主題
+                </span>
+
+
                 <select id="theme-selector">
-                    <option value="light">預設</option>
-                    <option value="dark">黑色</option>
-                    <option value="image">櫻花</option>
+
+                    <option value="light">
+                        預設
+                    </option>
+
+                    <option value="dark">
+                        黑色
+                    </option>
+
+                    <option value="image">
+                        櫻花
+                    </option>
+
                 </select>
+
+
             </div>
+
+
+
+            <!-- 聊天紀錄 -->
             <div class="settings-row">
-                <span class="settings-label">聊天紀錄</span>
-                <button id="clear-chat-btn" class="settings-action-btn" title="清空對話">
-                🗑️ 清空紀錄
+
+
+                <span class="settings-label">
+                    聊天紀錄
+                </span>
+
+
+                <button
+                    id="clear-chat-btn"
+                    class="settings-action-btn"
+                    title="清空對話">
+                    🗑️ 清空紀錄
                 </button>
+
+
             </div>
+
+
         </div>
+
+
     </div>
-    
+
+
+
+    <!-- =========================
+         JavaScript
+         ========================= -->
     <script src="./js/game.js"></script>
+
+
 </body>
+
 </html>

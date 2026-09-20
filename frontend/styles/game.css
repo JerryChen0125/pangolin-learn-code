@@ -381,12 +381,9 @@ body {
     display: flex !important; 
     flex-direction: column; 
 }
-#tab-judge.active, #tab-detect.active { 
-    display: block !important; 
-}
 
 /*  新增：針對含有程式視覺化區塊的頁籤，強制關閉垂直捲動，消除無意義的滾輪 */
-.tab-pane:has(.vis-tab-container) {
+.tab-pane:has(.bottom-tab-card) {
     overflow-y: hidden !important;
 }
 
@@ -1013,17 +1010,22 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-    程式視覺化入口卡片
+   Judge / 偵測問題 / 程式視覺化
+   統一內容卡片
    ========================================= */
-.vis-tab-container {
+
+.bottom-tab-card {
     width: 100%;
+    height: 100%;
     flex: 1;
+
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
+
     padding: 24px 30px;
-    /* 柔和粉奶油底 */
+
     background:
         linear-gradient(
             135deg,
@@ -1031,35 +1033,14 @@ body.theme-dark .play-btn {
             #fff7f8 55%,
             #fff2f6 100%
         );
+
     border: 1px solid #f1dfe1;
     border-radius: 16px;
+
     position: relative;
     overflow: hidden;
 }
-/* 右上角淡淡的裝飾圓 */
-.vis-tab-container::before {
-    content: '';
-    position: absolute;
-    width: 120px;
-    height: 120px;
-    right: -35px;
-    top: -55px;
-    border-radius: 50%;
-    background: rgba(244, 114, 182, 0.07);
-    pointer-events: none;
-}
-/* 左下角淡淡裝飾 */
-.vis-tab-container::after {
-    content: '';
-    position: absolute;
-    width: 80px;
-    height: 80px;
-    left: -25px;
-    bottom: -35px;
-    border-radius: 50%;
-    background: rgba(183, 157, 122, 0.08);
-    pointer-events: none;
-}
+
 /* 上方提示文字 */
 .vis-tab-text {
     margin: 0 0 18px;
@@ -1796,168 +1777,6 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-    Judge / 偵測問題 3D 狀態框
-   ========================================= */
-
-.result-tilt-box {
-    display: grid;
-
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(2, 1fr);
-
-    position: relative;
-
-    width: 280px;
-    height: 58px;
-
-    /* 整個框在區域中水平置中 */
-    margin: 8px auto 0;
-
-    perspective: 800px;
-
-    transition: transform 0.3s ease;
-}
-
-
-/* 六個 Hover 感應區 */
-.result-hover {
-    position: relative;
-    z-index: 10;
-}
-
-.rbt-1 {
-    grid-column: 1;
-    grid-row: 1;
-}
-
-.rbt-2 {
-    grid-column: 2;
-    grid-row: 1;
-}
-
-.rbt-3 {
-    grid-column: 3;
-    grid-row: 1;
-}
-
-.rbt-4 {
-    grid-column: 1;
-    grid-row: 2;
-}
-
-.rbt-5 {
-    grid-column: 2;
-    grid-row: 2;
-}
-
-.rbt-6 {
-    grid-column: 3;
-    grid-row: 2;
-}
-
-
-/* =========================================
-   框框本體
-   ========================================= */
-
-.result-tilt-face {
-    position: absolute;
-    inset: 0;
-
-    /* ⭐ 這三行就是讓文字完全正中央 */
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    text-align: center;
-
-    padding: 0 18px;
-
-    background: linear-gradient(
-        180deg,
-        #f9f3ed 0%,
-        #efe2d6 100%
-    );
-
-    border: 2px solid #d2b89e;
-    border-radius: 14px;
-
-    color: #6b5445;
-
-    font-size: 15px;
-    font-weight: 800;
-
-    box-shadow:
-        0 4px 0 #b99a7a,
-        0 7px 14px rgba(92, 75, 81, 0.10);
-
-    pointer-events: none;
-
-    transform-style: preserve-3d;
-
-    transition:
-        transform 0.3s ease,
-        box-shadow 0.3s ease;
-}
-
-
-/* 左上 */
-.rbt-1:hover ~ .result-tilt-face {
-    transform: rotateX(10deg) rotateY(-10deg);
-
-    box-shadow:
-        -3px -3px 0 #b99a7a,
-        0 8px 16px rgba(92, 75, 81, 0.12);
-}
-
-
-/* 中上 */
-.rbt-2:hover ~ .result-tilt-face {
-    transform: rotateX(10deg);
-}
-
-
-/* 右上 */
-.rbt-3:hover ~ .result-tilt-face {
-    transform: rotateX(10deg) rotateY(10deg);
-
-    box-shadow:
-        3px -3px 0 #b99a7a,
-        0 8px 16px rgba(92, 75, 81, 0.12);
-}
-
-
-/* 左下 */
-.rbt-4:hover ~ .result-tilt-face {
-    transform: rotateX(-10deg) rotateY(-10deg);
-
-    box-shadow:
-        -3px 3px 0 #b99a7a,
-        0 8px 16px rgba(92, 75, 81, 0.12);
-}
-
-
-/* 中下 */
-.rbt-5:hover ~ .result-tilt-face {
-    transform: rotateX(-10deg);
-}
-
-
-/* 右下 */
-.rbt-6:hover ~ .result-tilt-face {
-    transform: rotateX(-10deg) rotateY(10deg);
-
-    box-shadow:
-        3px 3px 0 #b99a7a,
-        0 8px 16px rgba(92, 75, 81, 0.12);
-}
-
-
-.result-tilt-box:active {
-    transform: scale(0.97);
-}
-
-/* =========================================
     Judge 尚未執行狀態
    ========================================= */
 
@@ -2061,33 +1880,110 @@ body.theme-dark .play-btn {
 }
 
 /* =========================================
-   Judge / 偵測狀態卡置中
+   Judge / 偵測問題
+   與「程式視覺化」統一外觀
    ========================================= */
 
 #tab-judge,
-#tab-detect {
-    position: relative;
+#tab-detect,
+#tab-visualize {
     height: 100%;
+    overflow: hidden !important;
 }
 
-
-/* 狀態卡置中 */
-#tab-judge .result-status-card,
-#tab-detect .result-status-card {
-    position: absolute;
-
-    left: 50%;
-    top: 50%;
-
+/* Judge 內容置中 */
+.bottom-tab-card .judge-empty-state {
     margin: 0;
+    position: relative;
+    z-index: 1;
+}
 
-    transform: translate(-50%, -50%);
+/* 偵測結果置中 */
+.bottom-tab-card .result-tilt-box {
+    margin: 0;
+    position: relative;
+    z-index: 1;
+}
+
+/* =========================================
+   Judge結果 / 偵測問題 / 程式視覺化
+   統一按鈕立體樣式
+   保留原本文字與顏色
+   ========================================= */
+
+.judge-empty-state,
+.result-tilt-face,
+.vis-open-btn {
+    /* 不修改原本 background、color */
+
+    border-radius: 5px;
+
+    transition:
+        box-shadow 500ms,
+        transform 500ms;
+
+    box-shadow:
+        -1px -5px 15px rgba(183, 157, 122, 0.22),
+        5px 5px 15px rgba(183, 157, 122, 0.22),
+        inset 5px 5px 10px rgba(255, 255, 255, 0.20),
+        inset -5px -5px 10px rgba(168, 141, 108, 0.12);
 }
 
 
-/* 原本 Hover 有 transform，
-   要把置中位移一起保留 */
-#tab-judge .result-status-card:hover,
-#tab-detect .result-status-card:hover {
-    transform: translate(-50%, calc(-50% - 2px));
+/* =========================
+   Hover
+   ========================= */
+
+.judge-empty-state:hover,
+.result-tilt-box:hover .result-tilt-face,
+.vis-open-btn:hover {
+    box-shadow:
+        1px 1px 13px rgba(168, 141, 108, 0.22),
+        -1px -1px 13px rgba(255, 255, 255, 0.85);
+
+    transform: translateY(-2px);
+
+    transition:
+        box-shadow 500ms,
+        transform 500ms;
+}
+
+
+/* =========================
+   按下
+   ========================= */
+
+.judge-empty-state:active,
+.result-tilt-box:active .result-tilt-face,
+.vis-open-btn:active {
+    box-shadow:
+        1px 1px 13px rgba(168, 141, 108, 0.25),
+        -1px -1px 33px rgba(255, 255, 255, 0.90);
+
+    transform: translateY(2px);
+
+    transition:
+        box-shadow 100ms,
+        transform 100ms;
+}
+
+/* 偵測結果使用與 Judge 相同卡片尺寸 */
+.detect-empty-state {
+    min-height: 62px;
+    justify-content: center;
+}
+
+.detect-empty-state .judge-empty-content {
+    justify-content: center;
+}
+
+/* 移除底部三個功能區的粉色背景與裝飾 */
+.bottom-tab-card {
+    background: transparent !important;
+    border: none !important;
+}
+
+.bottom-tab-card::before,
+.bottom-tab-card::after {
+    display: none !important;
 }
