@@ -50,7 +50,14 @@ services:
       - JUDGE_URL=http://judge_worker:5001  # 告訴後端判題機在哪裡
       - TZ=Asia/Taipei  # 強制使用台北時區
       - HF_HOME=/root/.cache/huggingface  #  指定 HuggingFace 模型的快取路徑
-      - BACKUP_PASSWORD=${BACKUP_PASSWORD}  # 將 .env 的密碼傳入容器
+      - BACKUP_PASSWORD=${BACKUP_PASSWORD}  
+      # 寄信環境變數
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_FROM=${SMTP_FROM}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME}
     depends_on:
       - db
       - judge_worker # 確保判題機先啟動

@@ -1,5 +1,6 @@
 import os
 import asyncpg
+import re
 from datetime import datetime, timedelta
 from typing import Dict, Optional
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Request, Cookie, Depends
@@ -19,6 +20,7 @@ conf = ConnectionConfig(
     MAIL_USERNAME=os.getenv("SMTP_USER", "default_user"),
     MAIL_PASSWORD=os.getenv("SMTP_PASSWORD", "default_password"),
     MAIL_FROM=os.getenv("SMTP_FROM", "default@example.com"),
+    MAIL_FROM_NAME=os.getenv("SMTP_FROM_NAME", "穿山甲陪你學程式"),
     MAIL_PORT=int(os.getenv("SMTP_PORT", 587)),
     MAIL_SERVER=os.getenv("SMTP_HOST", "smtp.example.com"),
     MAIL_STARTTLS=True,
@@ -65,6 +67,26 @@ async def reset_password_with_code(request: VerifyCodeRequest):
     if data["code"] != request.code:
         raise HTTPException(status_code=400, detail="驗證碼錯誤")
 
+    # 關鍵修復：把新密碼確實寫入資料庫
+    pool = await db.get_async_db_connection()
+    try:
+        async with pool.acquire() as conn:
+            # 確保信箱真的存在再更新
+            result = await conn.execute(
+                "UPDATE users SET password = $1 WHERE email = $2;",
+                request.new_password, email
+            )
+            
+            # UPDATE 語法回傳的字串若是 'UPDATE 0' 代表沒找到該信箱
+            if result == 'UPDATE 0':
+                raise HTTPException(status_code=404, detail="找不到此信箱對應的帳號")
+                
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"密碼更新發生錯誤: {e}")
+        raise HTTPException(status_code=500, detail="資料庫更新失敗，請稍後再試")
+
     print(f"密碼重設成功！email: {email}")
     del verification_codes[email]
     return {"message": "密碼已成功重設，請重新登入"}
@@ -87,6 +109,16 @@ async def register_user(request: Request):
 
     if not actual_username or not actual_password:
         raise HTTPException(status_code=400, detail="請提供帳號名稱與密碼")
+
+    # 嚴格檢查密碼長度
+    if len(actual_password) < 6:
+        raise HTTPException(status_code=400, detail="密碼長度必須至少為 6 個字元")
+
+    # 嚴格檢查信箱格式
+    if actual_email:
+        email_regex = r"^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$"
+        if not re.match(email_regex, actual_email):
+            raise HTTPException(status_code=400, detail="電子信箱格式不正確")
 
     #  修改：取得連線池
     pool = await db.get_async_db_connection()
