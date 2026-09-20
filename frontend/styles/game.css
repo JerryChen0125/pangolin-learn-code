@@ -2063,3 +2063,332 @@ body.theme-dark .play-btn {
     box-shadow: none !important;
     transform: none !important;
 }
+
+/* =========================================
+   右上角玻璃控制列
+   執行判題 / AI 即時偵測 / 設定
+   ========================================= */
+
+.glass-control-group {
+    --glass-bg: rgba(255, 255, 255, 0.46);
+    --glass-text: #6f5d54;
+
+    position: relative;
+
+    display: grid;
+    grid-template-columns: 110px 155px 55px;
+
+    align-items: stretch;
+
+    height: 46px;
+
+    background: var(--glass-bg);
+
+    border: 1px solid rgba(212, 192, 168, 0.55);
+    border-radius: 16px;
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    box-shadow:
+        inset 1px 1px 4px rgba(255, 255, 255, 0.8),
+        inset -1px -1px 5px rgba(168, 141, 108, 0.08),
+        0 4px 12px rgba(92, 75, 81, 0.10);
+
+    overflow: hidden;
+}
+
+
+/* =========================================
+   三個控制項共同樣式
+   ========================================= */
+
+.glass-control-item {
+    position: relative;
+    z-index: 2;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+
+    margin: 0;
+    padding: 0 14px;
+
+    border: none !important;
+    border-radius: 0 !important;
+
+    background: transparent !important;
+
+    color: var(--glass-text);
+
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.2px;
+
+    box-shadow: none !important;
+
+    cursor: pointer;
+
+    transition:
+        color 0.25s ease,
+        transform 0.2s ease;
+
+    white-space: nowrap;
+}
+
+
+/* 取消原本按鈕的位移效果 */
+.glass-control-group #btn-play,
+.glass-control-group #settings-btn {
+    height: 100%;
+
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+
+/* Hover */
+.glass-control-item:hover {
+    color: #4f4038;
+}
+
+
+/* =========================================
+   AI checkbox 隱藏
+   ========================================= */
+
+.glass-ai-item input {
+    position: absolute;
+
+    width: 1px;
+    height: 1px;
+
+    opacity: 0;
+    pointer-events: none;
+}
+
+
+/* AI 小狀態點 */
+.ai-status-dot {
+    width: 8px;
+    height: 8px;
+
+    border-radius: 50%;
+
+    background: #c8c2bc;
+
+    box-shadow:
+        inset 0 1px 2px rgba(0, 0, 0, 0.14);
+
+    transition:
+        background 0.3s ease,
+        box-shadow 0.3s ease,
+        transform 0.3s ease;
+}
+
+
+/* AI 開啟 */
+#ai-detect-switch:checked ~ .ai-status-dot {
+    background: #78bf72;
+
+    box-shadow:
+        0 0 7px rgba(120, 191, 114, 0.7);
+
+    transform: scale(1.15);
+}
+
+
+/* =========================================
+   滑動玻璃底
+   ========================================= */
+
+.glass-glider {
+    position: absolute;
+
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+
+    width: 104px;
+
+    border-radius: 13px;
+
+    z-index: 1;
+
+    pointer-events: none;
+
+    opacity: 0;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(196, 225, 185, 0.72),
+            rgba(137, 205, 126, 0.82)
+        );
+
+    box-shadow:
+        0 2px 8px rgba(91, 184, 77, 0.18),
+        inset 0 0 8px rgba(255, 255, 255, 0.65);
+
+    transition:
+        transform 0.5s cubic-bezier(0.37, 1.45, 0.66, 0.95),
+        width 0.45s cubic-bezier(0.37, 1.45, 0.66, 0.95),
+        background 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+
+/* =========================================
+   滑塊位置
+   ========================================= */
+
+
+/* 執行判題 */
+.glass-control-group[data-active="judge"] .glass-glider {
+    opacity: 1;
+    width: 104px;
+
+    transform: translateX(0);
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(190, 231, 179, 0.65),
+            rgba(132, 205, 119, 0.82)
+        );
+
+    box-shadow:
+        0 0 14px rgba(91, 184, 77, 0.22),
+        inset 0 0 9px rgba(255, 255, 255, 0.68);
+}
+
+
+/* AI */
+.glass-control-group[data-active="ai"] .glass-glider {
+    opacity: 1;
+    width: 149px;
+
+    transform: translateX(110px);
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(227, 218, 207, 0.68),
+            rgba(204, 184, 162, 0.78)
+        );
+
+    box-shadow:
+        0 0 14px rgba(183, 157, 122, 0.22),
+        inset 0 0 9px rgba(255, 255, 255, 0.7);
+}
+
+
+/* 設定 */
+.glass-control-group[data-active="settings"] .glass-glider {
+    opacity: 1;
+    width: 49px;
+
+    transform: translateX(265px);
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(255, 222, 232, 0.72),
+            rgba(244, 183, 197, 0.82)
+        );
+
+    box-shadow:
+        0 0 14px rgba(244, 114, 182, 0.22),
+        inset 0 0 9px rgba(255, 255, 255, 0.7);
+}
+
+
+/* =========================================
+   Active 文字
+   ========================================= */
+
+.glass-control-group[data-active="judge"] #btn-play,
+.glass-control-group[data-active="ai"] .glass-ai-item,
+.glass-control-group[data-active="settings"] #settings-btn {
+    color: #493b34;
+}
+
+
+/* 設定圖示稍微放大 */
+.glass-settings-item {
+    font-size: 17px;
+}
+
+
+/* disabled 判題按鈕 */
+.glass-control-group #btn-play:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+/* =========================================
+   右上角三段控制列分隔線
+   ========================================= */
+
+.glass-control-item {
+    position: relative;
+}
+
+/* 前兩個按鈕右側加淡淡分隔線 */
+.glass-control-item:nth-child(1)::after,
+.glass-control-item:nth-child(2)::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: 0;
+    transform: translateY(-50%);
+
+    width: 3px;
+    height: 52%;
+
+    background: linear-gradient(
+        to bottom,
+        rgba(168, 141, 108, 0),
+        rgba(168, 141, 108, 0.28),
+        rgba(168, 141, 108, 0)
+    );
+
+    pointer-events: none;
+}
+
+/* AI 底部狀態線：預設隱藏 */
+.glass-ai-item::before {
+    content: "";
+
+    position: absolute;
+
+    left: 50%;
+    bottom: 4px;
+
+    width: 0;
+    height: 3px;
+
+    transform: translateX(-50%);
+
+    background: #b79d7a;
+
+    border-radius: 999px;
+
+    opacity: 0;
+
+    transition:
+        width 0.25s ease,
+        opacity 0.25s ease;
+}
+
+
+/* AI 開啟時顯示 */
+.glass-ai-item:has(#ai-detect-switch:checked)::before {
+    width: 32px;
+    opacity: 1;
+
+    box-shadow:
+        0 1px 4px rgba(183, 157, 122, 0.25);
+}

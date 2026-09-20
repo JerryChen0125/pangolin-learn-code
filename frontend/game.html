@@ -35,46 +35,48 @@
         </h1>
 
 
-        <div class="control-panel">
+<div class="control-panel">
 
-            <!-- 執行判題 -->
-            <button
-                class="play-btn"
-                id="btn-play">
-                執行判題
-            </button>
+    <div class="glass-control-group" id="top-control-group">
 
+        <!-- 執行判題 -->
+        <button
+            type="button"
+            class="glass-control-item"
+            id="btn-play">
+            執行判題
+        </button>
 
-            <!-- AI 即時偵測 -->
-            <div class="ai-toggle-container">
+        <!-- AI 即時偵測 -->
+        <label
+            class="glass-control-item glass-ai-item"
+            for="ai-detect-switch">
 
-                <span class="ai-toggle-label">
-                    AI 即時偵測
-                </span>
+            <input
+                type="checkbox"
+                id="ai-detect-switch">
 
-                <label class="switch">
+            <span>AI 即時偵測</span>
 
-                    <input
-                        type="checkbox"
-                        id="ai-detect-switch">
+            <span class="ai-status-dot"></span>
 
-                    <span class="slider round"></span>
+        </label>
 
-                </label>
+        <!-- 系統設定 -->
+        <button
+            type="button"
+            class="glass-control-item glass-settings-item"
+            id="settings-btn"
+            title="系統設定">
+            ⚙️
+        </button>
 
-            </div>
+        <!-- 滑動背景 -->
+        <div class="glass-glider"></div>
 
+    </div>
 
-            <!-- 系統設定 -->
-            <button
-                id="settings-btn"
-                class="ctrl-btn"
-                title="系統設定">
-                ⚙️
-            </button>
-
-        </div>
-
+</div>
     </header>
 
 

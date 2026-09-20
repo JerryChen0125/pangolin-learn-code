@@ -104,6 +104,35 @@ function triggerProactiveHelp(aiData) {
     editor.setValue(safeGet(codeKey) || `#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}`, 1);
     
     const aiDetectSwitch = document.getElementById('ai-detect-switch'); // 抓取開關元素
+    // ==========================================
+    // 右上角玻璃控制列
+    // ==========================================
+
+    const topControlGroup = document.getElementById('top-control-group');
+    const topJudgeBtn = document.getElementById('btn-play');
+    const topSettingsBtn = document.getElementById('settings-btn');
+
+    if (topControlGroup) {
+    
+    // 一開始不選任何按鈕
+    topControlGroup.removeAttribute('data-active');
+
+    // 執行判題
+    topJudgeBtn?.addEventListener('click', () => {
+        topControlGroup.dataset.active = 'judge';
+    });
+
+    // AI 即時偵測
+    aiDetectSwitch?.addEventListener('change', () => {
+        topControlGroup.dataset.active = 'ai';
+    });
+
+    // 系統設定
+    topSettingsBtn?.addEventListener('click', () => {
+        topControlGroup.dataset.active = 'settings';
+    });
+
+    }
     
     editor.session.on('change', () => {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
