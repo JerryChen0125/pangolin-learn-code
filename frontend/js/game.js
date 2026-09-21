@@ -751,9 +751,42 @@ if (detectBox) {
     //  齒輪面板內的清空紀錄事件監聽（完美保留所有原創邏輯）
     const clearChatBtn = document.getElementById('clear-chat-btn');
     if (clearChatBtn) {
+        let confirmTimeout = null;
+        let isConfirming = false;
+        const originalText = clearChatBtn.innerHTML;
+
         clearChatBtn.addEventListener('click', () => {
-            if (confirm("確定要清空對話紀錄嗎？（紀錄將從畫面上隱藏）")) {
-                //  呼叫軟刪除 API
+            if (!isConfirming) {
+                // 第一階段：進入確認模式
+                isConfirming = true;
+                clearChatBtn.innerHTML = "確定清空？";
+                
+                // 暫時覆蓋按鈕樣式為警告紅
+                clearChatBtn.style.background = "linear-gradient(180deg, #fecdd3 0%, #e11d48 100%)";
+                clearChatBtn.style.color = "white";
+                clearChatBtn.style.borderColor = "#9f1239";
+                clearChatBtn.style.boxShadow = "0 5px 0 #9f1239";
+                
+                // 3 秒後自動恢復原狀
+                confirmTimeout = setTimeout(() => {
+                    isConfirming = false;
+                    clearChatBtn.innerHTML = originalText;
+                    clearChatBtn.style.background = ""; // 清除 inline style，恢復 CSS 設定
+                    clearChatBtn.style.color = "";
+                    clearChatBtn.style.borderColor = "";
+                    clearChatBtn.style.boxShadow = "";
+                }, 3000);
+                
+            } else {
+                // 第二階段：再次點擊，確認執行清空
+                clearTimeout(confirmTimeout);
+                isConfirming = false;
+                
+                // 顯示處理中
+                clearChatBtn.innerHTML = "處理中...";
+                clearChatBtn.disabled = true;
+
+                // 呼叫軟刪除 API
                 fetch(`/api/chat/history/${currentLevelId}/${currentSessionId}`, {
                     method: 'DELETE',
                     credentials: 'include'
@@ -770,16 +803,46 @@ if (detectBox) {
                             appendMsg("你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！", 'ai', null, false);
                         }
 
-                        // 3. 貼心導航：清空後自動關閉設定面板，讓學生看到重置後的聊天室
-                        const settingsOverlay = document.getElementById('settings-overlay');
-                        if (settingsOverlay) {
-                            settingsOverlay.classList.remove('active');
-                        }
+                        // 3. 顯示成功動畫，0.8秒後自動關閉設定面板
+                        clearChatBtn.innerHTML = "已清空";
+                        clearChatBtn.style.background = "linear-gradient(180deg, #dcfce7 0%, #22c55e 100%)";
+                        clearChatBtn.style.borderColor = "#166534";
+                        clearChatBtn.style.boxShadow = "0 5px 0 #166534";
+
+                        setTimeout(() => {
+                            const settingsOverlay = document.getElementById('settings-overlay');
+                            if (settingsOverlay) {
+                                settingsOverlay.classList.remove('active');
+                            }
+                            
+                            // 默默將按鈕恢復原狀，等下次打開時是正常的
+                            clearChatBtn.innerHTML = originalText;
+                            clearChatBtn.style.background = "";
+                            clearChatBtn.style.color = "";
+                            clearChatBtn.style.borderColor = "";
+                            clearChatBtn.style.boxShadow = "";
+                            clearChatBtn.disabled = false;
+                        }, 800);
+
                     } else {
-                        alert("清空失敗，請稍後再試。");
+                        // 若失敗，偷偷恢復按鈕狀態
+                        clearChatBtn.innerHTML = originalText;
+                        clearChatBtn.style.background = "";
+                        clearChatBtn.style.color = "";
+                        clearChatBtn.style.borderColor = "";
+                        clearChatBtn.style.boxShadow = "";
+                        clearChatBtn.disabled = false;
                     }
                 })
-                .catch(err => console.error("清空紀錄失敗:", err));
+                .catch(err => {
+                    console.error("清空紀錄失敗:", err);
+                    clearChatBtn.innerHTML = originalText;
+                    clearChatBtn.style.background = "";
+                    clearChatBtn.style.color = "";
+                    clearChatBtn.style.borderColor = "";
+                    clearChatBtn.style.boxShadow = "";
+                    clearChatBtn.disabled = false;
+                });
             }
         });
     }
@@ -951,7 +1014,7 @@ if (themeSelector) {
 
         // 預設提示（準備執行時）
         let activeLine = stepData.line || 1;
-        let indicatorText = `📍 準備開始執行第 ${activeLine} 行`;
+        let indicatorText = `準備開始執行第 ${activeLine} 行`;
         let targetRow = activeLine - 1;
 
         if (stepIndex > 0) {
@@ -999,7 +1062,7 @@ if (themeSelector) {
             // --- 3. 決定顯示內容的優先權 ---
             if (newOutput !== "") {
                 if (newOutput === "\n") {
-                    indicatorText = `📤 執行了換行`;
+                    indicatorText = `執行了換行`;
                 } else {
                     // 將換行符號轉為真實的 <br> 換行，並移除雙引號
                     const safeOutput = escapeHTML(newOutput).replace(/\n/g, "<br>");
@@ -1007,11 +1070,11 @@ if (themeSelector) {
                     // 如果輸出包含空白，將其替換為可視化的中點，讓學生清楚看到印了幾個空白
                     const visualOutput = safeOutput.replace(/ /g, '<span style="opacity: 0.4;">·</span>');
                     
-                    indicatorText = `📤 印出：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; display: inline-block; vertical-align: top;">${visualOutput}</span>`;
+                    indicatorText = `印出：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; display: inline-block; vertical-align: top;">${visualOutput}</span>`;
                 }
             } else if (changes.length > 0) {
                 // 如果沒印東西但變數有變，顯示變數變化
-                indicatorText = `✨ ${changes.join('，')}`;
+                indicatorText = ` ${changes.join('，')}`;
             } else {
                 // 兩者皆無，顯示執行行號
                 indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
@@ -1290,7 +1353,7 @@ if (themeSelector) {
                     <div id="vis-dynamic-content" style="width: 100%; height: 100%; overflow-y: auto; position: relative;">
                         <div id="vis-inner-content" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 100%; padding: 20px;">
                             <div style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                            <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">🚀 正在交給後端編譯並產生動畫...</p>
+                            <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">正在交給後端編譯並產生動畫...</p>
                             <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
                         </div>
                         

@@ -224,14 +224,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
 
             stone.addEventListener('click', () => {
+                // 如果關卡已鎖住，點擊後不會有任何反應或提示
+                if (level.status === 'locked') return;
+
+                // 只有解鎖的關卡才會有縮放動畫與開啟資訊卡的行為
                 stone.style.transform = `translate(-50%, -50%) scale(0.9)`;
                 setTimeout(() => stone.style.transform = `translate(-50%, -50%) scale(1.15)`, 150);
-
-                if (level.status !== 'locked') {
-                    setTimeout(() => openInfoCard(level, stone), 150);
-                } else {
-                    setTimeout(() => alert("🔒 此關卡尚未解鎖喔！"), 150);
-                }
+                setTimeout(() => openInfoCard(level, stone), 150);
             });
 
             mapContainer.appendChild(stone);

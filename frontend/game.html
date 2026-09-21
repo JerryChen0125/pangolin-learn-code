@@ -28,7 +28,7 @@
                 <!-- AI 即時偵測 -->
                 <label class="glass-control-item glass-ai-item" for="ai-detect-switch">
                     <input type="checkbox" id="ai-detect-switch">
-                    <span>AI 即時偵測</span>
+                    <span>AI即時偵測</span>
                     <span class="ai-status-dot"></span>
                 </label>
                 <!-- 系統設定 -->
@@ -66,7 +66,7 @@
                         <div class="chat-message ai-message">你好！我是穿山甲助教，寫程式卡住的話可以隨時問我喔！</div>
                     </div>
                     <div class="chat-input-area">
-                        <textarea id="chat-input" rows="1" placeholder="輸入問題與穿山甲討論..."></textarea>
+                        <textarea id="chat-input" rows="1" placeholder="輸入問題與穿山甲助教討論"></textarea>
                         <button id="send-btn">發送</button>
                     </div>
                 </div>
@@ -252,28 +252,48 @@
     <div id="settings-overlay" class="galgame-overlay">
         <div class="galgame-dialog settings-dialog">
             <button id="close-settings-btn" class="close-dialog-btn">✖</button>
-            <h2 class="dialog-name" style="text-align: center; margin-bottom: 25px;">⚙️ 系統設定</h2>
+            
+            <h2 class="settings-title">⚙️ 系統設定</h2>
+            
             <!-- 介面主題 -->
             <div class="settings-row">
-                <span class="settings-label">介面主題</span>
-                <select id="theme-selector">
-                    <option value="light">預設</option>
-                    <option value="dark">黑色</option>
-                </select>
+                <div class="settings-info">
+                    <span class="settings-label">介面主題</span>
+                    <span class="settings-desc" style="display: block; font-size: 0.85rem; color: #999; margin-top: 4px;">切換程式碼區塊的風格</span>
+                </div>
+                <div class="settings-control" style="width: 145px; display: flex; justify-content: flex-end; align-items: center;">
+                    <select id="theme-selector">
+                        <option value="light">預設</option>
+                        <option value="dark">黑色</option>
+                    </select>
+                </div>
             </div>
+            
             <!-- 聊天紀錄 -->
             <div class="settings-row">
-                <span class="settings-label">聊天紀錄</span>
-                <button id="clear-chat-btn" class="settings-action-btn" title="清空對話">🗑️ 清空紀錄</button>
+                <div class="settings-info">
+                    <span class="settings-label">聊天紀錄</span>
+                    <span class="settings-desc" style="display: block; font-size: 0.85rem; color: #999; margin-top: 4px;">清除與穿山甲助教的所有對話</span>
+                </div>
+                <div class="settings-control" style="width: 145px; display: flex; justify-content: flex-end; align-items: center;">
+                    <button id="clear-chat-btn" class="settings-action-btn" title="清空對話">清空紀錄</button>
+                </div>
             </div>
+            
             <!-- 閒置關懷功能開關 -->
             <div class="settings-row">
-                <span class="settings-label">閒置關懷提示</span>
-                <label class="switch">
-                    <input type="checkbox" id="idle-guidance-switch" checked>
-                    <span class="slider round"></span>
-                </label>
+                <div class="settings-info">
+                    <span class="settings-label">閒置關懷提示</span>
+                    <span class="settings-desc" style="display: block; font-size: 0.85rem; color: #999; margin-top: 4px;">未輸入程式超過90秒將收到關心</span>
+                </div>
+                <div class="settings-control" style="width: 145px; display: flex; justify-content: flex-end; align-items: center;">
+                    <label class="switch">
+                        <input type="checkbox" id="idle-guidance-switch" checked>
+                        <span class="slider round"></span>
+                    </label>
+                </div>
             </div>
+            
         </div>
     </div>
 
