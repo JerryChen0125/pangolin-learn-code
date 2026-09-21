@@ -93,7 +93,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
                 
             except Exception as json_err:
                 print(f"JSON 解析失敗: {json_err}, 內容: {raw_content}")
-                return {"reply": "穿山甲大腦有點錯亂，請換個方式再問一次看看！"}
+                return {"reply": "穿山甲有點錯亂，請換個方式再問一次看看！"}
             
     except Exception as e:
         print(f"AI Error Trace: {e}")

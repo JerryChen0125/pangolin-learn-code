@@ -260,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
-        fertilizeBtn.innerText = `💧 灌肥料 (庫存: ${fertilizerCount})`;
+        fertilizeBtn.innerText = `💧 施肥 (庫存: ${fertilizerCount})`;
     }
 
     if (fertilizeBtn) {

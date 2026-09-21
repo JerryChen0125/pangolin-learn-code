@@ -196,7 +196,7 @@ function triggerProactiveHelp(aiData) {
                 if (!detectBox) return;
 
                 // 顯示載入中狀態
-                detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>🤖 穿山甲大腦正在掃描程式碼...</p>";
+                detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>穿山甲正在掃描程式碼...</p>";
 
                 fetch('/api/ai-detect', {
                     method: 'POST',
@@ -528,7 +528,7 @@ function triggerProactiveHelp(aiData) {
         }).catch(() => {
             clearInterval(progressInterval);
             if (galOverlay.classList.contains('active')) {
-                updateDialog("糟糕！連線到 AI 大腦失敗了... 📡", [{ text: "關閉", type: "no", onClick: () => closeDialog() }]);
+                updateDialog("糟糕！連線到 AI 失敗了... ", [{ text: "關閉", type: "no", onClick: () => closeDialog() }]);
             }
         });
     }
@@ -808,7 +808,7 @@ if (detectBox) {
             if (data.reply) appendMsg(data.reply, 'ai');
         }).catch(() => {
             const l = document.getElementById(loadId); if (l) l.remove();
-            appendMsg("⚠️ 無法連線到大腦", 'ai', null, false);
+            appendMsg("⚠️ 無法連線到AI", 'ai', null, false);
         });
     }
 

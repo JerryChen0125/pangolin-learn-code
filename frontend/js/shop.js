@@ -143,7 +143,7 @@ function renderShopItems(items) {
         row.dataset.price = item.price;
         row.dataset.id = item.id;
 
-        const iconToUse = item.icon || '🍃';
+        const iconToUse = item.icon || '💧';
         const bgClass = item.iconClass || 'icon-green';
         const description = item.desc || '說明文字';
 
