@@ -183,7 +183,7 @@ CREATE TABLE IF NOT EXISTS api_token_logs (
 
 -- # users 表資料
 INSERT INTO users (username, password, created_at, total_petals, own_crystal, fertilizer, tree_growing, email, usertype) VALUES
-    ('admin', 'adminadmin', '2024-03-11 14:20:00', 0, 0, 0, 0, 'admin@gmail.com', 'admin'),
+    ('admin', 'Admin106GAI', '2024-03-11 14:20:00', 0, 0, 0, 0, 'admin@gmail.com', 'admin'),
     ('student1', 'student1', '2024-03-11 14:20:00', 60, 60, 20, 0, 'student1@gmail.com', 'user'),
     ('student2', 'student2', '2024-03-11 14:21:00', 80, 80, 30, 1, 'student2@gmail.com', 'user'),
     ('student3', 'student3', '2024-03-11 14:22:00', 90, 80, 30, 3, 'student3@gmail.com', 'user'),

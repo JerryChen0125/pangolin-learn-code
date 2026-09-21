@@ -55,7 +55,7 @@ async def generate_proactive_material(level_id: int, error_history: list):
     try:
         print(f"[背景大腦] 正在為學生量身打造補救教材...")
         response = await client.chat.completions.create(
-            model="gpt-3.5-turbo",
+            model="gpt-4o-mini",
             messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             response_format={"type": "json_object"}
         )

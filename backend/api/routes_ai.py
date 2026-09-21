@@ -60,7 +60,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             messages.append({"role": "user", "content": safe_message})
 
             response = await client.chat.completions.create(
-                model="gpt-3.5-turbo",
+                model="gpt-4o-mini",
                 messages=messages,
                 temperature=0.7,
                 response_format={ "type": "json_object" }

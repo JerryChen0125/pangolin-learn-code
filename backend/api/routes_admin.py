@@ -82,10 +82,10 @@ async def get_summary_dashboard_data():
         """)
         model_tokens = {row['model_used']: row['tokens'] for row in token_logs}
         
-        # 補上 ai_chat 的 Token 與今日提問次數 (固定為 gpt-3.5-turbo)
-        chat_tokens = data['token_35_turbo']
+        # 補上 ai_chat 的 Token 與今日提問次數 (固定為 gpt-4o-mini)
+        chat_tokens = data['token_4o_mini']
         if chat_tokens > 0:
-            model_tokens['gpt-3.5-turbo'] = model_tokens.get('gpt-3.5-turbo', 0) + chat_tokens
+            model_tokens['gpt-4o-mini'] = model_tokens.get('gpt-4o-mini', 0) + chat_tokens
 
         chat_today_count = await conn.fetchval("""
             SELECT COUNT(*) FROM ai_chat 
@@ -135,7 +135,7 @@ async def get_summary_dashboard_data():
                 "chat": {
                     "total": data['ai_manual'], 
                     "today": chat_today_count or 0, 
-                    "model": "gpt-3.5-turbo"
+                    "model": "gpt-4o-mini"
                 },
                 "proactive": {
                     "total": api_stats.get('proactive_tutor', {}).get('total_count', 0),
