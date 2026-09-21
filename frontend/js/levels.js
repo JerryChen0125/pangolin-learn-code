@@ -141,53 +141,72 @@ document.addEventListener("DOMContentLoaded", () => {
     //  定義共用的樹苗動畫渲染函式 (同步更新用)
     // =========================================
     let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
+    let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
 
-    function renderTreeAnimation(treePoints) {
+    async function renderTreeAnimation(treePoints) {
         const saplingLottieContainer = document.getElementById('sapling-lottie-container');
         if (!saplingLottieContainer) return;
 
-        // 依據真實點數切換路徑
-        let treeAnimationPath = 'assets/character/tree0.json'; 
+        // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
+        const stages = [
+            { exp: 140, path: 'assets/character/tree8.json' },
+            { exp: 80,  path: 'assets/character/tree7.json' },
+            { exp: 45,  path: 'assets/character/tree6.json' },
+            { exp: 25,  path: 'assets/character/tree5.json' },
+            { exp: 15,  path: 'assets/character/tree4.json' },
+            { exp: 8,   path: 'assets/character/tree3.json' },
+            { exp: 3,   path: 'assets/character/tree2.json' },
+            { exp: 1,   path: 'assets/character/tree1.json' },
+            { exp: 0,   path: 'assets/character/tree0.json' }
+        ];
 
-        if (treePoints >= 140) {
-            treeAnimationPath = 'assets/character/tree8.json';
-        } else if (treePoints >= 80) {
-            treeAnimationPath = 'assets/character/tree7.json'; 
-        } else if (treePoints >= 45) {
-            treeAnimationPath = 'assets/character/tree6.json'; 
-        } else if (treePoints >= 25) {
-            treeAnimationPath = 'assets/character/tree5.json'; 
-        } else if (treePoints >= 15) {
-            treeAnimationPath = 'assets/character/tree4.json'; 
-        } else if (treePoints >= 8) {
-            treeAnimationPath = 'assets/character/tree3.json'; 
-        } else if (treePoints >= 3) {
-            treeAnimationPath = 'assets/character/tree2.json';
-        } else if (treePoints >= 1) {
-            treeAnimationPath = 'assets/character/tree1.json';
+        let targetPath = 'assets/character/tree0.json'; // 預設最低保底路徑
+
+        // 由最高階開始往下找，尋找第一個「分數達標」且「檔案存在」的動畫
+        for (const stage of stages) {
+            if (treePoints >= stage.exp) {
+                try {
+                    // 戳一下檔案看在不在
+                    const checkRes = await fetch(stage.path, { method: 'HEAD' });
+                    if (checkRes.ok) {
+                        targetPath = stage.path;
+                        break; // 找到了！立刻中斷迴圈
+                    } else {
+                        console.warn(`[防呆] 動畫 ${stage.path} 尚未實作，自動降級尋找上一階段...`);
+                    }
+                } catch (e) {
+                    console.warn(`[防呆] 檢查 ${stage.path} 失敗，嘗試降級...`);
+                }
+            }
         }
 
-        console.log(`目前樹苗成長值為: ${treePoints}，準備載入動畫: ${treeAnimationPath}`);
+        // 如果算出來的最終路徑，跟現在畫面上播的一模一樣，就不需要重新載入
+        if (currentTreePath === targetPath) return;
 
-        // ⚠️ 必須先銷毀舊的動畫，否則多個 SVG 會疊加在一起
+        console.log(`目前樹苗成長值: ${treePoints}，實際載入動畫: ${targetPath}`);
+
+        // 確定要換動畫了，安全銷毀舊的
         if (currentTreeAnimInstance) {
             currentTreeAnimInstance.destroy();
         } else {
-            saplingLottieContainer.innerHTML = ''; // 備用的防呆清除
+            saplingLottieContainer.innerHTML = ''; 
         }
 
-        // 執行 Lottie 動畫渲染並存入實例變數
+        // 執行 Lottie 動畫渲染
         currentTreeAnimInstance = lottie.loadAnimation({
             container: saplingLottieContainer, 
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            path: treeAnimationPath            
+            path: targetPath            
         });
+        
+        // 更新目前播放的路徑紀錄
+        currentTreePath = targetPath;
     }
 
     // =========================================
-    // 面板樹苗進度與肥料邏輯 (已移除彈出視窗)
+    // 面板樹苗進度與肥料邏輯 
     // =========================================
     const saplingTrigger = document.getElementById('sapling-trigger');
     const fertilizeBtn = document.getElementById('fertilize-btn');
@@ -266,7 +285,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (fertilizeBtn) {
         fertilizeBtn.addEventListener('click', async () => {
             if (fertilizerCount <= 0) {
-                alert('肥料庫存不足囉！請去商店購買。');
+                // 防呆機制：如果已經在警告狀態（按鈕被鎖定），就直接忽略，防止連按
+                if (fertilizeBtn.disabled) return;
+
+                // 記錄原本的文字
+                const originalText = fertilizeBtn.innerText;
+                
+                // 改變按鈕外觀為紅色警告，並暫時鎖定按鈕
+                fertilizeBtn.innerText = '庫存不足！請至商店購買';
+                fertilizeBtn.style.background = 'linear-gradient(135deg, #fca5a5, #ef4444)';
+                fertilizeBtn.disabled = true; 
+                
+                // 快速的左右震動特效
+                fertilizeBtn.style.transform = 'translateX(-5px)';
+                setTimeout(() => fertilizeBtn.style.transform = 'translateX(5px)', 50);
+                setTimeout(() => fertilizeBtn.style.transform = 'translateX(-5px)', 100);
+                setTimeout(() => fertilizeBtn.style.transform = 'translateX(5px)', 150);
+                setTimeout(() => fertilizeBtn.style.transform = 'translateX(0)', 200);
+
+                // 2 秒後恢復原狀並解鎖
+                setTimeout(() => {
+                    fertilizeBtn.innerText = originalText;
+                    fertilizeBtn.style.background = ''; 
+                    fertilizeBtn.disabled = false;
+                }, 2000);
+                
                 return;
             }
 
@@ -281,7 +324,7 @@ document.addEventListener("DOMContentLoaded", () => {
             updateProgressBar();
             updateFertilizerBtn();
             
-            //  核心同步更新：施肥後立即重新渲染樹苗動畫！(現在在背景直接看得到)
+            //  核心同步更新：施肥後立即重新渲染樹苗動畫！
             renderTreeAnimation(currentExp);
 
             playFertilizeEffect();
@@ -328,7 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 particle.style.width = '8px';
                 particle.style.height = '8px';
-                particle.style.background = '#ff9a9e'; // 特效也改成粉色
+                particle.style.background = '#ff9a9e'; 
                 particle.style.boxShadow = '0 0 10px #ff9a9e';
                 particle.style.zIndex = '1001'; 
                 objectsContainer.appendChild(particle);

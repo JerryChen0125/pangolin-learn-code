@@ -19,17 +19,21 @@
     <!--  加入 back-btn 類別，並保留「返回地面」文字 -->
     <a href="levels.html" class="home-btn back-btn">返回地面</a>
 
-    <!-- 🌟 左側主題分類選單 -->
+    <!--  左側主題分類選單 -->
     <div class="label-filter-wrapper">
         <div class="label-filter-bar" id="label-filter-bar"></div>
     </div>
 
-    <div class="petals-container">
-        <div class="petal-stat">
-            擁有的花瓣 <span class="coin-icon">🌸</span> <span id="history-petals">0</span>
+    <!--  右上角資源儀表板 (一體成型遊戲面板) -->
+    <div class="game-resource-panel">
+        <div class="resource-item" data-tooltip="擁有的花瓣">
+            <span class="coin-icon">🌸</span>
+            <span class="resource-value" id="history-petals">0</span>
         </div>
-        <div class="petal-stat">
-            擁有的礦石 <span class="coin-icon">🪨</span> <span id="trade-petals">0</span>
+        <div class="resource-divider"></div>
+        <div class="resource-item" data-tooltip="擁有的礦石">
+            <span class="coin-icon">💎</span>
+            <span class="resource-value" id="trade-petals">0</span>
         </div>
     </div>
 
@@ -72,7 +76,7 @@
             <h2 id="card-title">關卡標題</h2>
             <div class="card-details">
                 <p>🌸 首次通關花瓣：<span id="card-petals">0</span></p>
-                <p>🪨 首次通關礦石：<span id="card-petals-second">0</span></p>
+                <p>💎 首次通關礦石：<span id="card-petals-second">0</span></p>
                 <p>💧 前三次通關肥料：<span id="card-petals-third">0</span></p>
                 <p>🔁 已通關次數：<span id="card-pass-count">0</span> 次</p>
                 <p>⏱️ 通關時間：<span id="card-time">--:--</span></p>

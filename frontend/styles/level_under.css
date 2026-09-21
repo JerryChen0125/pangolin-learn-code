@@ -626,54 +626,127 @@ body::before {
 }
 
 /* =========================================
-    7. 右上角花瓣資訊顯示
+    7. 右上角資源儀表板 (一體成型遊戲面板)
 ========================================= */
-.petals-container {
+.game-resource-panel {
     position: fixed;
     top: 20px;
     right: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
     z-index: 100;
-}
-
-.petal-stat {
-    /*  替換為商店風格 */
-    /* 💡 環境光融合修改：將純白背景改為半透明暖色，並套用毛玻璃效果，讓泥土色稍微透出 */
-    background: rgba(248, 243, 240, 0.65) !important;
-    backdrop-filter: blur(8px) !important;
-    padding: 8px 20px;
-    border-radius: 30px;
-    /* 💡 環境光融合修改：因為背景變暗了，文字顏色調整為偏白的淺灰色以保持高對比易讀性 */
-    color: #e0e0e0 !important;
-    font-weight: bold;
-    font-size: 16px;
+    
+    /* 排版：讓內容橫向並排並垂直置中 */
     display: flex;
     align-items: center;
-    gap: 8px;
-
-    /* 💡 環境光融合修改：邊框改為微光橘粉色，並加入柔和的地下暖橘色內發光與外陰影 */
-    border: 1px solid rgba(255, 202, 40, 0.2) !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6), inset 0 0 8px rgba(255, 202, 40, 0.1) !important;
-
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.6);
-    /* 讓文字在半透明背景上更清晰 */
-    transition: all 0.2s ease;
-    cursor: default;
+    gap: 12px;
+    padding: 8px 18px;
+    
+    /* 遊戲面板風格：深色毛玻璃 + 礦脈暖光邊框 */
+    background: rgba(28, 12, 6, 0.75);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: 30px;
+    border: 1px solid rgba(255, 190, 150, 0.35);
+    box-shadow: 
+        0 8px 25px rgba(0, 0, 0, 0.6), 
+        inset 0 0 12px rgba(255, 158, 128, 0.15);
+    
+    /* 加入稍微浮起的進場與懸浮過渡效果 */
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
-.petal-stat:hover {
+.game-resource-panel:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 190, 150, 0.6);
+    box-shadow: 
+        0 10px 30px rgba(0, 0, 0, 0.8), 
+        inset 0 0 15px rgba(255, 158, 128, 0.25);
+}
+
+/* 面板內的分隔線 */
+.resource-divider {
+    width: 2px;
+    height: 24px;
+    background: linear-gradient(to bottom, transparent, rgba(255, 255, 255, 0.25), transparent);
+    border-radius: 2px;
+}
+
+/* 個別資源區塊 */
+.resource-item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: help; /* 游標變成問號，提示有更多資訊 */
+}
+
+/* 數字數值樣式 */
+.resource-value {
+    color: #ffb3c1; /* 沿用原本的粉嫩色系 */
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8);
+    transition: color 0.2s;
+}
+
+.resource-item:hover .resource-value {
     color: #ffffff;
-    background: rgba(248, 243, 240, 0.75);
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(255, 202, 40, 0.2);
 }
 
-/*  新增：對應商店中 .points-value 的粉紅色數字樣式 */
-.petal-stat span {
-    /* 💡 環境光融合修改：稍微提高粉色的亮度，讓它在較暗的環境背景中依舊醒目 */
-    color: #ffb3c1 !important;
-    font-size: 20px;
+.coin-icon {
+    font-size: 18px;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+/* =========================================
+   自訂 Hover Tooltip (提示浮水印)
+========================================= */
+.resource-item::before {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: -35px; /* 出現在下方 */
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    
+    /* 提示框樣式 */
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
     font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+    
+    /* 隱藏與動畫 */
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* 提示框的小三角形箭頭 */
+.resource-item::after {
+    content: '';
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    border-width: 0 6px 6px 6px;
+    border-style: solid;
+    border-color: transparent transparent rgba(0, 0, 0, 0.85) transparent;
+    pointer-events: none;
+    
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Hover 時顯示提示 */
+.resource-item:hover::before,
+.resource-item:hover::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0);
 }
