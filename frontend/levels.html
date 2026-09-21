@@ -52,67 +52,78 @@
     </div>
 
     <div class="scene">
-        <div class="quest-panel">
-            <div class="left-toggle-btn" id="left-toggle">☰</div>
-
-            <div class="panel-header">
-                <span class="header-title">櫻花養成計畫</span>
-            </div>
-
-            <div class="panel-quests">
-                <div class="quest-title">
-                    <span class="quest-icon">◈</span> [系統選單]
-                </div>
-                
-                <ul class="quest-list">
-                    <li onclick="window.location.href='shop.html'">
-                        <span class="icon">🌸</span> 櫻花商店
-                    </li>
-                    <li onclick="window.location.href='leaderboard.html'">
-                        <span class="icon">🏆</span> 排行榜
-                    </li>
-                    <li onclick="window.location.href='intro.html'">
-                        <span class="icon">📖</span> 功能介紹
-                    </li>
-                    <li onclick="window.location.href='profile.html'">
-                        <span class="icon">👤</span> 個人資料
-                    </li>
-                    <li id="logout-stone" class="logout-item">
-                        <span class="icon">🚪</span> 登出
-                    </li>
-                </ul>
-            </div>
-        </div>
-
-        <div class="tree-panel-container">
-            <div class="right-toggle-btn" id="right-toggle">☰</div>
-
-            <div class="status-header">🌸 櫻花樹苗進度</div>
-            <div class="progress-text" id="progress-text">0 / 140</div>
-            <div class="progress-wrapper">
-                <div class="progress-bg">
-                    <div class="progress-fill" id="progress-fill"></div>
-                    <div class="milestone-marker" style="left: 12.5%;"></div>   
-                    <div class="milestone-marker" style="left: 25%;"></div>   
-                    <div class="milestone-marker" style="left: 37.5%;"></div>   
-                    <div class="milestone-marker" style="left: 50%;"></div>  
-                    <div class="milestone-marker" style="left: 62.5%;"></div>  
-                    <div class="milestone-marker" style="left: 75%;"></div>  
-                    <div class="milestone-marker" style="left: 87.5%;"></div>  
-                </div>
-                <div class="progress-labels">
-                    <span class="label" style="left: 0%;">0</span>
-                    <span class="label" style="left: 12.5%;">1</span>
-                    <span class="label" style="left: 25%;">3</span>
-                    <span class="label" style="left: 37.5%;">8</span>
-                    <span class="label" style="left: 50%;">15</span>
-                    <span class="label" style="left: 62.5%;">25</span>
-                    <span class="label" style="left: 75%;">45</span>
-                    <span class="label" style="left: 87.5%;">80</span>
-                    <span class="label" style="left: 100%;">140</span>
+        
+        <!-- 🌟 遊戲化斜角 HUD (三層階梯錯落設計) -->
+        <div class="game-hud" id="game-hud">
+            
+            <!-- 第一層：標題與階段 (長度最短) -->
+            <div class="hud-row hud-title-row">
+                <div class="hud-content-unskew">
+                    <span class="hud-title">樹苗培養進度</span>
+                    <div class="stage-badge">
+                        <span id="tree-stage-text">階段 0</span>
+                    </div>
                 </div>
             </div>
-            <button class="panel-fertilize-btn" id="fertilize-btn">💧 施肥</button>
+
+            <!-- 第二層：經驗與施肥列 (長度最長) -->
+            <div class="hud-row hud-top-row">
+
+                <div class="hud-content-unskew">
+                    <div class="hud-exp-track">
+                        <div class="hud-exp-fill" id="progress-fill"></div>
+                        <div class="milestone-marker" style="left: 12.5%;"></div>   
+                        <div class="milestone-marker" style="left: 25%;"></div>   
+                        <div class="milestone-marker" style="left: 37.5%;"></div>   
+                        <div class="milestone-marker" style="left: 50%;"></div>  
+                        <div class="milestone-marker" style="left: 62.5%;"></div>  
+                        <div class="milestone-marker" style="left: 75%;"></div>  
+                        <div class="milestone-marker" style="left: 87.5%;"></div>
+                    </div>
+                    
+                    <span class="hud-exp-text" id="progress-text">0 / 140</span>
+                    <button class="hud-btn-fertilize" id="fertilize-btn"><span>💧 施肥</span></button>
+                </div>
+            </div>
+
+            <!-- 第三層：系統選單 (長度中等，上下圖文排列) -->
+            <div class="hud-row hud-bottom-row" id="hud-menu-row">
+                <div class="hud-content-unskew menu-items">
+                    <button class="hud-menu-btn" onclick="window.location.href='shop.html'">
+                        <div class="unskew-inner">
+                            <span class="icon">🌸</span>
+                            <span class="btn-text">櫻花商店</span>
+                        </div>
+                    </button>
+                    <button class="hud-menu-btn" onclick="window.location.href='leaderboard.html'">
+                        <div class="unskew-inner">
+                            <span class="icon">🏆</span>
+                            <span class="btn-text">排行榜</span>
+                        </div>
+                    </button>
+                    <button class="hud-menu-btn" onclick="window.location.href='intro.html'">
+                        <div class="unskew-inner">
+                            <span class="icon">📖</span>
+                            <span class="btn-text">功能介紹</span>
+                        </div>
+                    </button>
+                    <button class="hud-menu-btn" onclick="window.location.href='profile.html'">
+                        <div class="unskew-inner">
+                            <span class="icon">👤</span>
+                            <span class="btn-text">個人資料</span>
+                        </div>
+                    </button>
+                    
+                    
+                    <button class="hud-menu-btn logout" id="logout-stone">
+                        <div class="unskew-inner">
+                            <span class="icon">🚪</span>
+                            <span class="btn-text">登出</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+            
         </div>
 
         <div class="objects-container" id="objects">

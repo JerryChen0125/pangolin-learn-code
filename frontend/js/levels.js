@@ -250,24 +250,25 @@ document.addEventListener("DOMContentLoaded", () => {
     function updateProgressBar() {
         if (!progressFill || !progressText) return;
         
-        //  定義櫻花樹成長的各個里程碑
+        // 定義櫻花樹成長的各個里程碑
         const milestones = [0, 1, 3, 8, 15, 25, 45, 80, maxExp];
         let percentage = 0;
+        let currentStageIndex = 0; // 新增：用於記錄目前在第幾個階段
 
         if (currentExp >= maxExp) {
             percentage = 100;
+            currentStageIndex = 8; // 滿級為第 8 階段
         } else {
-            // 將每個區間在視覺上視為等寬 (100% / 8個區間 = 12.5%)
             for (let i = 0; i < milestones.length - 1; i++) {
                 if (currentExp >= milestones[i] && currentExp < milestones[i+1]) {
                     const segmentStart = milestones[i];
                     const segmentEnd = milestones[i+1];
-                    // 計算在當前「這個小區間」內的真實進度比例
                     const segmentProgress = (currentExp - segmentStart) / (segmentEnd - segmentStart);
                     
                     const segmentWidth = 100 / 8; // 每個視覺區間佔 12.5%
-                    // 基礎視覺百分比 + 小區間內的進展
                     percentage = (i * segmentWidth) + (segmentProgress * segmentWidth);
+                    
+                    currentStageIndex = i; // 紀錄目前處於哪一個區間
                     break;
                 }
             }
@@ -275,8 +276,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
         progressFill.style.width = percentage + '%';
         progressText.innerText = `${currentExp} / ${maxExp}`;
+        
+        // 核心更新：將階段數值寫入頂部標籤
+        const stageTextEl = document.getElementById('tree-stage-text');
+        if (stageTextEl) {
+            stageTextEl.innerText = `階段 ${currentStageIndex}`;
+        }
     }
-
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
         fertilizeBtn.innerText = `💧 施肥 (庫存: ${fertilizerCount})`;
@@ -324,9 +330,17 @@ document.addEventListener("DOMContentLoaded", () => {
             updateProgressBar();
             updateFertilizerBtn();
             
-            //  核心同步更新：施肥後立即重新渲染樹苗動畫！
-            renderTreeAnimation(currentExp);
+            // 觸發整條進度條的光暈與粒子爆發特效
+            const expTrack = progressFill.closest('.hud-exp-track');
+            if (expTrack) {
+                expTrack.classList.add('active-burst');
+                setTimeout(() => {
+                    expTrack.classList.remove('active-burst');
+                }, 500); // 0.5秒後恢復常駐特效
+            }
 
+            // 核心同步更新：施肥後立即重新渲染樹苗動畫！
+            renderTreeAnimation(currentExp);
             playFertilizeEffect();
 
             try {
@@ -410,6 +424,16 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         });
     }
+    //  HUD 選單收合邏輯
+    // =========================================
+    const hudToggleBtn = document.getElementById('hud-toggle-btn');
+    const gameHud = document.getElementById('game-hud');
+    
+    if (hudToggleBtn && gameHud) {
+        hudToggleBtn.addEventListener('click', () => {
+            gameHud.classList.toggle('collapsed');
+        });
+    }
 
     // =========================================
     //  載入穿山甲 Lottie JSON 動畫 (修正路徑)
@@ -469,26 +493,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // =========================================
-    //  面板摺疊與展開邏輯
-    // =========================================
-    const questPanel = document.querySelector('.quest-panel');
-    const leftToggleBtn = document.getElementById('left-toggle');
     
-    if (questPanel && leftToggleBtn) {
-        leftToggleBtn.addEventListener('click', () => {
-            questPanel.classList.toggle('collapsed');
-        });
-    }
-
-    const treePanel = document.querySelector('.tree-panel-container');
-    const rightToggleBtn = document.getElementById('right-toggle');
-    
-    if (treePanel && rightToggleBtn) {
-        rightToggleBtn.addEventListener('click', () => {
-            treePanel.classList.toggle('collapsed');
-        });
-    }
 });
 
 // 解決 Safari 或瀏覽器返回上一頁時，畫面卡在遮罩的問題
