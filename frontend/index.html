@@ -3,66 +3,120 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>穿山甲陪你學程式</title>
-  <link rel="stylesheet" href="styles/index.css">
+  <title>首頁模板</title>
   <link rel="stylesheet" href="styles/base.css">
-  <link rel="stylesheet" href="styles/sakura_rain.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <link rel="stylesheet" href="styles/index.css">
+  
 </head>
-
 <body>
-  <div id="page-transition">
-      <div id="dog-container"></div>
-      
-      <div class="custom-loader">
-          <div class="loader-text-top">
-              <span>目前進度：跑步中...</span>
-          </div>
-          <div class="transition-progress-wrapper vine-style">
-              <div class="transition-progress-fill"></div>
-          </div>
-      </div>
-      </div>
-  </div>
 
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="nav-center">
-        <a href="index.html" class="logo">穿山甲學程式</a>
+  <!-- 導覽列 -->
+  <nav class="outer-100 navbar-outer">
+    <div class="section-inner">
+      <div class="logo">學有所程</div>
+      <div class="nav-links">
+        <a href="leaderboard.html">排行榜</a>
+        <a href="#announcements">系統公告</a>
+        <a href="intro.html">遊戲特色</a>
+        <a href="login.html">登入/註冊</a>
       </div>
-      <ul class="nav-links">
-        <li id="nav-auth-section"><a href="login.html">登入</a></li>
-      </ul>
     </div>
   </nav>
 
-  <div class="sakura-rain"></div>
+  <main class="main-container">
 
-  <div class="container">
-    <p class="auth-subtitle">寓教於樂，一起刷題 ➔ 種櫻花 ➔ 變強！</p>
-
-    <div class="cta-group">
-        <a href="intro.html" class="menu-item" data-target="intro">
-            <div class="petal-icon"></div>
-            <span>功能介紹</span>
-        </a>
-        <a href="leaderboard.html" class="menu-item" data-target="leaderboard">
-            <div class="petal-icon"></div>
-            <span>櫻花積分排行榜</span>
-        </a>
-    </div>
-
-    <div class="notice-box">
-      <div class="notice-header">
-        <span class="notice-icon">📢</span> 系統公告 Notice
+    <!-- 區塊一：首圖與影片 -->
+    <section id="hero" class="outer-100 hero-outer">
+      <video class="hero-video-bg" autoplay loop muted playsinline>
+        <source src="./assets/video/index.mp4" type="video/mp4">
+      </video>
+      <div class="section-inner">
+        <h1>C語言AI平台</h1>
+        <p>寓教於樂，一起刷題。</p>
+        <a href="login.html" class="btn-primary">開始體驗!</a>
       </div>
-      <div class="notice-content">
-        目前尚未公告
+    </section>
+
+    <!-- 區塊二：系統公告 -->
+    <section id="announcements" class="outer-100 announcements-outer">
+      <div class="section-inner">
+        <h2 class="section-title">系統公告</h2>
+        <div class="announcements-grid">
+
+          <div class="card">
+            <div class="card-img">
+              <img src="./assets/index_photo/index1.jpg" alt="圖片說明" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            <div class="card-content">
+              <div class="card-meta">活動公告 ｜ 2026/09/22</div>
+              <h3>為期一個月的程式練習</h3>
+              <p>感謝各位的試用，歡迎給我們改善的意見!</p>
+            </div>
+          </div>
+          
+          <div class="card">
+            <div class="card-img">
+              <img src="./assets/index_photo/index2.jpg" alt="圖片說明" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            <div class="card-content">
+              <div class="card-meta">版本資訊 ｜ 2026/09/19</div>
+              <h3>連滾帶爬的測試版</h3>
+              <p>未來將持續改善玩家體驗跟功能完善度!</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-img">
+              <img src="./assets/index_photo/index3.png" alt="圖片說明" style="width: 100%; height: 100%; object-fit: cover;">
+            </div>
+            <div class="card-content">
+              <div class="card-meta">平台記事 ｜ 2026/09/19</div>
+              <h3>系統上架的第一天</h3>
+              <p>首次部署至伺服器上!</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 區塊三：功能展示 -->
+    <section id="features" class="outer-100 features-outer">
+      <div class="section-inner">
+        <div class="split-layout">
+          <div class="split-text">
+            <h2 class="section-title" style="margin-bottom: 1rem;">遊戲特色</h2>
+            <h3>多種輔助解題功能</h3>
+            <p>功能ooxx。</p>
+            <a href="intro.html" class="btn-primary" style="padding: 12px 30px; font-size: 1rem;">查看所有功能</a>
+          </div>
+          <div class="split-media">
+            <div class="carousel-container">
+              <div class="carousel-track" id="carouselTrack">
+                <div class="carousel-slide slide-1">系統展示照片 1</div>
+                <div class="carousel-slide slide-2">系統展示照片 2</div>
+                <div class="carousel-slide slide-3">系統展示照片 3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="outer-100 footer-outer">
+    <div class="section-inner">
+      <div class="footer-links">
+        <a href="#">聯繫我們</a>
+      </div>
+      <div>
+        © 2026 版權所有。保留一切權利。<br>
       </div>
     </div>
-  </div>
+  </footer>
 
   <script src="./js/index.js"></script>
-  <script src="./js/sakura_rain.js"></script>
 </body>
 </html>
