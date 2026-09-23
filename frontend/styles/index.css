@@ -100,14 +100,57 @@ h2.section-title {
 .hero-outer h1 { font-size: 5rem; font-weight: 900; margin-bottom: 1rem; }
 .hero-outer p { font-size: 1.5rem; margin-bottom: 2rem; max-width: 600px; }
 
-.btn-primary {
-  display: inline-block; padding: 18px 45px; background-color: #bfa478;
-  color: #fff; text-decoration: none; font-size: 1.2rem; font-weight: bold;
-  position: relative; transition: 0.3s;
+/* =========================================
+   3D 翻轉按鈕樣式 (替換原 .btn-primary)
+========================================= */
+.scene {
+  width: 10em; /* 從 12em 縮小 */
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
 }
-.btn-primary:hover { background-color: #ece8e1; color: #0f1923; }
-.btn-primary::before, .btn-primary::after { content: ''; position: absolute; width: 6px; height: 6px; background: #ece8e1; }
-.btn-primary::before { top: 4px; left: 4px; } .btn-primary::after { bottom: 4px; right: 4px; }
+
+.cube {
+  cursor: pointer;
+  font-family: "Microsoft JhengHei", sans-serif;
+  transition: all 0.85s cubic-bezier(.17,.67,.14,.93);
+  transform-style: preserve-3d;
+  transform-origin: 100% 50%;
+  width: 10em; /* 從 12em 縮小 */
+  height: 3em; /* 從 4em 縮小 */
+}
+
+.cube:hover {
+  transform: rotateX(-90deg);
+}
+
+.side {
+  box-sizing: border-box;
+  position: absolute;
+  display: inline-block;
+  height: 3em; /* 對應 cube 的高度 */
+  width: 10em; /* 對應 cube 的寬度 */
+  text-align: center;
+  padding-top: 0.8em; /* 微調以確保中文垂直置中 */
+  font-weight: bold;
+  font-size: 1rem; /* 字體從 1.2rem 縮小 */
+}
+
+/* 翻轉後的上方 (原 btn-primary hover 顏色) */
+.top {
+  background: #ece8e1;
+  color: #0f1923;
+  transform: rotateX(90deg) translate3d(0, 0, 1.5em);
+  box-shadow: inset 0 0 0 3px #bfa478;
+}
+
+/* 預設正面 (原 btn-primary 顏色) */
+.front {
+  background: #bfa478;
+  color: #fff;
+  box-shadow: inset 0 0 0 3px #ece8e1;
+  transform: translate3d(0, 0, 1.5em);
+}
 
 /* --- 區塊二：系統公告 --- */
 .announcements-outer {

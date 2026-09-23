@@ -56,6 +56,3 @@ qdrant_storage/
 # 忽略 ChromaDB 
 pangolin_vdb/
 knowledge/
-
-# mp4
-.mp4
