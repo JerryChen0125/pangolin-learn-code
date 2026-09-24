@@ -149,18 +149,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
         const stages = [
-            { exp: 140, path: 'assets/character/tree8.json' },
-            { exp: 80,  path: 'assets/character/tree7.json' },
-            { exp: 45,  path: 'assets/character/tree6.json' },
-            { exp: 25,  path: 'assets/character/tree5.json' },
-            { exp: 15,  path: 'assets/character/tree4.json' },
-            { exp: 8,   path: 'assets/character/tree3.json' },
-            { exp: 3,   path: 'assets/character/tree2.json' },
-            { exp: 1,   path: 'assets/character/tree1.json' },
-            { exp: 0,   path: 'assets/character/tree0.json' }
+            { exp: 140, path: 'assets/character/tree8.json', width: 380, height: 440 },
+            { exp: 80,  path: 'assets/character/tree7.json', width: 340, height: 400 },
+            { exp: 45,  path: 'assets/character/tree6.json', width: 300, height: 350 },
+            { exp: 25,  path: 'assets/character/tree5.json', width: 260, height: 305 },
+            { exp: 15,  path: 'assets/character/tree4.json', width: 220, height: 260 },
+            { exp: 8,   path: 'assets/character/tree3.json', width: 190, height: 225 },
+            { exp: 3,   path: 'assets/character/tree2.json', width: 160, height: 190 },
+            { exp: 1,   path: 'assets/character/tree1.json', width: 135, height: 160 },
+            { exp: 0,   path: 'assets/character/tree0.json', width: 110, height: 130 }
         ];
 
-        let targetPath = 'assets/character/tree0.json'; // 預設最低保底路徑
+        let targetStage = stages[stages.length - 1];
 
         // 由最高階開始往下找，尋找第一個「分數達標」且「檔案存在」的動畫
         for (const stage of stages) {
@@ -169,8 +169,8 @@ document.addEventListener("DOMContentLoaded", () => {
                     // 戳一下檔案看在不在
                     const checkRes = await fetch(stage.path, { method: 'HEAD' });
                     if (checkRes.ok) {
-                        targetPath = stage.path;
-                        break; // 找到了！立刻中斷迴圈
+                        targetStage = stage;
+                        break;
                     } else {
                         console.warn(`[防呆] 動畫 ${stage.path} 尚未實作，自動降級尋找上一階段...`);
                     }
@@ -179,7 +179,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 }
             }
         }
-
+        const targetPath = targetStage.path;
+        
         // 如果算出來的最終路徑，跟現在畫面上播的一模一樣，就不需要重新載入
         if (currentTreePath === targetPath) return;
 
@@ -192,6 +193,9 @@ document.addEventListener("DOMContentLoaded", () => {
             saplingLottieContainer.innerHTML = ''; 
         }
 
+        saplingLottieContainer.style.width = `${targetStage.width}px`;
+        saplingLottieContainer.style.height = `${targetStage.height}px`;
+        
         // 執行 Lottie 動畫渲染
         currentTreeAnimInstance = lottie.loadAnimation({
             container: saplingLottieContainer, 
