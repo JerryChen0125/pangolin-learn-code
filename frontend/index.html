@@ -17,16 +17,28 @@
   <!-- 導覽列 -->
   <nav class="outer-100 navbar-outer">
     <div class="section-inner">
-      <div class="logo" style="display: flex; align-items: center;">
-        <img src="./assets/favicon.png" alt="C icon" style="height: 1.5em; margin-right: 12px; border-radius: 8px;">
-        學有所程
+      
+      <!-- 左側群組：包含 Logo 與主要選單 -->
+      <div style="display: flex; align-items: center; gap: 3rem;">
+        <!-- Logo 區塊 -->
+        <div class="logo" style="display: flex; align-items: center;">
+          <img src="./assets/favicon.png" alt="C icon" style="height: 1.5em; margin-right: 12px; border-radius: 8px;">
+          學有所程
+        </div>
+        
+        <!-- 移到左側的導覽按鈕 -->
+        <div class="nav-links">
+          <a href="leaderboard.html">排行榜</a>
+          <a href="#announcements">系統公告</a>
+          <a href="#features">遊戲特色</a>
+        </div>
       </div>
+      
+      <!-- 右側群組：只保留登入/註冊 -->
       <div class="nav-links">
-        <a href="leaderboard.html">排行榜</a>
-        <a href="#announcements">系統公告</a>
-        <a href="intro.html">遊戲特色</a>
         <a href="login.html">登入/註冊</a>
       </div>
+      
     </div>
   </nav>
 
@@ -39,7 +51,7 @@
       </video>
       <div class="section-inner">
         <h1>C語言AI平台</h1>
-        <p>寓教於樂，一起刷題。</p>
+        <p>以互動方式磨練C語言</p>
         
         <!-- 替換成 3D 方塊按鈕 -->
         <a href="login.html" class="scene" style="text-decoration: none;">
@@ -101,8 +113,8 @@
         <div class="split-layout">
           <div class="split-text">
             <h2 class="section-title" style="margin-bottom: 1rem;">遊戲特色</h2>
-            <h3>多種輔助解題功能</h3>
-            <p>功能ooxx。</p>
+            <h3>擁有多種輔助解題功能</h3>
+            <p>程式碼視覺化的動畫、AI即時語法偵錯、引導思考的AI穿山甲助教、與常見程式練習平台不同的風格...等您來發掘!</p>
             
             <!-- 替換成 3D 方塊按鈕 -->
             <a href="intro.html" class="scene" style="text-decoration: none;">
@@ -115,11 +127,25 @@
           </div>
           <div class="split-media">
             <div class="carousel-container">
+
               <div class="carousel-track" id="carouselTrack">
-                <div class="carousel-slide slide-1">系統展示照片 1</div>
-                <div class="carousel-slide slide-2">系統展示照片 2</div>
-                <div class="carousel-slide slide-3">系統展示照片 3</div>
+                <div class="carousel-slide">
+                  <img src="./assets/index_photo/index1.jpg" alt="系統展示照片 1">
+                </div>
+                <div class="carousel-slide slide-2">
+                  <img src="./assets/index_photo/index2.jpg" alt="系統展示照片 2">
+                </div>
+                <div class="carousel-slide slide-3">
+                  <img src="./assets/index_photo/index3.png" alt="系統展示照片 3">
+                </div>
+                <div class="carousel-slide slide-4">
+                  <img src="./assets/index_photo/index4.png" alt="系統展示照片 4">
+                </div>
+                <div class="carousel-slide slide-5">
+                  <img src="./assets/index_photo/index5.png" alt="系統展示照片 5">
+                </div>
               </div>
+
             </div>
           </div>
         </div>
@@ -131,12 +157,20 @@
   <!-- 頁尾 -->
   <footer class="outer-100 footer-outer">
     <div class="section-inner">
-      <div class="footer-links">
-        <a href="#">聯繫我們</a>
+      
+      <!-- 聯絡方式區塊 -->
+      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: bold;">
+        <a href="mailto:your_email@gmail.com" style="color: #ece8e1; text-decoration: none; transition: 0.3s;" onmouseover="this.style.color='#bfa478'" onmouseout="this.style.color='#ece8e1'">
+          pancodeling@gmail.com
+        </a>
       </div>
-      <div>
-        © 2026 版權所有。保留一切權利。<br>
+
+      <!-- 版權聲明區塊 -->
+      <div style="display: flex; align-items: center; justify-content: center;">
+        <img src="./assets/favicon.png" alt="C icon" style="height: 1.2em; margin-right: 8px; border-radius: 4px;">
+        <span>© 2026 學有所程. All Rights Reserved.</span>
       </div>
+      
     </div>
   </footer>
 

@@ -5,10 +5,9 @@
   margin: 0;
   padding: 0;
   box-sizing: border-box;
-  font-family: "Microsoft JhengHei", sans-serif;
 }
 body {
-  background-color: #44131331;
+  background-color: #f4e3ca88;
   color: #333;
   padding-top: 80px; /* 預留給固定導覽列的高度 */
 }
@@ -65,7 +64,7 @@ h2.section-title {
   align-items: center;
   justify-content: space-between;
 }
-.logo { color: #fff; font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; }
+.logo { color: #ece8e1; font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; }
 .nav-links { display: flex; gap: 2rem; }
 .nav-links a { color: #ece8e1; text-decoration: none; font-weight: bold; transition: 0.3s; }
 .nav-links a:hover { color: #bfa478; }
@@ -95,16 +94,16 @@ h2.section-title {
 .hero-outer .section-inner {
   position: relative;
   z-index: 1;
-  color: #fff;
+  color: #ece8e1;
 }
 .hero-outer h1 { font-size: 5rem; font-weight: 900; margin-bottom: 1rem; }
 .hero-outer p { font-size: 1.5rem; margin-bottom: 2rem; max-width: 600px; }
 
 /* =========================================
-   3D 翻轉按鈕樣式 (替換原 .btn-primary)
+   3D 翻轉按鈕樣式 
 ========================================= */
 .scene {
-  width: 10em; /* 從 12em 縮小 */
+  width: 10em; 
   display: inline-flex;
   justify-content: center;
   align-items: center;
@@ -112,12 +111,11 @@ h2.section-title {
 
 .cube {
   cursor: pointer;
-  font-family: "Microsoft JhengHei", sans-serif;
   transition: all 0.85s cubic-bezier(.17,.67,.14,.93);
   transform-style: preserve-3d;
   transform-origin: 100% 50%;
-  width: 10em; /* 從 12em 縮小 */
-  height: 3em; /* 從 4em 縮小 */
+  width: 10em; 
+  height: 3em; 
 }
 
 .cube:hover {
@@ -131,12 +129,12 @@ h2.section-title {
   height: 3em; /* 對應 cube 的高度 */
   width: 10em; /* 對應 cube 的寬度 */
   text-align: center;
-  padding-top: 0.8em; /* 微調以確保中文垂直置中 */
+  padding-top: 0.8em; 
   font-weight: bold;
-  font-size: 1rem; /* 字體從 1.2rem 縮小 */
+  font-size: 1rem; 
 }
 
-/* 翻轉後的上方 (原 btn-primary hover 顏色) */
+/* 翻轉後的上方 */
 .top {
   background: #ece8e1;
   color: #0f1923;
@@ -154,26 +152,69 @@ h2.section-title {
 
 /* --- 區塊二：系統公告 --- */
 .announcements-outer {
-  background-color: #ece8e1; /* 淺米色背景 */
+  background-color: #ece8e1; 
 }
 .announcements-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 2.5rem;
 }
-.card {
-  background: #fff; cursor: pointer; transition: transform 0.3s;
-  box-shadow: 0 5px 15px rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden;
+.announcements-grid .card {
+  position: relative;
+  background: #fff;
+  cursor: pointer;
+
+  clip-path: polygon(
+    0 0,
+    calc(100% - 32px) 0,
+    100% 32px,
+    100% 100%,
+    0 100%
+  );
+
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.06);
+  transition: transform 0.3s ease;
 }
-.card:hover { transform: translateY(-8px); }
+
+.announcements-grid .card:hover {
+  transform: translateY(-8px);
+}
+
+/* 右上角折面 */
+.announcements-grid .card::after {
+  content: "";
+  position: absolute;
+
+  top: 0;
+  right: 0;
+
+  width: 32px;
+  height: 32px;
+
+  background: #e5e0d8;
+
+  clip-path: polygon(
+    0 0,
+    0 100%,
+    100% 100%
+  );
+
+  box-shadow: -2px 2px 4px rgba(0, 0, 0, 0.08);
+
+  z-index: 5;
+}
 .card-img { width: 100%; height: 200px; background-color: #0f1923; }
 .card-content { padding: 1.8rem; }
-.card-meta { color: #ff4655; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.8rem; }
+.card-meta { color: #ff647c; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.8rem; }
 .card-content h3 { font-size: 1.4rem; color: #0f1923; margin-bottom: 0.5rem; }
 
 /* --- 區塊三：功能展示 --- */
 .features-outer {
   background-color: #fff; 
+  background-image: url('../assets/index_photo/feature.png'); 
+  background-size: cover; 
+  background-position: center; 
+  background-repeat: no-repeat; 
 }
 .split-layout {
   display: flex; flex-wrap: wrap; gap: 4rem; align-items: center;
@@ -188,21 +229,52 @@ h2.section-title {
 }
 .carousel-track { display: flex; height: 100%; transition: transform 0.6s ease; }
 .carousel-slide {
-  min-width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
-  font-size: 2rem; color: #fff; font-weight: bold;
+  min-width: 100%;
+  height: 100%;
 }
-.slide-1 { background-color: #34495e; }
-.slide-2 { background-color: #2980b9; }
-.slide-3 { background-color: #8e44ad; }
+
+.carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 
 /* --- 頁尾 --- */
 .footer-outer {
   background-color: #282624;
-  padding: 3rem 0;
+  padding: 2rem 0;
   color: #888;
 }
 .footer-outer .section-inner {
   display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1.5rem;
 }
-.footer-links a { color: #ece8e1; text-decoration: none; margin: 0 15px; font-weight: bold; transition: 0.3s; }
-.footer-links a:hover { color: #ff4655; }
+.nav-links a {
+  position: relative;
+  color: #ece8e1;
+  text-decoration: none;
+  font-weight: bold;
+  transition: color 0.25s ease, transform 0.25s ease;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 0;
+  height: 3px;
+  background-color: #bfa478;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  transition: width 0.25s ease;
+}
+
+.nav-links a:hover {
+  color: #bfa478;
+  transform: translateY(-2px);
+}
+
+.nav-links a:hover::after {
+  width: 100%;
+}
