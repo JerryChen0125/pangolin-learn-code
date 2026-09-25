@@ -3,94 +3,398 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>穿山甲的家園導覽</title>
-    <link rel="stylesheet" href="./styles/intro.css">
+    <title>平台功能介紹</title>
     <link rel="stylesheet" href="./styles/base.css">
+    <link rel="stylesheet" href="./styles/intro.css">
 </head>
 <body>
+    <nav class="navbar">
+        <div class="navbar-inner">
+            <div class="logo">學有所程</div>
+            <a href="javascript:history.back()">返回</a>
+        </div>
+    </nav>
 
-    <!-- 故事背景場景 -->
-<div class="background" id="story-scene">
-
-    <!-- 天空柔光 -->
-    <div class="sky-glow"></div>
-
-    <!-- 遠方森林 -->
-    <div class="forest forest-left"></div>
-    <div class="forest forest-right"></div>
-
-    <!-- 主櫻花樹 -->
-    <div class="sakura-tree">
-        <div class="tree-crown crown-1"></div>
-        <div class="tree-crown crown-2"></div>
-        <div class="tree-crown crown-3"></div>
-        <div class="tree-trunk"></div>
+    <div class="reading-progress">
+        <div class="reading-progress-bar" id="readingProgress"></div>
     </div>
 
-    <!-- 飄落櫻花 -->
-    <div class="petal petal-1">🌸</div>
-    <div class="petal petal-2">🌸</div>
-    <div class="petal petal-3">🌸</div>
-    <div class="petal petal-4">🌸</div>
-    <div class="petal petal-5">🌸</div>
-    <div class="petal petal-6">🌸</div>
-
-</div>
-
-    <div class="character-container">
-        <img src="./assets/pangolin.png" alt="穿山甲" class="pangolin-sprite" id="character-img">
-    </div>
-
-    <div class="dialog-box">
-        <h3 class="dialog-name">穿山甲</h3>
-        <p class="dialog-text" id="dialog-content">正在載入故事...</p>
-        
-        <div class="dialog-actions">
-            <button class="action-btn" id="next-btn">下一步</button>
-            
-            <button class="action-btn hidden" id="btn-start-game">準備好了，帶我去刷題！</button>
-            <button class="action-btn btn-secondary hidden" id="btn-go-home">我再四處逛逛。</button>
+    <header class="hero">
+        <div class="hero-inner">
+            <div class="hero-label">PLATFORM FEATURES</div>
+            <h1>平台功能介紹</h1>
+            <p>
+                從程式練習、AI 輔助到學習紀錄，
+                快速了解學有所程提供的各項功能。
+            </p>
         </div>
-    </div>
+    </header>
 
-    <!-- 故事進度 -->
-    <div class="story-progress">
+    <main class="feature-layout">
+        <aside class="feature-nav">
+            <div class="feature-nav-title">功能導覽</div>
 
-        <div class="progress-node active" data-step="0">
-        <span>🌱</span>
+            <a href="#feature-ai" class="feature-nav-item active">
+                <span class="nav-dot"></span>
+                <span>AI 解題輔助</span>
+            </a>
+
+            <a href="#feature-code" class="feature-nav-item">
+                <span class="nav-dot"></span>
+                <span>程式執行</span>
+            </a>
+
+            <a href="#feature-error" class="feature-nav-item">
+                <span class="nav-dot"></span>
+                <span>錯誤分析</span>
+            </a>
+
+            <a href="#feature-rag" class="feature-nav-item">
+                <span class="nav-dot"></span>
+                <span>知識輔助</span>
+            </a>
+
+            <a href="#feature-progress" class="feature-nav-item">
+                <span class="nav-dot"></span>
+                <span>學習紀錄</span>
+            </a>
+        </aside>
+
+        <div class="feature-list">
+            <section class="feature-section" id="feature-ai">
+                <div class="feature-number">FEATURE 01</div>
+
+                <div class="feature-content">
+                    <div class="feature-text">
+                        <div class="feature-label">AI ASSISTANT</div>
+                        <h2>AI 解題輔助</h2>
+
+                        <p>
+                            當你在程式設計過程中遇到問題，
+                            可以透過 AI 協助理解題目、分析程式邏輯，
+                            並提供提示與解題方向。
+                            讓學習者不是直接取得答案，
+                            而是逐步理解問題。
+                        </p>
+
+                        <div class="feature-tags">
+                            <span>即時提示</span>
+                            <span>觀念解析</span>
+                            <span>程式輔助</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-image">
+                        <div class="feature-slider">
+                            <div class="feature-slides">
+                                <img
+                                    class="feature-slide active"
+                                    src="./assets/index_photo/index3.png"
+                                    alt="AI 解題輔助畫面 1"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index4.png"
+                                    alt="AI 解題輔助畫面 2"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index5.png"
+                                    alt="AI 解題輔助畫面 3"
+                                >
+                            </div>
+
+                            <div class="slider-controls">
+                                <button
+                                    class="slider-button slider-prev"
+                                    type="button"
+                                    aria-label="上一張"
+                                >
+                                    ‹
+                                </button>
+
+                                <div class="slider-dots"></div>
+
+                                <button
+                                    class="slider-button slider-next"
+                                    type="button"
+                                    aria-label="下一張"
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="feature-section" id="feature-code">
+                <div class="feature-number">FEATURE 02</div>
+
+                <div class="feature-content">
+                    <div class="feature-text">
+                        <div class="feature-label">CODE EXECUTION</div>
+                        <h2>即時程式執行</h2>
+
+                        <p>
+                            在瀏覽器中撰寫 C 語言程式碼，
+                            並直接執行與查看結果。
+                            不需要另外安裝複雜的開發環境，
+                            即可快速進行程式練習與測試。
+                        </p>
+
+                        <div class="feature-tags">
+                            <span>C 語言</span>
+                            <span>即時執行</span>
+                            <span>線上練習</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-image">
+                        <div class="feature-slider">
+                            <div class="feature-slides">
+                                <img
+                                    class="feature-slide active"
+                                    src="./assets/index_photo/index3.png"
+                                    alt="程式執行畫面 1"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index4.png"
+                                    alt="程式執行畫面 2"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index5.png"
+                                    alt="程式執行畫面 3"
+                                >
+                            </div>
+
+                            <div class="slider-controls">
+                                <button
+                                    class="slider-button slider-prev"
+                                    type="button"
+                                    aria-label="上一張"
+                                >
+                                    ‹
+                                </button>
+
+                                <div class="slider-dots"></div>
+
+                                <button
+                                    class="slider-button slider-next"
+                                    type="button"
+                                    aria-label="下一張"
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="feature-section" id="feature-error">
+                <div class="feature-number">FEATURE 03</div>
+
+                <div class="feature-content">
+                    <div class="feature-text">
+                        <div class="feature-label">ERROR ANALYSIS</div>
+                        <h2>程式錯誤分析</h2>
+
+                        <p>
+                            當程式無法正常執行時，
+                            系統可以協助使用者理解錯誤訊息，
+                            找出可能出錯的位置，
+                            並提供對應的觀念說明。
+                        </p>
+
+                        <div class="feature-tags">
+                            <span>錯誤定位</span>
+                            <span>編譯訊息</span>
+                            <span>觀念說明</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-image">
+                        <div class="feature-slider">
+                            <div class="feature-slides">
+                                <img
+                                    class="feature-slide active"
+                                    src="./assets/index_photo/index3.png"
+                                    alt="錯誤分析畫面 1"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index4.png"
+                                    alt="錯誤分析畫面 2"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index5.png"
+                                    alt="錯誤分析畫面 3"
+                                >
+                            </div>
+
+                            <div class="slider-controls">
+                                <button
+                                    class="slider-button slider-prev"
+                                    type="button"
+                                    aria-label="上一張"
+                                >
+                                    ‹
+                                </button>
+
+                                <div class="slider-dots"></div>
+
+                                <button
+                                    class="slider-button slider-next"
+                                    type="button"
+                                    aria-label="下一張"
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="feature-section" id="feature-rag">
+                <div class="feature-number">FEATURE 04</div>
+
+                <div class="feature-content">
+                    <div class="feature-text">
+                        <div class="feature-label">KNOWLEDGE SUPPORT</div>
+                        <h2>課程知識輔助</h2>
+
+                        <p>
+                            結合課程教材與知識內容，
+                            讓 AI 在回答問題時能參考相關教材，
+                            提供更符合課程內容的解釋與提示。
+                        </p>
+
+                        <div class="feature-tags">
+                            <span>教材知識</span>
+                            <span>RAG</span>
+                            <span>課程輔助</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-image">
+                        <div class="feature-slider">
+                            <div class="feature-slides">
+                                <img
+                                    class="feature-slide active"
+                                    src="./assets/index_photo/index3.png"
+                                    alt="知識輔助畫面 1"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index4.png"
+                                    alt="知識輔助畫面 2"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index5.png"
+                                    alt="知識輔助畫面 3"
+                                >
+                            </div>
+
+                            <div class="slider-controls">
+                                <button
+                                    class="slider-button slider-prev"
+                                    type="button"
+                                    aria-label="上一張"
+                                >
+                                    ‹
+                                </button>
+
+                                <div class="slider-dots"></div>
+
+                                <button
+                                    class="slider-button slider-next"
+                                    type="button"
+                                    aria-label="下一張"
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="feature-section" id="feature-progress">
+                <div class="feature-number">FEATURE 05</div>
+
+                <div class="feature-content">
+                    <div class="feature-text">
+                        <div class="feature-label">LEARNING PROGRESS</div>
+                        <h2>學習進度紀錄</h2>
+
+                        <p>
+                            紀錄使用者的練習狀況，
+                            讓學習者可以了解目前完成的題目、
+                            學習進度與練習成果。
+                        </p>
+
+                        <div class="feature-tags">
+                            <span>學習紀錄</span>
+                            <span>完成進度</span>
+                            <span>成果追蹤</span>
+                        </div>
+                    </div>
+
+                    <div class="feature-image">
+                        <div class="feature-slider">
+                            <div class="feature-slides">
+                                <img
+                                    class="feature-slide active"
+                                    src="./assets/index_photo/index3.png"
+                                    alt="學習進度畫面 1"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index4.png"
+                                    alt="學習進度畫面 2"
+                                >
+                                <img
+                                    class="feature-slide"
+                                    src="./assets/index_photo/index5.png"
+                                    alt="學習進度畫面 3"
+                                >
+                            </div>
+
+                            <div class="slider-controls">
+                                <button
+                                    class="slider-button slider-prev"
+                                    type="button"
+                                    aria-label="上一張"
+                                >
+                                    ‹
+                                </button>
+
+                                <div class="slider-dots"></div>
+
+                                <button
+                                    class="slider-button slider-next"
+                                    type="button"
+                                    aria-label="下一張"
+                                >
+                                    ›
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
         </div>
+    </main>
 
-        <div class="progress-line"></div>
-
-        <div class="progress-node" data-step="1">
-        <span>🌸</span>
-        </div>
-
-        <div class="progress-line"></div>
-
-        <div class="progress-node" data-step="2">
-        <span>💎</span>
-        </div>
-
-        <div class="progress-line"></div>
-
-        <div class="progress-node" data-step="3">
-        <span>💬</span>
-        </div>
-
-        <div class="progress-line"></div>
-
-        <div class="progress-node" data-step="4">
-        <span>🧠</span>
-        </div>
-
-        <div class="progress-line"></div>
-
-        <div class="progress-node" data-step="5">
-        <span>🏆</span>
-        </div>
-
-    </div>
+    <footer>
+        © 2026 學有所程. All Rights Reserved.
+    </footer>
 
     <script src="./js/intro.js" defer></script>
 </body>
