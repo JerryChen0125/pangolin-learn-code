@@ -66,40 +66,11 @@ body {
     z-index: 10;
 }
 
-/* 左側面板 */
-.left-panel {
-    width: 150px;
-    background-color: #fff0f3; /* 淺粉色區塊 */
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    position: relative;
-    padding-top: 20px;
-}
-
-.panel-title {
-    margin-top: 90px;
-    text-align: center;
-    color: #ff6b81;
-    font-size: 28px;
-    font-weight: bold;
-    letter-spacing: 5px;
-    line-height: 1.5;
-}
-
-/* 右側面板 */
-.right-panel {
-    flex: 1;
-    padding: 30px 40px;
-    display: flex;
-    flex-direction: column;
-    background-color: transparent; /* 改為透明 */
-}
 
 /* 列表標題 */
 .list-header {
     display: grid;
-    grid-template-columns: 80px 1fr 120px;
+    grid-template-columns: 80px 1fr 100px 120px; 
     color: #999;
     font-weight: bold;
     font-size: 15px;
@@ -129,7 +100,7 @@ body {
 /* 獨立卡片設計 */
 .rank-card {
     display: grid;
-    grid-template-columns: 80px 1fr 120px;
+    grid-template-columns: 80px 1fr 100px 120px; 
     align-items: center;
     background: #ffffff;
     border: 1px solid #f0f0f0;
@@ -257,3 +228,33 @@ body {
     position: absolute; background: white; border-radius: 50%; pointer-events: none; opacity: 0; animation: floatUp 2s ease-in forwards;
 }
 @keyframes floatUp { 0% { transform: translateY(0) scale(0); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-100px) scale(1.5); opacity: 0; } }
+
+/* 新增：關卡進度文字 */
+.header-level, .level-progress {
+    text-align: center;
+    color: #888;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+/* 新增：當前使用者底部固定列 */
+.current-user-bar {
+    margin-top: 10px;
+    background: rgba(255, 240, 243, 0.9);
+    border: 2px solid #ffb7c5;
+    border-radius: 15px;
+    box-shadow: 0 -4px 15px rgba(255, 183, 197, 0.4);
+    padding: 0;
+    flex-shrink: 0; /* 防止被擠壓 */
+}
+
+/* 當前使用者的卡片去除本身的陰影和背景，融入外框 */
+.current-user-bar .rank-card {
+    border: none;
+    box-shadow: none;
+    background: transparent;
+    margin: 0;
+}
+.current-user-bar .rank-card:hover {
+    transform: none; /* 取消浮起效果 */
+}

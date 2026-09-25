@@ -24,36 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // =========================================
-    // 背景魔法光點特效
-    // =========================================
-    const objectsContainer = document.getElementById('objects');
-    if (objectsContainer) {
-        setInterval(() => {
-            if(Math.random() > 0.6) {
-                const particle = document.createElement('div');
-                particle.classList.add('magic-particle');
-                
-                // 隨機在地面附近產生 (參考 CSS 中地面高度約 25vh)
-                particle.style.left = Math.random() * window.innerWidth + 'px';
-                particle.style.bottom = (Math.random() * 20 + 5) + 'vh'; 
-                
-                // 隨機大小與光源效果
-                const size = (3 + Math.random() * 4);
-                particle.style.width = size + 'px';
-                particle.style.height = size + 'px';
-                particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
-                
-                // 隨機微調光點顏色 (黃色系)
-                particle.style.background = `rgba(255, ${200 + Math.random()*55}, ${50 + Math.random()*100}, 0.9)`;
-                
-                objectsContainer.appendChild(particle);
-                
-                // 2秒後移除
-                setTimeout(() => particle.remove(), 2000);
-            }
-        }, 400); 
-    }
+
 });
 
 async function fetchLeaderboardData() {
@@ -69,51 +40,74 @@ async function fetchLeaderboardData() {
         
         const data = await response.json();
         console.log("✅ 成功從資料庫讀取排行榜:", data.rankings); // 檢查連線狀態用
-        renderLeaderboard(data.rankings);
+        
+        // 傳入排行榜與當前使用者資料
+        renderLeaderboard(data.rankings, data.current_user);
     } catch (error) {
         console.log('⚠️ 無法連接 API，進入備用資料區塊。錯誤原因:', error);
         
-        // 👇 將備用資料改成與 db.sql 完全一致的 total_petals 測試資料
+        // 👇 將備用資料改成與 db.sql 完全一致的 total_petals 測試資料 (並補上通關數假資料)
         renderLeaderboard([
-            { rank: 1, username: 'student3', score: 110 },
-            { rank: 2, username: 'student2', score: 80 },
-            { rank: 3, username: 'student1', score: 60 }
-        ]);
+            { rank: 1, username: 'student3', score: 110, completed_levels: 5 },
+            { rank: 2, username: 'student2', score: 80, completed_levels: 3 },
+            { rank: 3, username: 'student1', score: 60, completed_levels: 1 }
+        ], null);
     }
 }
 
-function renderLeaderboard(rankings) {
+function renderLeaderboard(rankings, currentUser) {
     const list = document.getElementById('ranking-list');
     list.innerHTML = ''; // 清空預設內容
 
+    // 繪製前 50 名
     rankings.forEach(user => {
-        const card = document.createElement('div');
-        card.className = 'rank-card'; 
-
-        // 判斷前三名給予專屬樣式與皇冠
-        let rankClass = '';
-        let crownHtml = '';
-        if (user.rank === 1) { 
-            rankClass = 'rank-1'; 
-            crownHtml = '<span class="crown-icon">👑</span>'; 
-        } else if (user.rank === 2) {
-            rankClass = 'rank-2';
-        } else if (user.rank === 3) {
-            rankClass = 'rank-3';
-        }
-
-        // 保持卡片內容不變
-        card.innerHTML = `
-            <div class="rank-circle ${rankClass}">
-                ${crownHtml}
-                ${user.rank}
-            </div>
-            <div class="username">${user.username}</div>
-            <div class="score">
-                <span style="font-size:14px; color:#999; margin-right:5px;">🌸</span>${user.score}
-            </div>
-        `;
-        
+        const card = createRankCard(user, false);
         list.appendChild(card);
     });
+
+    // 處理當前使用者的底部列
+    const userBar = document.getElementById('current-user-bar');
+    if (currentUser) {
+        userBar.style.display = 'block';
+        userBar.innerHTML = ''; 
+        const card = createRankCard(currentUser, true);
+        userBar.appendChild(card);
+    } else {
+        userBar.style.display = 'none';
+    }
+}
+
+// 將原本產生卡片的邏輯獨立出來，讓前 50 名跟當前使用者都能共用
+function createRankCard(user, isCurrentUser = false) {
+    const card = document.createElement('div');
+    card.className = 'rank-card'; 
+
+    // 判斷前三名給予專屬樣式與皇冠
+    let rankClass = '';
+    let crownHtml = '';
+    if (user.rank === 1) { 
+        rankClass = 'rank-1'; 
+        crownHtml = '<span class="crown-icon">👑</span>'; 
+    } else if (user.rank === 2) {
+        rankClass = 'rank-2';
+    } else if (user.rank === 3) {
+        rankClass = 'rank-3';
+    }
+
+    // 當前使用者加上標籤辨識
+    let userTag = isCurrentUser ? '<span style="font-size:12px; color:#ff6b81; margin-left:5px;">(您)</span>' : '';
+
+    card.innerHTML = `
+        <div class="rank-circle ${rankClass}">
+            ${crownHtml}
+            ${user.rank}
+        </div>
+        <div class="username">${user.username}${userTag}</div>
+        <div class="level-progress">🏆 ${user.completed_levels} 關</div>
+        <div class="score">
+            <span style="font-size:14px; color:#999; margin-right:5px;">🌸</span>${user.score}
+        </div>
+    `;
+    
+    return card;
 }

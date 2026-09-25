@@ -10,7 +10,6 @@
     <link rel="stylesheet" href="./styles/leaderboard.css?v=2">
     <link rel="stylesheet" href="./styles/base.css">
     <link rel="stylesheet" href="./styles/back_btn.css">
-    <script src="./js/leaderboard.js?v=2"></script>
 </head>
 <body>
     <div class="leaderboard-box">
@@ -24,35 +23,18 @@
             <div class="list-header">
                 <span class="header-rank">名次</span>
                 <span class="header-name">玩家名稱</span>
+                <span class="header-level">通關數</span> 
                 <span class="header-score">持有花瓣</span>
             </div>
             
             <div id="ranking-list" class="ranking-list">
-                </div>
+                <!-- 原本的列表會生成在這裡 -->
+            </div>
+            
+            <!-- 新增：固定於底部的使用者專屬資訊列 -->
+            <div id="current-user-bar" class="current-user-bar" style="display: none;">
+            </div>
         </main>
-    </div>
-
-    <div class="scene">
-        <div class="objects-container" id="objects">
-            <div class="butterfly-wrapper">
-                <div class="butterfly">
-                    <div class="wing left"></div>
-                    <div class="wing right"></div>
-                </div>
-            </div>
-
-            <div class="sapling-container">
-                <div class="sapling-glow"></div>
-                <div class="sapling">
-                    <svg viewBox="0 0 100 120" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M50,115 Q45,70 50,30" fill="none" stroke="#5D4037" stroke-width="5" stroke-linecap="round"/>
-                        <path d="M49,75 C20,85 5,45 25,40 C40,35 50,60 49,75" fill="#81C784"/>
-                        <path d="M50,55 C80,50 90,15 65,15 C50,15 45,45 50,55" fill="#AED581"/>
-                        <path d="M49,35 C35,10 65,0 65,20 C65,35 55,40 49,35" fill="#66BB6A"/>
-                    </svg>
-                </div>
-            </div>
-        </div>
     </div>
 
     <script src="./js/leaderboard.js?v=3"></script>

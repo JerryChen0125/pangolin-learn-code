@@ -33,31 +33,62 @@ async def get_shop_items(user_id: int = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/api/leaderboard")
-async def get_leaderboard(limit: int = 50):
+async def get_leaderboard(request: Request, limit: int = 50): # 新增 request 用於讀取 cookie
     #  修改：取得連線池
     pool = await db.get_async_db_connection()
+    user_id_cookie = request.cookies.get("user_id") # 取得登入者的 ID
 
     try:
         #  修改：使用連線池借用機制
         async with pool.acquire() as conn:
+            # 透過 CTE 計算排名 (RANK) 與通關總數 (COUNT(ul.level_id))
             query = """
-                SELECT username, total_petals 
-                FROM users 
-                WHERE total_petals IS NOT NULL AND usertype = 'user'
-                ORDER BY total_petals DESC 
-                LIMIT $1;
+                WITH RankedUsers AS (
+                    SELECT u.user_id, u.username, u.total_petals,
+                           COUNT(ul.level_id) AS completed_levels,
+                           RANK() OVER (ORDER BY u.total_petals DESC, u.user_id ASC) as rank
+                    FROM users u
+                    LEFT JOIN user_level ul ON u.user_id = ul.user_id AND ul.status = 'completed'
+                    WHERE u.total_petals IS NOT NULL AND u.usertype = 'user'
+                    GROUP BY u.user_id, u.username, u.total_petals
+                )
+                SELECT * FROM RankedUsers ORDER BY rank ASC LIMIT $1;
             """
             rows = await conn.fetch(query, limit)
 
-        rankings_data = []
-        for index, row in enumerate(rows):
-            rankings_data.append({
-                "rank": index + 1,
-                "username": row["username"] or "無名英雄",
-                "score": row["total_petals"]
-            })
+            rankings_data = []
+            for row in rows:
+                rankings_data.append({
+                    "rank": row["rank"],
+                    "username": row["username"] or "無名英雄",
+                    "score": row["total_petals"],
+                    "completed_levels": row["completed_levels"] # 新增通關數回傳
+                })
 
-        return {"rankings": rankings_data}
+            current_user_data = None
+            if user_id_cookie:
+                user_query = """
+                    WITH RankedUsers AS (
+                        SELECT u.user_id, u.username, u.total_petals,
+                               COUNT(ul.level_id) AS completed_levels,
+                               RANK() OVER (ORDER BY u.total_petals DESC, u.user_id ASC) as rank
+                        FROM users u
+                        LEFT JOIN user_level ul ON u.user_id = ul.user_id AND ul.status = 'completed'
+                        WHERE u.total_petals IS NOT NULL AND u.usertype = 'user'
+                        GROUP BY u.user_id, u.username, u.total_petals
+                    )
+                    SELECT * FROM RankedUsers WHERE user_id = $1;
+                """
+                user_row = await conn.fetchrow(user_query, int(user_id_cookie))
+                if user_row:
+                    current_user_data = {
+                        "rank": user_row["rank"],
+                        "username": user_row["username"] or "無名英雄",
+                        "score": user_row["total_petals"],
+                        "completed_levels": user_row["completed_levels"]
+                    }
+
+        return {"rankings": rankings_data, "current_user": current_user_data}
     except Exception as e:
         print(f"Leaderboard API 查詢發生錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
