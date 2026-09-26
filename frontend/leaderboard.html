@@ -21,6 +21,7 @@
         </header>
 
         <main class="leaderboard-body">
+            <!-- 確保標題放在 ranking-list 的「外面」 -->
             <div class="list-header">
                 <span class="header-rank">名次</span>
                 <span class="header-name">玩家名稱</span>
@@ -29,10 +30,9 @@
             </div>
             
             <div id="ranking-list" class="ranking-list">
-                <!-- 原本的列表會生成在這裡 -->
+                <!-- 原本的卡片列表會由 JS 生成在這裡 -->
             </div>
             
-            <!-- 新增：固定於底部的使用者專屬資訊列 -->
             <div id="current-user-bar" class="current-user-bar" style="display: none;">
             </div>
         </main>

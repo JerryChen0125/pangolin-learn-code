@@ -60,7 +60,7 @@ body {
 
 .leaderboard-box {
     width: 800px;
-    height: 550px;
+    height: 650px;
     
     /* 移除原本的背景色，讓背景完全交由底下的 ::before 來控制 */
     background: transparent; 
@@ -105,13 +105,19 @@ body {
 .list-header {
     display: grid;
     grid-template-columns: 80px 1fr 100px 120px; 
-    color: #999;
+    align-items: center; 
+    color: #7a5555; 
     font-weight: bold;
     font-size: 15px;
+    letter-spacing: 2px;
     margin-bottom: 15px;
-    padding: 0 15px 10px 15px;
+    
+    /* 這裡加上了 16px 的右邊距 (15px + 16px = 31px) */
+    /* 用來抵銷下方捲軸(6px)與右間距(10px)造成的偏移 */
+    padding: 0 31px 10px 15px; 
+    
+    border-bottom: 2px solid rgba(255, 183, 197, 0.4);
 }
-
 .header-score {
     text-align: right;
 }
@@ -176,10 +182,24 @@ body {
     font-size: 20px;
 }
 
+/* 玩家名稱標題 - 給予一點左邊距 */
+.header-name {
+    text-align: left;
+    padding-left: 5px; 
+}
+
+/* 玩家名稱數值 - 顏色調整與防跑版 */
 .username {
-    color: #333;
+    color: #634545; /* 從生硬的 #333 改為溫暖的玫瑰深棕色 */
     font-size: 18px;
     font-weight: bold;
+    text-align: left;
+    padding-left: 5px; /* 與上方標題的左邊距完美對齊 */
+    
+    /* 避免玩家名字太長導致跑版，超過自動變成 ... */
+    white-space: nowrap; 
+    overflow: hidden;
+    text-overflow: ellipsis; 
 }
 
 .score {
@@ -191,12 +211,29 @@ body {
 
 
 
-/* 關卡進度文字 */
-.header-level, .level-progress {
+/* 關卡進度標題 */
+.header-level {
     text-align: center;
-    color: #888;
-    font-size: 16px;
-    font-weight: bold;
+    color: inherit;
+    padding: 0; 
+}
+
+/* 關卡進度數值 */
+.level-progress {
+    color: #d46b7a; 
+    font-size: 15px;
+    font-weight: 900;
+    text-align: center;
+    
+    /* 圓角標籤外觀 */
+    background-color: #fff5f7;
+    border: 1px solid #ffb7c5;
+    padding: 4px 14px;
+    border-radius: 20px;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,0.03);
+    
+    /* Grid 專用置中魔法：確保整個標籤在 100px 的欄位內絕對置中 */
+    justify-self: center; 
 }
 
 /* 當前使用者底部固定列 */

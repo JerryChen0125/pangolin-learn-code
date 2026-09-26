@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("🌸 最新版 leaderboard.js 讀取成功！準備初始化...");
+    console.log("leaderboard.js 讀取成功！");
     fetchLeaderboardData();
 
     // =========================================
@@ -31,7 +31,7 @@ async function fetchLeaderboardData() {
     try {
         // 呼叫 Flask 後端的 API (路由絕對不變)
         const response = await fetch('/api/leaderboard?limit=50', {
-            credentials: 'include' // 補上通行證
+            credentials: 'include' 
         });
         
         if (!response.ok) {
@@ -39,7 +39,7 @@ async function fetchLeaderboardData() {
         }
         
         const data = await response.json();
-        console.log("✅ 成功從資料庫讀取排行榜:", data.rankings); // 檢查連線狀態用
+        console.log("成功從資料庫讀取排行榜"); // 檢查連線狀態用
         
         // 傳入排行榜與當前使用者資料
         renderLeaderboard(data.rankings, data.current_user);
@@ -57,7 +57,7 @@ async function fetchLeaderboardData() {
 
 function renderLeaderboard(rankings, currentUser) {
     const list = document.getElementById('ranking-list');
-    list.innerHTML = ''; // 清空預設內容
+    list.innerHTML = ''; 
 
     // 繪製前 50 名
     rankings.forEach(user => {
@@ -103,7 +103,7 @@ function createRankCard(user, isCurrentUser = false) {
             ${user.rank}
         </div>
         <div class="username">${user.username}${userTag}</div>
-        <div class="level-progress">🏆 ${user.completed_levels} 關</div>
+        <div class="level-progress">${user.completed_levels} 關</div>
         <div class="score">
             <span style="font-size:14px; color:#999; margin-right:5px;">🌸</span>${user.score}
         </div>
