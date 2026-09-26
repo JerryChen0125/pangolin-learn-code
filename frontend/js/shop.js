@@ -2,7 +2,7 @@ let currentOres = 0;
 let currentFertilizer = 0; 
 
 document.addEventListener('DOMContentLoaded', () => {
-    console.log("🌸 最新版 js 讀取成功！準備初始化...");
+    console.log("讀取成功！準備初始化");
 
     fetchUserInventory().then(() => {
         fetchShopItems();
@@ -49,43 +49,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // =========================================
-    // 背景魔法光點特效
-    // =========================================
-    const objectsContainer = document.getElementById('objects');
-    if (objectsContainer) {
-        setInterval(() => {
-            if(Math.random() > 0.6) {
-                const particle = document.createElement('div');
-                particle.classList.add('magic-particle');
-                
-                // 隨機在地面附近產生 (參考 CSS 中地面高度約 25vh)
-                particle.style.left = Math.random() * window.innerWidth + 'px';
-                particle.style.bottom = (Math.random() * 20 + 5) + 'vh'; 
-                
-                // 隨機大小與光源效果
-                const size = (3 + Math.random() * 4);
-                particle.style.width = size + 'px';
-                particle.style.height = size + 'px';
-                particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
-                
-                // 隨機微調光點顏色 (黃色系)
-                particle.style.background = `rgba(255, ${200 + Math.random()*55}, ${50 + Math.random()*100}, 0.9)`;
-                
-                objectsContainer.appendChild(particle);
-                
-                // 2秒後移除
-                setTimeout(() => particle.remove(), 2000);
-            }
-        }, 400); 
-    }
+
 });
 
 async function fetchUserInventory() {
     try {
         // 1. 取得礦石 (對應後端的 own_crystal)
         const resOres = await fetch('/api/user/petals', {
-            credentials: 'include' // 補上通行證
+            credentials: 'include' 
         });
         if (resOres.ok) {
             const dataOres = await resOres.json();
@@ -96,7 +67,7 @@ async function fetchUserInventory() {
 
         // 2. 取得肥料 (對應後端的 fertilizer)
         const resProfile = await fetch('/api/user/profile', {
-            credentials: 'include' //  加上這行，確保帶上 cookie 以獲取正確的用戶資料
+            credentials: 'include' 
         });
         if (resProfile.ok) {
             const dataProfile = await resProfile.json();

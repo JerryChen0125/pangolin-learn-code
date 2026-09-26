@@ -1,11 +1,5 @@
 document.addEventListener("DOMContentLoaded", () => {
-    const objectsContainer = document.getElementById('objects');
     
-    if (!objectsContainer) {
-        console.error("找不到物件容器元素！");
-        return;
-    }
-
     // =========================================
     // 呼叫 API 取得資料庫個人資訊
     // =========================================
@@ -46,31 +40,4 @@ document.addEventListener("DOMContentLoaded", () => {
     // 網頁載入時立刻呼叫
     fetchUserProfile();
 
-    // =========================================
-    // 背景魔法光點特效
-    // =========================================
-    setInterval(() => {
-        if(Math.random() > 0.6) {
-            const particle = document.createElement('div');
-            particle.classList.add('magic-particle');
-            
-            // 隨機在地面附近產生 (參考 CSS 中地面高度約 25vh)
-            particle.style.left = Math.random() * window.innerWidth + 'px';
-            particle.style.bottom = (Math.random() * 20 + 5) + 'vh'; 
-            
-            // 隨機大小與光源效果
-            const size = (3 + Math.random() * 4);
-            particle.style.width = size + 'px';
-            particle.style.height = size + 'px';
-            particle.style.boxShadow = `0 0 ${Math.random()*5+2}px rgba(255, 235, 59, 0.8)`;
-            
-            // 隨機微調光點顏色 (黃色系)
-            particle.style.background = `rgba(255, ${200 + Math.random()*55}, ${50 + Math.random()*100}, 0.9)`;
-            
-            objectsContainer.appendChild(particle);
-            
-            // 2秒後移除
-            setTimeout(() => particle.remove(), 2000);
-        }
-    }, 400); 
 });
