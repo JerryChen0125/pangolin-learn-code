@@ -2444,58 +2444,6 @@ body.theme-dark .play-btn {
 }
 
 
-/* =========================
-   櫻花程式碼主題
-   ========================= */
-
-.editor-area.editor-theme-image #code-editor {
-    background-image:
-        linear-gradient(
-            rgba(255, 255, 255, 0.82),
-            rgba(255, 255, 255, 0.82)
-        ),
-        url('../assets/game_background_1.jpg');
-
-    background-size: cover;
-    background-position: center;
-}
-
-
-/* Ace 本身原本有背景，改透明才看得到圖片 */
-.editor-area.editor-theme-image #code-editor .ace_scroller {
-    background: transparent !important;
-}
-
-
-/* 程式碼文字區透明 */
-.editor-area.editor-theme-image #code-editor .ace_content {
-    background: transparent !important;
-}
-
-
-/* 行號區保留半透明白底，避免看不清楚 */
-.editor-area.editor-theme-image #code-editor .ace_gutter {
-    background: rgba(248, 245, 240, 0.88) !important;
-}
-
-
-/* 目前所在行淡淡顯示 */
-.editor-area.editor-theme-image
-#code-editor
-.ace_marker-layer
-.ace_active-line {
-
-    background: rgba(230, 213, 195, 0.32) !important;
-}
-
-
-/* 行號目前行 */
-.editor-area.editor-theme-image
-#code-editor
-.ace_gutter-active-line {
-
-    background: rgba(230, 213, 195, 0.55) !important;
-}
 
 /* =========================================
    黑色程式碼主題完整修正
