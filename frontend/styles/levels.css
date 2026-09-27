@@ -70,14 +70,18 @@ body {
 }
 
 .sapling {
-    width: 120px;
-    height: 140px;
+    width: 110px;
+    height: 130px;
     z-index: 2;
     filter: drop-shadow(0 15px 15px rgba(0,0,0,0.3));
     animation: breathe 4s ease-in-out infinite;
     transform-origin: bottom center;
     user-select: none;
     margin-bottom: -5px;
+
+    transition:
+        width 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275),
+        height 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 @keyframes breathe {
