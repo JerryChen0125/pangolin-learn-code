@@ -1,10 +1,12 @@
 # backend/api/routes_ai.py
 import os
 import json
+import asyncio
 from fastapi import APIRouter, BackgroundTasks, Cookie, Depends
 from typing import Optional
 from openai import AsyncOpenAI
 from dotenv import load_dotenv
+from judge import lint_c_code
 
 import core.database as db
 from models.schemas import ChatRequest, ScaffoldRequest, AIDetectRequest
@@ -30,15 +32,69 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
     try:
         async with pool.acquire() as conn:
             # 🛡️ 新增防呆保護：確保變數為 None 時不會讓 len() 崩潰
-            safe_code = (req.code[:1500] + "\n...(程式碼過長已截斷)") if req.code else ""
-            safe_error = (req.error_message[:1000] + "\n...(報錯過長已截斷)") if req.error_message else ""
-            safe_message = (req.message[:500] + "...") if req.message and len(req.message) > 500 else (req.message or "")
+            safe_code = (
+                req.code[:1500] + "\n...(程式碼過長已截斷)"
+                if req.code and len(req.code) > 1500
+                else (req.code or "")
+            )
+            lint_result = await asyncio.to_thread(
+                lint_c_code,
+                req.code or ""
+            )
+
+            current_error = (
+                lint_result.get("error_message", "")
+                if lint_result.get("status") == "error"
+                else ""
+            )
+
+            safe_error = (
+                current_error[:1000] + "\n...(報錯過長已截斷)"
+                if len(current_error) > 1000
+                else current_error
+            )
+            safe_message = (
+                req.message[:500] + "\n...(提問過長已截斷)"
+                if req.message and len(req.message) > 500
+                else (req.message or "")
+            )
 
             level_info = await conn.fetchrow("SELECT title, description, input_description, output_description FROM level WHERE level_id = $1", req.level_id)
             
+            # 組合 RAG 搜尋上下文
+            recent_user_messages = []
+
+            if req.history:
+                for msg in req.history[-4:]:
+                    if msg.role == "user" and msg.content:
+                        recent_user_messages.append(msg.content[:200])
+
+            recent_context = "\n".join(recent_user_messages[-2:])
+
+            rag_query = f"""
+            關卡主題：{level_info['title'] if level_info else ''}
+            題目內容：{level_info['description'] if level_info else ''}
+            近期學生提問：
+            {recent_context}
+            目前學生問題：
+            {safe_message}
+            """.strip()
+
+            if safe_error:
+                rag_query += f"\n編譯訊息：{safe_error[:300]}"
+
             # 檢索教材
-            retrieved_docs = await get_context_for_tutor(safe_message, feature_name="AI 聊天室")
-            safe_docs = (retrieved_docs[:2000] + "\n...(知識庫過長已截斷)") if retrieved_docs else ""
+            retrieved_docs = await get_context_for_tutor(
+                rag_query,
+                n_results=3,
+                n_recall=15,
+                feature_name="AI 聊天室"
+            )
+            safe_docs = (
+                retrieved_docs[:2000] + "\n...(知識庫過長已截斷)"
+                if retrieved_docs and len(retrieved_docs) > 2000
+                else (retrieved_docs or "")
+            )
             
             #  修正：改用專為聊天室設計的 CHAT_SYSTEM_PROMPT
             system_prompt = CHAT_SYSTEM_PROMPT.format(
@@ -53,7 +109,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             
             # 🛡️ 確保 history 不是 None
             if req.history:
-                for msg in req.history[-4:]:
+                for msg in req.history[-8:]:
                     if msg.content:
                         messages.append({"role": msg.role, "content": msg.content[:500]})
                 

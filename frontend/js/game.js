@@ -863,7 +863,6 @@ if (detectBox) {
                 session_id: currentSessionId,
                 message: text, 
                 code: editor.getValue(), 
-                error_message: currentRawError, 
                 history: currentChatLog.slice(0, -1) 
             })
         }).then(res => res.json()).then(data => {

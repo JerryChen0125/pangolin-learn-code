@@ -309,24 +309,50 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
     
 def lint_c_code(code: str):
     """
-    即時語法檢查專用：使用 -fsyntax-only
+    即時語法檢查專用：只做 GCC syntax check，不執行學生程式
     """
-    with tempfile.TemporaryDirectory() as temp_dir:
-        source_file = os.path.join(temp_dir, 'main.c')
 
-        with open(source_file, 'w', encoding='utf-8') as f:
+    # 與正式判題使用相同安全檢查
+    sec_check = check_code_security(code)
+    if sec_check["status"] != "safe":
+        return {
+            "status": "error",
+            "error_message": sec_check.get(
+                "output",
+                sec_check.get("raw_error", "Security Violation")
+            )
+        }
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        source_file = os.path.join(temp_dir, "main.c")
+
+        with open(source_file, "w", encoding="utf-8") as f:
             f.write(code)
 
-        # 執行 gcc 但加上 -fsyntax-only
-        compile_process = subprocess.run(
-            ['gcc', '-fsyntax-only', source_file],
-            capture_output=True, text=True
-        )
+        try:
+            compile_process = subprocess.run(
+                ["gcc", "-fsyntax-only", source_file],
+                capture_output=True,
+                text=True,
+                timeout=5,
+                preexec_fn=set_compile_limits
+            )
+        except subprocess.TimeoutExpired:
+            return {
+                "status": "error",
+                "error_message": "編譯檢查超時"
+            }
 
         if compile_process.returncode != 0:
-            return {"status": "error", "error_message": compile_process.stderr}
-        
-        return {"status": "success", "error_message": ""}
+            return {
+                "status": "error",
+                "error_message": compile_process.stderr
+            }
+
+        return {
+            "status": "success",
+            "error_message": ""
+        }
     
 
 def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
