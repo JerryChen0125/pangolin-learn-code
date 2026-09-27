@@ -676,7 +676,7 @@ body::before {
     display: flex;
     align-items: center;
     gap: 6px;
-    cursor: help; /* 游標變成問號，提示有更多資訊 */
+    cursor: default; 
 }
 
 /* 數字數值樣式 */
