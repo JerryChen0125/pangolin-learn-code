@@ -60,7 +60,7 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             messages.append({"role": "user", "content": safe_message})
 
             response = await client.chat.completions.create(
-                model="gpt-4o-mini",
+                model="gpt-5.4-mini",
                 messages=messages,
                 temperature=0.7,
                 response_format={ "type": "json_object" }
@@ -237,14 +237,13 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
     """
     
     try:
-        # 改用 gpt-4o-mini (速度快 3 倍，價格便宜 1/10，且非常擅長輸出 JSON)
         response = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5.4-mini",
             messages=[
                 {"role": "system", "content": prompt}, 
                 {"role": "user", "content": code}
             ],
-            max_tokens=400,
+            max_completion_tokens=800,
             temperature=0.2, # 降低溫度讓輸出更穩定
             response_format={"type": "json_object"} # 鎖死 JSON 模式
         )
@@ -263,7 +262,7 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
             async with pool.acquire() as conn:
                 await conn.execute(
                     "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
-                    user_id, req.level_id, "ai_detect", "gpt-4o-mini", total_tokens
+                    user_id, req.level_id, "ai_detect", "gpt-5.4-mini", total_tokens
                 )
         except Exception as db_err:
             print(f"⚠️ Token 紀錄寫入失敗 (AI Detect): {db_err}")

@@ -173,7 +173,7 @@ CREATE TABLE IF NOT EXISTS api_token_logs (
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
     feature_name VARCHAR(50) NOT NULL, -- 例如: 'ai_detect', 'reflexion', 'analysis'
-    model_used VARCHAR(50),            -- 例如: 'gpt-4o-mini'
+    model_used VARCHAR(50),            -- 例如: 'gpt-5.4-mini'
     total_tokens INTEGER DEFAULT 0,
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

@@ -55,7 +55,7 @@ async def generate_proactive_material(level_id: int, error_history: list):
     try:
         print(f"[背景大腦] 正在為學生量身打造補救教材...")
         response = await client.chat.completions.create(
-            model="gpt-4o-mini",
+            model="gpt-5.4-mini",
             messages=[{"role": "system", "content": system_prompt}, {"role": "user", "content": user_prompt}],
             response_format={"type": "json_object"}
         )
@@ -123,7 +123,7 @@ async def check_and_intervene(user_id: str, level_id: int):
 
                 # 呼叫 OpenAI API
                 response = await client.chat.completions.create(
-                    model="gpt-4o-mini",
+                    model="gpt-5.4-mini",
                     messages=[{"role": "user", "content": prompt}],
                     response_format={"type": "json_object"}
                 )
@@ -137,7 +137,7 @@ async def check_and_intervene(user_id: str, level_id: int):
                 try:
                     await conn.execute(
                         "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
-                        int(user_id), level_id, "proactive_tutor", "gpt-4o-mini", total_tokens
+                        int(user_id), level_id, "proactive_tutor", "gpt-5.4-mini", total_tokens
                     )
                 except Exception as db_err:
                     print(f"⚠️ Token 紀錄寫入失敗 (Proactive Tutor): {db_err}")

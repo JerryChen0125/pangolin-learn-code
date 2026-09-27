@@ -74,7 +74,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             system_prompt += f"\n\n【AST 語法樹靜態分析報告】\n{ast_report}"
 
             response = await client.chat.completions.create(
-                model="gpt-4o-mini",
+                model="gpt-5.4-mini",
                 messages=[{"role": "user", "content": system_prompt}],
                 response_format={"type": "json_object"}
             )
@@ -86,7 +86,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             try:
                 await conn.execute(
                     "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
-                    uid, level_id, "learning_analysis", "gpt-4o-mini", total_tokens
+                    uid, level_id, "learning_analysis", "gpt-5.4-mini", total_tokens
                 )
             except Exception as db_err:
                 print(f"⚠️ Token 紀錄寫入失敗 (Learning Analysis): {db_err}")
@@ -161,7 +161,7 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
                 if row["status"] == 'error' and row["error_message"]:
                     try:
                         response = await client.chat.completions.create(
-                            model="gpt-4o-mini",
+                            model="gpt-5.4-mini",
                             messages=[
                                 {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
                                 {"role": "user", "content": row["error_message"]}
@@ -175,7 +175,7 @@ async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_u
                         try:
                             await conn.execute(
                                 "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
-                                user_id, level_id, "error_timeline", "gpt-4o-mini", total_tokens
+                                user_id, level_id, "error_timeline", "gpt-5.4-mini", total_tokens
                             )
                         except Exception as db_err:
                             print(f"⚠️ Token 紀錄寫入失敗 (Error Timeline): {db_err}")

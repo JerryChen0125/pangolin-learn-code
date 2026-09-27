@@ -52,9 +52,8 @@ async def get_summary_dashboard_data():
             (SELECT COUNT(*) FROM ai_chat WHERE trigger_event = 'user_ask') as ai_manual,
             (SELECT COUNT(*) FROM api_token_logs WHERE feature_name = 'proactive_tutor') as ai_proactive,
 
-            (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat) as token_35_turbo,
+            (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat) as chat_tokens,
             (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs) as total_api_tokens,
-            (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs WHERE model_used = 'gpt-4o-mini') as token_4o_mini,
 
             (SELECT COALESCE(SUM(total_petals), 0)::INT FROM users WHERE usertype = 'user') as petals_issued,
             (SELECT COALESCE(SUM(own_crystal), 0)::INT FROM users WHERE usertype = 'user') as petals_current,
@@ -65,12 +64,32 @@ async def get_summary_dashboard_data():
 
         # 抓取 API Token 日誌的行為與模型統計
         api_logs = await conn.fetch("""
-            SELECT feature_name, 
-                   MAX(model_used) as model, 
-                   COUNT(*) as total_count,
-                   SUM(CASE WHEN created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei' THEN 1 ELSE 0 END) as today_count
-            FROM api_token_logs 
-            GROUP BY feature_name
+            SELECT
+                stats.feature_name,
+                stats.total_count,
+                stats.today_count,
+                latest.model
+            FROM (
+                SELECT
+                    feature_name,
+                    COUNT(*) as total_count,
+                    SUM(
+                        CASE
+                            WHEN created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei'
+                            THEN 1
+                            ELSE 0
+                        END
+                    ) as today_count
+                FROM api_token_logs
+                GROUP BY feature_name
+            ) stats
+            LEFT JOIN LATERAL (
+                SELECT model_used as model
+                FROM api_token_logs
+                WHERE feature_name = stats.feature_name
+                ORDER BY created_at DESC
+                LIMIT 1
+            ) latest ON TRUE
         """)
         api_stats = {row['feature_name']: row for row in api_logs}
 
@@ -81,11 +100,6 @@ async def get_summary_dashboard_data():
             GROUP BY model_used
         """)
         model_tokens = {row['model_used']: row['tokens'] for row in token_logs}
-        
-        # 補上 ai_chat 的 Token 與今日提問次數 (固定為 gpt-4o-mini)
-        chat_tokens = data['token_4o_mini']
-        if chat_tokens > 0:
-            model_tokens['gpt-4o-mini'] = model_tokens.get('gpt-4o-mini', 0) + chat_tokens
 
         chat_today_count = await conn.fetchval("""
             SELECT COUNT(*) FROM ai_chat 
@@ -108,7 +122,7 @@ async def get_summary_dashboard_data():
         if data['total_submissions'] > 0:
             submit_success_rate = round((data['total_success_subs'] / data['total_submissions']) * 100, 1)
 
-        total_tokens = data['total_api_tokens'] + data['token_35_turbo']
+        total_tokens = data['total_api_tokens'] + data['chat_tokens']
         estimated_cost_twd = round((total_tokens / 1000000) * 15, 2)
 
         petals_consumed = max(0, data['petals_issued'] - data['petals_current'])
@@ -135,32 +149,32 @@ async def get_summary_dashboard_data():
                 "chat": {
                     "total": data['ai_manual'], 
                     "today": chat_today_count or 0, 
-                    "model": "gpt-4o-mini"
+                    "model": "gpt-5.4-mini"
                 },
                 "proactive": {
                     "total": api_stats.get('proactive_tutor', {}).get('total_count', 0),
                     "today": api_stats.get('proactive_tutor', {}).get('today_count', 0),
-                    "model": api_stats.get('proactive_tutor', {}).get('model') or 'gpt-4o-mini'
+                    "model": api_stats.get('proactive_tutor', {}).get('model') or 'gpt-5.4-mini'
                 },
                 "detect": {
                     "total": api_stats.get('ai_detect', {}).get('total_count', 0),
                     "today": api_stats.get('ai_detect', {}).get('today_count', 0),
-                    "model": api_stats.get('ai_detect', {}).get('model') or 'gpt-4o-mini'
+                    "model": api_stats.get('ai_detect', {}).get('model') or 'gpt-5.4-mini'
                 },
                 "scaffold": {
                     "total": api_stats.get('scaffold_ask', {}).get('total_count', 0),
                     "today": api_stats.get('scaffold_ask', {}).get('today_count', 0),
-                    "model": api_stats.get('scaffold_ask', {}).get('model') or 'gpt-4o-mini'
+                    "model": api_stats.get('scaffold_ask', {}).get('model') or 'gpt-5.4-mini'
                 },
                 "reflexion": {
                     "total": api_stats.get('reflexion_loop', {}).get('total_count', 0),
                     "today": api_stats.get('reflexion_loop', {}).get('today_count', 0),
-                    "model": api_stats.get('reflexion_loop', {}).get('model') or 'gpt-4o-mini'
+                    "model": api_stats.get('reflexion_loop', {}).get('model') or 'gpt-5.4-mini'
                 },
                 "timeline": {
                     "total": api_stats.get('error_timeline', {}).get('total_count', 0),
                     "today": api_stats.get('error_timeline', {}).get('today_count', 0),
-                    "model": api_stats.get('error_timeline', {}).get('model') or 'gpt-4o-mini'
+                    "model": api_stats.get('error_timeline', {}).get('model') or 'gpt-5.4-mini'
                 }
             },
             "modelTokens": model_tokens,
@@ -182,8 +196,8 @@ async def get_summary_dashboard_data():
             "aiChatsToday": data['ai_chats_today'],
             "aiProactive": data['ai_proactive'],
             "aiManual": data['ai_manual'],
-            "token4oMini": data['token_4o_mini'],
-            "token35Turbo": data['token_35_turbo'],
+            "token54Mini": model_tokens.get('gpt-5.4-mini', 0),
+            "chatTokens": data['chat_tokens'],
             
             "petalsIssued": data['petals_issued'],
             "petalsConsumed": petals_consumed,
