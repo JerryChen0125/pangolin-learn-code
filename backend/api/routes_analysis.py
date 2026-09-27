@@ -1,14 +1,11 @@
 # backend/api/routes_analysis.py
 import os
 import json
-import asyncpg
 from fastapi import APIRouter, HTTPException, Depends
 from api.dependencies import get_current_user
-from typing import Optional, List
 from openai import AsyncOpenAI
 import core.database as db
 from agents.prompts import ANALYSIS_SYSTEM_PROMPT
-from rag import get_links_for_dashboard
 from utils.ast_analyzer import analyze_c_code 
 
 router = APIRouter(tags=["Analysis"])
@@ -36,18 +33,8 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
                 if new_errors_count == 0:
                     cached_data = json.loads(cache_record['analysis_data'])
                     
-                    # 快取穿透修正：如果沒有連結，重新搜尋並「寫回資料庫」
-                    if not cached_data.get("trusted_links"):
-                        # 擷取 summary 的前 50 個字作為核心搜尋關鍵字，避免雜訊
-                        core_summary = cached_data.get('summary', '')[:50]
-                        search_query = f"{core_summary} C語言"
-                        cached_data["trusted_links"] = await get_links_for_dashboard(search_query, feature_name="學習診斷")
-                        
-                        # 寫回資料庫！下次進來就不會再重跑了！
-                        update_query = "UPDATE analysis_cache SET analysis_data = $1 WHERE user_id = $2 AND level_id = $3"
-                        await conn.execute(update_query, json.dumps(cached_data), uid, level_id)
-                        
-                    return cached_data
+                    # 相容舊版快取，只回傳溫馨建議，不補查教材或回傳能力評分。
+                    return {"summary": cached_data["summary"]}
 
             # 2. 準備呼叫 AI (Cache Miss)
             log_query = """
@@ -79,7 +66,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
                 response_format={"type": "json_object"}
             )
             
-            report_data = json.loads(response.choices[0].message.content)
+            report_data = {"summary": json.loads(response.choices[0].message.content)["summary"]}
 
             # 新增：Token 消耗紀錄 (學習診斷報告)
             total_tokens = response.usage.total_tokens if response.usage else 0
@@ -92,13 +79,7 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
                 print(f"⚠️ Token 紀錄寫入失敗 (Learning Analysis): {db_err}")
             # ==========================================
             
-            # 3. RAG 檢索推薦連結 (使用乾淨的短字串搜尋)
-            core_summary = report_data.get("summary", "")[:50]
-            search_query = f"{core_summary} C語言"
-            trusted_links = await get_links_for_dashboard(search_query, feature_name="學習診斷 (新分析)")
-            report_data["trusted_links"] = trusted_links
-
-            # 4. 更新快取
+            # 3. 更新文字建議快取
             upsert_query = """
                 INSERT INTO analysis_cache (user_id, level_id, analysis_data, last_updated)
                 VALUES ($1, $2, $3, CURRENT_TIMESTAMP)

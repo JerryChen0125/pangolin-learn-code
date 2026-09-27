@@ -10,7 +10,6 @@
     <link rel="stylesheet" href="./styles/analysis.css">
     <link rel="stylesheet" href="./styles/back_btn.css">
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
     <div class="bg-overlay"></div>
@@ -19,32 +18,20 @@
         <div class="glass-card header-box">
             <a href="levels.html" class="back-btn">❮</a>
             <h1 class="magic-title">🌸 學習診斷報告 🌸</h1>
-            <p class="subtitle">系統已為你分析第 <span id="display-level-id" style="color: #f472b6; font-weight: bold;">--</span> 關的表現</p>
+            <p class="subtitle">回顧第 <span id="display-level-id" style="color: #f472b6; font-weight: bold;">--</span> 關的挑戰紀錄與學習建議</p>
             
             <div class="level-selector-wrapper">
                 <label for="level-select">切換關卡：</label>
                 <select id="level-select" class="level-dropdown">
                     <option value="">載入中...</option>
                 </select>
-                <button id="force-analyze-btn" style="margin-left: 10px; padding: 6px 12px; border-radius: 6px; background-color: #f472b6; color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.2s;">重新分析</button>
+                <button id="force-analyze-btn" style="margin-left: 10px; padding: 6px 12px; border-radius: 6px; background-color: #f472b6; color: white; border: none; cursor: pointer; font-weight: bold; transition: 0.2s;">更新建議</button>
             </div>
         </div>
 
         <div class="glass-card ai-summary-box">
             <h3 class="box-title">💡 穿山甲助教的溫馨建議</h3>
             <div id="ai-summary" class="ai-text">大腦正在回憶你的解題過程...</div>
-            <div id="tags-container" class="tags-container"></div>
-        </div>
-
-        <div class="charts-wrapper">
-            <div class="glass-card chart-card">
-                <h3 class="box-title">🕸️ 程式能力分佈</h3>
-                <canvas id="radarChart"></canvas>
-            </div>
-            <div class="glass-card chart-card">
-                <h3 class="box-title">🍩 報錯類型分佈</h3>
-                <canvas id="doughnutChart"></canvas>
-            </div>
         </div>
 
         <div class="glass-card time-machine-wrapper">
@@ -68,11 +55,6 @@
             </div>
         </div>
 
-        <div class="glass-card links-box">
-            <h3 class="box-title">📖 專屬你的補救推薦</h3>
-            <div id="links-container" class="links-grid">
-            </div>
-        </div>
     </div>
 
     <script src="./js/analysis.js"></script>

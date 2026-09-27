@@ -1,12 +1,10 @@
 // analysis.js
-let radarChartInstance = null;
-let doughnutChartInstance = null;
 
 document.addEventListener("DOMContentLoaded", async () => {
     const levelSelect = document.getElementById('level-select');
     const summaryEl = document.getElementById('ai-summary');
-    const linksContainer = document.getElementById('links-container');
-    const chartsWrapper = document.querySelector('.charts-wrapper');
+
+    let summaryRequestId = 0;
 
     // =========================================
     //  1. 初始化下拉選單 (修正認證)
@@ -39,7 +37,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const initialLevel = urlParams.get('level') || (levels.length > 0 ? levels[0].id : 1);
             levelSelect.value = initialLevel;
 
-            // 同步啟動：分析圖表 + 錯誤時光機
+            // 同步載入：溫馨建議 + 錯誤時光機
             fetchAndRenderAnalysis(initialLevel);
             fetchAndRenderTimeline(initialLevel); 
         } catch (error) {
@@ -138,127 +136,45 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     // =========================================
-    //  3. AI 診斷圖表渲染 (修正認證與銷毀邏輯)
+    //  3. 溫馨建議：只顯示文字，不載入能力圖表或補救教材
     // =========================================
     async function fetchAndRenderAnalysis(levelId) {
-
+        const requestId = ++summaryRequestId;
+        document.getElementById('display-level-id').textContent = levelId;
+        summaryEl.innerText = '穿山甲助教正在回顧你的解題紀錄...';
         try {
             const res = await fetch(`/api/user/analysis/${levelId}`, {
                 credentials: 'include'
             });
-            const data = await res.json();
-
-            if (data.status === "no_data") {
-                summaryEl.innerText = data.message;
-                if(chartsWrapper) chartsWrapper.style.display = 'none'; 
-            
-                //  關鍵修正：清空補救教材區
-                if (linksContainer) {
-                    linksContainer.innerHTML = "<p style='color: #888;'>尚未產生失敗紀錄，無需補救教材。</p>";
-                }
+            if (res.status === 401) {
+                window.location.replace('login.html');
                 return;
             }
-
-            if(chartsWrapper) {
-                chartsWrapper.style.display = 'flex'; 
-                chartsWrapper.style.opacity = '1';    
-            }
-            summaryEl.innerText = data.summary;
-            isTextRendered = true;
-
-            // 銷毀舊圖表防止重疊
-            let existingRadar = Chart.getChart("radarChart");
-            if (existingRadar) existingRadar.destroy();
-
-            let existingDoughnut = Chart.getChart("doughnutChart");
-            if (existingDoughnut) existingDoughnut.destroy();
-
-            // 繪製雷達圖
-            const radarCtx = document.getElementById('radarChart');
-            if (radarCtx) {
-                new Chart(radarCtx.getContext('2d'), {
-                    type: 'radar',
-                    data: {
-                        labels: Object.keys(data.radar_skills),
-                        datasets: [{
-                            label: '當前能力值',
-                            data: Object.values(data.radar_skills),
-                            backgroundColor: 'rgba(244, 114, 182, 0.4)',
-                            borderColor: '#f472b6',
-                            borderWidth: 3
-                        }]
-                    },
-                    options: { scales: { r: { suggestedMin: 0, suggestedMax: 100 } } }
-                });
-            }
-
-            // 繪製甜甜圈圖
-            const doughnutCtx = document.getElementById('doughnutChart');
-            if (doughnutCtx) {
-                new Chart(doughnutCtx.getContext('2d'), {
-                    type: 'doughnut',
-                    data: {
-                        labels: Object.keys(data.error_distribution),
-                        datasets: [{
-                            data: Object.values(data.error_distribution),
-                            backgroundColor: ['#ff9a9e', '#a8ff78', '#fcd34d', '#93c5fd', '#c084fc']
-                        }]
-                    },
-                    options: { cutout: '60%' }
-                });
-            }
-
-            // 教學連結
-            if (linksContainer) {
-                if (data.trusted_links && data.trusted_links.length > 0) {
-                    linksContainer.innerHTML = data.trusted_links.map(link => {
-                        let badge = "";
-                        let displayTitle = link.title || "參考教材";
-                        
-                        try { displayTitle = decodeURIComponent(displayTitle); } catch(e){}
-
-                        if (link.url.includes("microsoft.com")) {
-                            badge = `<span style="background:#0078D4; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">Microsoft</span>`;
-                            if(displayTitle.includes("https://") || displayTitle.length > 40) displayTitle = "Microsoft C/C++ 官方語法參考";
-                        } else if (link.url.includes("llvm.org")) {
-                            badge = `<span style="background:#5319e7; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">LLVM</span>`;
-                            if(displayTitle.includes("https://") || displayTitle.length > 40) displayTitle = "LLVM / Clang 靜態分析文件";
-                        } else {
-                            badge = `<span style="background:#4b5563; color:white; padding:2px 6px; border-radius:4px; font-size:0.75em; margin-right:6px; font-weight:bold;">教材</span>`;
-                        }
-
-                        return `<a href="${link.url}" target="_blank" class="trusted-link" style="display:block; margin-bottom:10px; text-decoration:none; color:#1f2937; transition:0.2s;">
-                                   ${badge} <span style="text-decoration:underline;">${displayTitle}</span>
-                                </a>`;
-                    }).join('');
-                } else {
-                    linksContainer.innerHTML = "<p style='color: #888;'>無特定補救推薦。</p>";
-                }
-            }
-
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            if (requestId !== summaryRequestId) return;
+            summaryEl.innerText = data.status === 'no_data' ? data.message : data.summary;
         } catch (error) {
-            console.error("❌ 分析錯誤:", error);
-            if (!isTextRendered) summaryEl.innerText = "無法連線至分析中心，請檢查登入狀態。";
+            console.error('溫馨建議載入失敗:', error);
+            if (requestId === summaryRequestId) {
+                summaryEl.innerText = '暫時無法載入建議，請稍後再試。';
+            }
         }
     }
-    //  4. 重新強制分析按鈕邏輯
-    // =========================================
+
+    //  4. 更新文字建議，沒有新失敗紀錄時沿用後端快取
     const forceAnalyzeBtn = document.getElementById('force-analyze-btn');
     if (forceAnalyzeBtn) {
-        forceAnalyzeBtn.addEventListener('click', () => {
+        forceAnalyzeBtn.addEventListener('click', async () => {
             const selectedLevel = levelSelect.value;
-            if (selectedLevel) {
-                // 給予使用者視覺回饋
-                forceAnalyzeBtn.innerText = "分析中...";
-                forceAnalyzeBtn.style.opacity = "0.7";
-                summaryEl.innerText = "穿山甲助教正在重新翻閱你的程式碼與教材...";
-                
-                // 重新呼叫分析 API
-                fetchAndRenderAnalysis(selectedLevel).then(() => {
-                    // 恢復按鈕狀態
-                    forceAnalyzeBtn.innerText = "重新強制分析";
-                    forceAnalyzeBtn.style.opacity = "1";
-                });
+            if (!selectedLevel) return;
+            forceAnalyzeBtn.disabled = true;
+            forceAnalyzeBtn.innerText = '載入中...';
+            try {
+                await fetchAndRenderAnalysis(selectedLevel);
+            } finally {
+                forceAnalyzeBtn.disabled = false;
+                forceAnalyzeBtn.innerText = '更新建議';
             }
         });
     }
