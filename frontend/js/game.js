@@ -78,6 +78,18 @@ function triggerProactiveHelp(aiData) {
 
     const urlParams = new URLSearchParams(window.location.search);
     const currentLevelId = urlParams.get('level') || 1;
+    // 題號只用於顯示；API 與作答紀錄仍使用資料庫 ID。
+    const displayParam = urlParams.get('display') || '';
+    const displayNumber = Number(displayParam);
+    const displayLevelNumber = /^\d+$/.test(displayParam) &&
+        Number.isSafeInteger(displayNumber) && displayNumber > 0
+        ? displayNumber : null;
+    const currentLabel = urlParams.get('label');
+    const levelSelectionUrl = currentLabel
+        ? `level_under.html?${new URLSearchParams({ label: currentLabel })}`
+        : 'level_under.html';
+    const backLink = document.querySelector('a[href="level_under.html"]');
+    if (backLink) backLink.href = levelSelectionUrl;
     
     const codeKey = `pangolin_code_level_${currentLevelId}`;
     const chatKey = `pangolin_chat_level_${currentLevelId}`;
@@ -345,7 +357,11 @@ function triggerProactiveHelp(aiData) {
         if (data && data.level_id) {
             // 1. 更新標題 (直接用 data.xxx，不要用 data.level.xxx)
             const titleEl = document.querySelector('.level-title');
-            if (titleEl) titleEl.textContent = `第 ${data.level_id} 關 - ${data.title}`;
+            const levelTitle = displayLevelNumber
+                ? `第 ${displayLevelNumber} 關 - ${data.title}`
+                : data.title;
+            if (titleEl) titleEl.textContent = levelTitle;
+            document.title = `${levelTitle} - 穿山甲 C 語言教學`;
             
             // 2. 更新題目描述
             const descArea = document.getElementById('level-description');
@@ -1119,7 +1135,7 @@ if (themeSelector) {
                             1
                         );
                         localStorage.removeItem(codeKey);
-                        window.location.href = 'level_under.html';
+                        window.location.href = levelSelectionUrl;
                     }
                 }
             ]
