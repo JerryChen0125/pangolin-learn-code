@@ -96,6 +96,7 @@ function triggerProactiveHelp(aiData) {
     let idleTimeout;
     let currentMarkers = []; 
     let lintTimeout; //  即時檢查的計時器
+    let aiDetectTimeout;
     let guidanceTimeout;
     let currentLevelInputData = "";//  用來儲存當前關卡的真實測資
 
@@ -164,20 +165,19 @@ function triggerProactiveHelp(aiData) {
     editor.session.on('change', () => {
         if (!isLevelPassed) safeSet(codeKey, editor.getValue());
         resetIdleTimer();
-        
-        //  交給 updateEditorDiagnostics 統一處理清空，避免畫面閃爍
+
         clearTimeout(lintTimeout);
-        
-        //  防抖時間 1.5 秒
+        clearTimeout(aiDetectTimeout);
+
+        // 核心 1：停止輸入 1.5 秒後執行 GCC 檢查
         lintTimeout = setTimeout(() => {
             const code = editor.getValue();
             if (!code || isLevelPassed) return;
 
-            //  核心 1：無論 AI 開關是否開啟，永遠在背景執行 GCC 檢測以畫出紅線
             fetch('/api/lint', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                credentials: 'include', 
+                credentials: 'include',
                 body: JSON.stringify({ code: code })
             })
             .then(res => res.json())
@@ -185,90 +185,116 @@ function triggerProactiveHelp(aiData) {
                 if (data.status === 'error' && data.error_message) {
                     updateEditorDiagnostics(data.error_message);
                 } else {
-                    updateEditorDiagnostics(""); // 沒錯誤就清空紅線
+                    updateEditorDiagnostics("");
                 }
             })
             .catch(err => console.log("GCC 檢測連線中...", err));
 
-            //  核心 2：判斷 AI 開關狀態，執行深度偵測
+            // 核心 2：額外等待 2 秒，總計停止輸入 3.5 秒後執行 AI 偵錯
             if (aiDetectSwitch && aiDetectSwitch.checked) {
-                const detectBox = document.getElementById('tab-detect');
-                if (!detectBox) return;
+                aiDetectTimeout = setTimeout(() => {
+                    // 避免分析已經修改的程式碼
+                    if (
+                        !aiDetectSwitch.checked ||
+                        editor.getValue() !== code ||
+                        isLevelPassed
+                    ) return;
 
-                // 顯示載入中狀態
-                detectBox.innerHTML = "<p style='color: #888; padding: 15px;'>穿山甲正在掃描程式碼...</p>";
+                    const aiDetectBox = document.getElementById('tab-ai-detect');
+                    if (!aiDetectBox) return;
 
-                fetch('/api/ai-detect', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    credentials: 'include',
-                    body: JSON.stringify({ 
-                        code: code,
-                        level_id: parseInt(currentLevelId, 10) // 傳遞關卡 ID
+                    aiDetectBox.innerHTML =
+                        "<p style='color: #888; padding: 15px;'>穿山甲正在掃描程式碼...</p>";
+
+                    fetch('/api/ai-detect', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            code: code,
+                            level_id: parseInt(currentLevelId, 10)
+                        })
                     })
-                })
-                .then(res => res.json())
-                .then(data => {
-                    if (data.ok) {
-                        const aiData = data.data;
+                    .then(res => res.json())
+                    .then(data => {
+                        // 避免舊的 AI 偵測結果覆蓋目前的程式碼
+                        if (
+                            editor.getValue() !== code ||
+                            !aiDetectSwitch.checked ||
+                            isLevelPassed
+                        ) return;
 
-                        if (!aiData.has_issue) {
-                            //  邏輯完美！顯示綠色鼓勵框
-                            detectBox.innerHTML = `
-                                <div style="padding: 15px; border-radius: 10px; background-color: #f0fdf4; border: 1px solid #bbf7d0; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-                                    <h4 style="color: #166534; margin-bottom: 8px; font-size: 1.1rem;">✨ 邏輯完美！</h4>
-                                    <p style="color: #15803d; margin: 0; line-height: 1.5;">${escapeHTML(aiData.praise)}</p>
-                                </div>`;
-                        } else {
-                            //  邏輯有洞，渲染精美卡片
-                            let issuesHtml = aiData.issues.map(issue => `
-                                <div style="padding: 15px; border-radius: 10px; background-color: #fff1f2; border: 1px solid #fecdd3; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
-                                    
-                                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                                        <span style="background: #e11d48; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; letter-spacing: 0.5px;">
-                                            ${escapeHTML(issue.issue_type)}
-                                        </span>
-                                        <span style="font-size: 0.8rem; color: #9f1239; font-weight: bold; opacity: 0.8;">
-                                            信心度: ${issue.confidence}%
-                                        </span>
+                        if (data.ok) {
+                            const aiData = data.data;
+
+                            if (!aiData.has_issue) {
+                                // 未發現問題：顯示鼓勵框
+                                aiDetectBox.innerHTML = `
+                                    <div style="padding: 15px; border-radius: 10px; background-color: #f0fdf4; border: 1px solid #bbf7d0; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                                        <h4 style="color: #166534; margin-bottom: 8px; font-size: 1.1rem;">✨ 邏輯完美！</h4>
+                                        <p style="color: #15803d; margin: 0; line-height: 1.5;">${escapeHTML(aiData.praise)}</p>
                                     </div>
-                                    
-                                    <pre style="background: #ffe4e6; color: #be123c; padding: 10px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.95rem; overflow-x: auto; margin-bottom: 12px; border-left: 4px solid #fb7185;">${escapeHTML(issue.code_snippet)}</pre>
-                                    
-                                    <p style="color: #881337; font-size: 0.95rem; margin-bottom: 12px; line-height: 1.6;">
-                                        <strong>🔍 發生了什麼事：</strong><br>
-                                        ${escapeHTML(issue.reason)}
-                                    </p>
-                                    
-                                    <div style="background: white; border-left: 4px solid #f43f5e; padding: 12px; border-radius: 4px; box-shadow: 0 2px 4px rgba(225, 29, 72, 0.1);">
-                                        <p style="color: #e11d48; font-size: 0.95rem; margin: 0; line-height: 1.6;">
-                                            <strong>💡 穿山甲的提示：</strong><br>
-                                            ${escapeHTML(issue.hint)}
+                                `;
+                            } else {
+                                // 發現問題：產生分析卡片
+                                let issuesHtml = aiData.issues.map(issue => `
+                                    <div style="padding: 15px; border-radius: 10px; background-color: #fff1f2; border: 1px solid #fecdd3; margin: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                                            <span style="background: #e11d48; color: white; padding: 4px 10px; border-radius: 6px; font-size: 0.85rem; font-weight: bold; letter-spacing: 0.5px;">
+                                                ${escapeHTML(issue.issue_type)}
+                                            </span>
+                                            <span style="font-size: 0.8rem; color: #9f1239; font-weight: bold; opacity: 0.8;">
+                                                信心度: ${issue.confidence}%
+                                            </span>
+                                        </div>
+
+                                        <pre style="background: #ffe4e6; color: #be123c; padding: 10px; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 0.95rem; overflow-x: auto; margin-bottom: 12px; border-left: 4px solid #fb7185;">${escapeHTML(issue.code_snippet)}</pre>
+
+                                        <p style="color: #881337; font-size: 0.95rem; margin-bottom: 12px; line-height: 1.6;">
+                                            <strong>🔍 發生了什麼事：</strong><br>
+                                            ${escapeHTML(issue.reason)}
                                         </p>
-                                    </div>
-                                </div>
-                            `).join('');
 
-                            detectBox.innerHTML = `
-                                <div style="padding-top: 10px;">
-                                    <p style="color: #64748b; font-size: 0.95rem; margin: 0 15px; font-weight: bold;">
-                                        🤖 掃描完畢，發現了 ${aiData.issues.length} 個可以改進的地方：
-                                    </p>
-                                    ${issuesHtml}
-                                </div>
-                            `;
+                                        <div style="background: white; border-left: 4px solid #f43f5e; padding: 12px; border-radius: 4px; box-shadow: 0 2px 4px rgba(225, 29, 72, 0.1);">
+                                            <p style="color: #e11d48; font-size: 0.95rem; margin: 0; line-height: 1.6;">
+                                                <strong>💡 穿山甲的提示：</strong><br>
+                                                ${escapeHTML(issue.hint)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                `).join('');
+
+                                aiDetectBox.innerHTML = `
+                                    <div style="padding-top: 10px;">
+                                        <p style="color: #64748b; font-size: 0.95rem; margin: 0 15px; font-weight: bold;">
+                                            🤖 掃描完畢，發現了 ${aiData.issues.length} 個可以改進的地方：
+                                        </p>
+                                        ${issuesHtml}
+                                    </div>
+                                `;
+                            }
+                        } else if (data.error) {
+                            aiDetectBox.innerHTML =
+                                `<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ ${escapeHTML(data.error)}</p>`;
                         }
-                    } else if (data.error) {
-                        detectBox.innerHTML = `<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ ${escapeHTML(data.error)}</p>`;
-                    }
-                })
-                .catch(err => {
-                    console.log("偵測流程發生錯誤:", err);
-                    detectBox.innerHTML = "<p style='color: #ef4444; padding: 15px; font-weight: bold;'>❌ 伺服器連線失敗，請確認後端已啟動。</p>";
-                });
-            } 
-        }, 1500); 
-    });
+                    })
+                    .catch(err => {
+                        console.log("偵測流程發生錯誤:", err);
+
+                        if (
+                            editor.getValue() !== code ||
+                            !aiDetectSwitch.checked ||
+                            isLevelPassed
+                        ) return;
+
+                        aiDetectBox.innerHTML = "<p>❌ 伺服器連線失敗</p>";
+                    });
+
+                }, 1500); // 結束 AI 計時器
+            }
+
+        }, 1500); // 結束 GCC 計時器
+    }); // 結束編輯器 change 事件
 
     // ==========================================
     // 2. 標註錯誤函數
@@ -549,29 +575,44 @@ function triggerProactiveHelp(aiData) {
 
     function renderScaffoldChoices(data) {
         if (!data.choices || data.choices.length === 0) {
-            updateDialog("系統好像有點累了，你還是直接看報錯訊息，或是去聊天室問問吧！", [{ text: "好的", type: "no", onClick: () => closeDialog() }]);
+            updateDialog("系統好像有點累了，你還是直接看報錯訊息，或是去聊天室問問吧！", [
+                { text: "好的", type: "no", onClick: () => closeDialog() }
+            ]);
             return;
         }
+
+        // 同一道選擇題只在聊天室記錄一次
+        let questionLogged = false;
 
         const formattedChoices = data.choices.map(choice => ({
             text: choice.text,
             type: choice.is_correct ? "yes" : "no",
             onClick: () => {
-                appendMsg(data.question, 'ai');
+
+                // 第一次作答才把題目加入聊天室
+                if (!questionLogged) {
+                    appendMsg(data.question, 'ai');
+                    questionLogged = true;
+                }
+
                 appendMsg("我選擇了：" + choice.text, 'user');
-                const cleanFeedback = choice.feedback.replace(/<br>/g, "\n").replace(/<\/?code>/g, "`");
+
+                const cleanFeedback = choice.feedback
+                    .replace(/<br>/g, "\n")
+                    .replace(/<\/?code>/g, "`");
+
                 appendMsg(cleanFeedback, 'ai');
 
                 updateDialog(choice.feedback, [
-                    { 
-                        text: choice.is_correct ? "我這就去改！" : "重新思考", 
-                        type: "yes", 
+                    {
+                        text: choice.is_correct ? "我這就去改！" : "重新思考",
+                        type: "yes",
                         onClick: () => {
                             if (choice.is_correct) {
                                 closeDialog();
                                 document.querySelector('[data-target="tab-ai"]')?.click();
                             } else {
-                                updateDialog(data.question, formattedChoices); 
+                                updateDialog(data.question, formattedChoices);
                             }
                         }
                     }

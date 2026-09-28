@@ -267,29 +267,56 @@ async def ai_detect_endpoint(req: AIDetectRequest, user_id: int = Depends(get_cu
     if not code.strip():
         return {"ok": False, "error": "沒有提供程式碼"}
 
-    # 使用 JSON Schema 強制規範 AI 的大腦結構
-    prompt = """
+    # 取得目前關卡資訊，讓 AI 能依照題目要求判斷程式碼
+    pool = await db.get_async_db_connection()
+    async with pool.acquire() as conn:
+        level_info = await conn.fetchrow(
+            """
+            SELECT title, description
+            FROM level
+            WHERE level_id = $1
+            """,
+            req.level_id
+        )
+
+    level_title = level_info["title"] if level_info else "未知題目"
+    level_desc = level_info["description"] if level_info else "未知題目描述"
+
+    prompt = f"""
     你是極度精簡且專業的 C 語言程式審核助手。
-    請分析以下 C 語言程式碼是否有邏輯、語法或結構上的問題（忽略單純的安全警告如 scanf 的使用）。
+
+    【目前關卡】
+    關卡名稱：{level_title}
+    題目要求：{level_desc}
+
+    【分析任務】
+    請根據「目前關卡的題目要求」分析學生程式碼是否有邏輯、語法或結構上的問題。
+    分析時必須優先考慮題目刻意要求學生完成、實驗或觀察的行為，
+    不要因為一般程式設計最佳實務，而把題目本身要求的行為誤判為錯誤。
+
+    如果某段程式碼雖然在一般情況下值得注意，但正是題目要求學生觀察的內容，
+    則不應將它判定為錯誤。
+
+    忽略單純的安全警告，例如 scanf 的使用。
     
     請嚴格遵守以下規則：
     1. 不要直接給出正確的程式碼解答，必須以「引導式」的提示讓學生自己思考。
     2. 必須以 JSON 格式回傳結果。
     
     回傳的 JSON 格式必須完全符合以下結構：
-    {
+    {{
         "has_issue": true 或 false (代表程式碼是否有問題),
         "issues": [
-            {
+            {{
                 "issue_type": "問題種類 (例如: 邏輯條件錯誤、語法錯誤)",
                 "code_snippet": "有問題的具體程式碼片段",
                 "reason": "造成問題的原因解釋",
                 "hint": "給學生的引導式修改建議",
                 "confidence": 95 (0-100的數字，代表你的信心程度)
-            }
+            }}
         ],
         "praise": "如果 has_issue 為 false，給予學生一句簡短的鼓勵"
-    }
+    }}
     """
     
     try:
