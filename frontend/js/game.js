@@ -267,7 +267,7 @@ function triggerProactiveHelp(aiData) {
                                 aiDetectBox.innerHTML = `
                                     <div style="padding-top: 10px;">
                                         <p style="color: #64748b; font-size: 0.95rem; margin: 0 15px; font-weight: bold;">
-                                            🤖 掃描完畢，發現了 ${aiData.issues.length} 個可以改進的地方：
+                                            掃描完畢，發現了 ${aiData.issues.length} 個可以改進的地方：
                                         </p>
                                         ${issuesHtml}
                                     </div>

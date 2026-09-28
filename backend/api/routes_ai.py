@@ -125,35 +125,74 @@ async def chat_with_ai(req: ChatRequest, user_id: int = Depends(get_current_user
             raw_content = response.choices[0].message.content
             total_tokens = response.usage.total_tokens if response.usage else 0 #  取得消耗 Token
             
-            # 🛡️ 新增 JSON 解析與相容性保護
+
+            # 解析 AI 回傳的 JSON
             try:
                 cleaned_content = clean_json_string(raw_content)
                 parsed_data = json.loads(cleaned_content)
-                
-                reply_text = parsed_data.get("reply", 
-                             parsed_data.get("message", 
-                             parsed_data.get("answer", "我收到你的訊息了！")))
-                             
-                #  將玩家與 AI 的發言寫入資料庫，並包含 session_id
-                await conn.execute(
-                    "INSERT INTO ai_chat (user_id, level_id, session_id, role, message, trigger_event, token_use, is_visible) VALUES ($1, $2, $3, 'user', $4, 'user_ask', 0, TRUE)",
-                    user_id, req.level_id, req.session_id, safe_message
+
+                reply_text = parsed_data.get(
+                    "reply",
+                    parsed_data.get(
+                        "message",
+                        parsed_data.get("answer", "我收到你的訊息了！")
+                    )
                 )
-                
-                await conn.execute(
-                    "INSERT INTO ai_chat (user_id, level_id, session_id, role, message, trigger_event, token_use, is_visible) VALUES ($1, $2, $3, 'ai', $4, 'user_ask', $5, TRUE)",
-                    user_id, req.level_id, req.session_id, reply_text, total_tokens
-                )
-                             
-                return {"reply": reply_text}
-                
+
             except Exception as json_err:
-                print(f"JSON 解析失敗: {json_err}, 內容: {raw_content}")
+                print(f"JSON 解析失敗: {json_err}")
                 return {"reply": "穿山甲有點錯亂，請換個方式再問一次看看！"}
+
+            # 玩家提問與 AI 回覆必須一起寫入成功
+            async with conn.transaction():
+                await conn.execute(
+                    """
+                    INSERT INTO ai_chat (
+                        user_id, level_id, session_id,
+                        role, message, trigger_event,
+                        token_use, is_visible
+                    )
+                    VALUES (
+                        $1, $2, $3,
+                        'user', $4, 'user_ask',
+                        0, TRUE
+                    )
+                    """,
+                    user_id,
+                    req.level_id,
+                    req.session_id,
+                    safe_message
+                )
+
+                await conn.execute(
+                    """
+                    INSERT INTO ai_chat (
+                        user_id, level_id, session_id,
+                        role, message, trigger_event,
+                        token_use, is_visible,
+                        code_snapshot, ai_seen_code, ai_seen_error
+                    )
+                    VALUES (
+                        $1, $2, $3,
+                        'ai', $4, 'user_ask',
+                        $5, TRUE, $6, $7, $8
+                    )
+                    """,
+                    user_id,
+                    req.level_id,
+                    req.session_id,
+                    reply_text,
+                    total_tokens,
+                    req.code or "",
+                    safe_code,
+                    safe_error
+                )
+
+            return {"reply": reply_text}
             
     except Exception as e:
         print(f"AI Error Trace: {e}")
-        return {"reply": f"連線大腦時發生了一點小錯誤 (除錯提示: {e})"}
+        return {"reply": "AI 服務發生錯誤，請稍後再試。"}
 
 #  讀取歷史聊天紀錄 API (只抓取 is_visible = TRUE)
 # ==========================================

@@ -23,6 +23,7 @@
         <a href="#overview" class="nav-link active" data-view="overview">總覽</a>
         <a href="#levels" class="nav-link" data-view="level">關卡分析</a>
         <a href="#players" class="nav-link" data-view="player">玩家分析</a>
+        <a href="#chats" class="nav-link" data-view="chats">AI 對話</a>
         <a href="#backup" class="nav-link" data-view="backup">系統備份與還原</a>
       </nav>
 
@@ -268,7 +269,7 @@
             <h3>關卡分析</h3>
           </div>
           <div class="search-wrap">
-            <input id="levelSearchInput" type="search" placeholder="搜尋關卡名稱或難度..." />
+            <input id="levelSearchInput" type="search" placeholder="搜尋關卡名稱" />
           </div>
         </div>
 
@@ -320,51 +321,84 @@
             <h3>玩家分析</h3>
           </div>
           <div class="search-wrap">
-            <input id="playerSearchInput" type="search" placeholder="搜尋玩家、狀態或偏好關卡..." />
+            <input id="playerSearchInput" type="search" placeholder="搜尋玩家名稱" />
           </div>
         </div>
 
-        <div class="view-layout" style="grid-template-columns: 0.8fr 1.2fr; height: 620px;">
-          
-          <!-- 左側：填滿外層高度，表格過長時自動出現滾動條 -->
-          <article class="panel" style="display: flex; flex-direction: column;">
-            <div class="panel-header">
-              <div>
-                <span class="panel-kicker">Player List</span>
-                <h3>玩家條列</h3>
-              </div>
+        <!-- 左側：原玩家條列改為整頁表格，超出高度時只捲動表格 -->
+        <article class="panel player-table-panel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-kicker">Player List</span>
+              <h3>玩家條列</h3>
             </div>
-            <div class="table-wrap" style="flex: 1; overflow-y: auto; min-height: 0;">
-              <table>
-                <thead>
-                  <tr>
-                    <th>玩家</th>
-                    <th data-sort="tokens" style="cursor: pointer; user-select: none;">累積 token <span class="sort-icon"></span></th>
-                    <th data-sort="completed" style="cursor: pointer; user-select: none;">完成關卡 <span class="sort-icon"></span></th>
-                  </tr>
-                </thead>
-                <tbody id="playerTable"></tbody>
-              </table>
+            <span id="playerResultCount" class="list-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>玩家</th>
+                  <th data-sort="lastActive">最近提交 <span class="sort-icon"></span></th>
+                  <th data-sort="correctRate">正確率 <span class="sort-icon"></span></th>
+                  <th data-sort="tokens">累積 Token <span class="sort-icon"></span></th>
+                  <th data-sort="completed">完成關卡 <span class="sort-icon"></span></th>
+                  <th data-sort="totalSubmissions">提交次數 <span class="sort-icon"></span></th>
+                </tr>
+              </thead>
+              <tbody id="playerTable"></tbody>
+            </table>
+          </div>
+          <div class="list-pagination">
+            <span id="playerPageInfo" aria-live="polite"></span>
+            <div class="pagination-buttons">
+              <button type="button" class="ghost-btn" id="playerPrevPage">上一頁</button>
+              <button type="button" class="ghost-btn" id="playerNextPage">下一頁</button>
             </div>
-          </article>
+          </div>
+        </article>
+      </section>
 
-          <!-- 右側：同樣填滿外層高度，內部詳情區塊自適應滾動 -->
-          <article class="panel" style="display: flex; flex-direction: column;">
-            <div class="panel-header">
-              <div>
-                <span class="panel-kicker">Focus</span>
-                <h3>玩家詳情</h3>
-              </div>
-            </div>
-            <div class="detail-card" id="playerDetailCard" style="flex: 1; overflow-y: auto; min-height: 0;">
-              <div class="detail-line">
-                <span>目前焦點</span>
-                <strong id="playerDetailTitle">請先點選一個玩家</strong>
-              </div>
-              <div class="detail-metrics" id="playerDetailMetrics"></div>
-            </div>
-          </article>
+      <section class="page-view is-hidden" id="chatView">
+        <div class="view-header">
+          <div>
+            <span class="eyebrow">AI Conversations</span>
+            <h3>AI 對話</h3>
+          </div>
+          <div class="search-wrap">
+            <input id="chatSearchInput" type="search" placeholder="搜尋有對話紀錄的玩家" />
+          </div>
         </div>
+        <article class="panel player-table-panel">
+          <div class="panel-header">
+            <div>
+              <span class="panel-kicker">Chat Records</span>
+              <h3>玩家對話紀錄</h3>
+            </div>
+            <span id="chatResultCount" class="list-meta"></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>玩家</th>
+                  <th>對話訊息數</th>
+                  <th>最近對話</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <!-- 查看對話紀錄按鈕 -->
+              <tbody id="chatPlayerTable"></tbody>
+            </table>
+          </div>
+          <div class="list-pagination">
+            <span id="chatPageInfo" aria-live="polite"></span>
+            <div class="pagination-buttons">
+              <button type="button" class="ghost-btn" id="chatPrevPage">上一頁</button>
+              <button type="button" class="ghost-btn" id="chatNextPage">下一頁</button>
+            </div>
+          </div>
+        </article>
       </section>
 
       <!-- 系統備份與還原視圖 -->
@@ -436,6 +470,19 @@
     </main>
   </div>
 
+  <!-- 玩家詳情彈出視窗 -->
+  <div id="playerDetailModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="playerDetailTitle">
+    <div class="admin-modal-card">
+      <div class="admin-modal-header">
+        <h3 id="playerDetailTitle">玩家詳情</h3>
+        <button type="button" id="closePlayerDetailModal" aria-label="關閉玩家詳情">&times;</button>
+      </div>
+      <!-- 右側：玩家詳情改為彈出視窗，內部詳情區塊自適應捲動 -->
+      <div class="detail-card" id="playerDetailCard">
+        <div class="detail-metrics" id="playerDetailMetrics"></div>
+      </div>
+    </div>
+  </div>
   <!--  新增：玩家對話紀錄專用彈出視窗 (Modal) -->
   <div id="chatModal" style="display: none; position: fixed; inset: 0; background: rgba(93, 77, 74, 0.6); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center;">
     <!-- 這裡將 max-width 改為 1100px，讓卡片更寬敞 -->

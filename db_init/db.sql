@@ -77,6 +77,9 @@ CREATE TABLE IF NOT EXISTS ai_chat (
     pro_sub_id BIGINT REFERENCES program_submit(pro_sub_id) ON DELETE SET NULL,
     role VARCHAR(10) CHECK (role IN ('ai', 'user')),
     message TEXT,
+    code_snapshot TEXT, -- 玩家提問時的完整程式碼
+    ai_seen_code TEXT,  -- AI 實際收到的程式碼
+    ai_seen_error TEXT, -- AI 實際收到的診斷訊息
     chat_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
     token_use BIGINT DEFAULT 0,
     trigger_event VARCHAR(20) CHECK(trigger_event IN ('user_ask', 'on_submit', 'idle_timeout', 'periodic'))

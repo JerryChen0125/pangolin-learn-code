@@ -392,20 +392,25 @@ async def get_full_dashboard_data():
                 (SELECT COUNT(*) FROM user_level ul WHERE ul.user_id = u.user_id AND ul.status = 'completed') as completed,
                 (SELECT COUNT(*) FROM submission_logs WHERE user_id = u.user_id) as total_submissions,
                 (SELECT COUNT(*) FROM submission_logs WHERE user_id = u.user_id AND status = 'error') as error_submissions,
+                (SELECT COUNT(*) FROM submission_logs WHERE user_id = u.user_id AND status = 'correct') as correct_submissions,
                 (SELECT COALESCE(SUM(total_tokens), 0)::INT FROM api_token_logs WHERE user_id = u.user_id) +
                 (SELECT COALESCE(SUM(token_use), 0)::INT FROM ai_chat WHERE user_id = u.user_id) as tokens,
                 (SELECT MAX(created_at) AT TIME ZONE 'Asia/Taipei' FROM submission_logs WHERE user_id = u.user_id) as last_active,
-                (SELECT COUNT(*) FROM ai_chat WHERE user_id = u.user_id AND trigger_event = 'user_ask') as ai_ask_count
+                (SELECT COUNT(*) FROM ai_chat WHERE user_id = u.user_id AND trigger_event = 'user_ask' AND role = 'user') as ai_ask_count,
+                (SELECT COUNT(*) FROM ai_chat WHERE user_id = u.user_id) as chat_count,
+                (SELECT MAX(chat_at) AT TIME ZONE 'Asia/Taipei' FROM ai_chat WHERE user_id = u.user_id) as last_chat_at
             FROM users u
             WHERE u.usertype = 'user'
         """
         player_rows = await conn.fetch(players_query)
         for row in player_rows:
             last_active_str = row['last_active'].strftime("%Y-%m-%d %H:%M") if row['last_active'] else "尚未活動"
+            last_chat_str = row['last_chat_at'].strftime("%Y-%m-%d %H:%M") if row['last_chat_at'] else "尚無對話"
             created_str = row['created_at'].strftime("%Y-%m-%d") if row['created_at'] else "-"
             total_subs = row['total_submissions']
             error_rate = round((row['error_submissions'] / total_subs * 100), 1) if total_subs > 0 else 0
-            
+            correct_rate = round((row['correct_submissions'] / total_subs * 100), 1) if total_subs > 0 else 0
+                        
             players_data.append({
                 "user_id": row['user_id'],
                 "name": row['name'],
@@ -418,7 +423,11 @@ async def get_full_dashboard_data():
                 "errorRate": error_rate,
                 "aiAskCount": row['ai_ask_count'],
                 "lastActive": last_active_str,
-                "joinDate": created_str
+                "joinDate": created_str,
+                "correctSubmissions": row['correct_submissions'],
+                "correctRate": correct_rate,
+                "chatCount": row['chat_count'],
+                "lastChatAt": last_chat_str
             })
 
         return {
@@ -454,13 +463,16 @@ async def get_player_chats(target_user_id: int, admin_id: int = Depends(get_curr
                 SELECT 
                     c.level_id, 
                     c.role, 
-                    c.message, 
+                    c.message,
                     c.chat_at AT TIME ZONE 'Asia/Taipei' as chat_time,
-                    l.title as level_title
+                    l.title as level_title,
+                    c.code_snapshot,
+                    c.ai_seen_code,
+                    c.ai_seen_error
                 FROM ai_chat c
                 LEFT JOIN level l ON c.level_id = l.level_id
                 WHERE c.user_id = $1
-                ORDER BY c.chat_at ASC
+                ORDER BY c.chat_at ASC, c.ai_chat_id ASC
             """
             rows = await conn.fetch(query, target_user_id)
             
@@ -471,7 +483,10 @@ async def get_player_chats(target_user_id: int, admin_id: int = Depends(get_curr
                     "level_title": r["level_title"] or f"關卡 {r['level_id']}",
                     "role": r["role"],
                     "message": r["message"],
-                    "time": r["chat_time"].strftime("%Y-%m-%d %H:%M:%S") if r["chat_time"] else ""
+                    "time": r["chat_time"].strftime("%Y-%m-%d %H:%M:%S") if r["chat_time"] else "",
+                    "code_snapshot": r["code_snapshot"],
+                    "ai_seen_code": r["ai_seen_code"],
+                    "ai_seen_error": r["ai_seen_error"]
                 })
             return {"success": True, "chats": chats}
     except Exception as e:

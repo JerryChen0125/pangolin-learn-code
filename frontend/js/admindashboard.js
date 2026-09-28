@@ -5,11 +5,15 @@ const state = {
   view: "overview",
   levelSearch: "",
   playerSearch: "",
+  playerPage: 1,
+  playerPageSize: 10,
+  chatSearch: "",
+  chatPage: 1,
   selectedLevelName: null,
   selectedPlayerName: null,
-  levelSortCol: "id",  
-  levelSortAsc: true, 
-  playerSortCol: "tokens",
+  levelSortCol: "id",
+  levelSortAsc: true,
+  playerSortCol: "lastActive",
   playerSortAsc: false,
   backupPassword: null // 用來暫存已驗證的備份密碼
 };
@@ -18,6 +22,7 @@ const els = {
   overviewView: document.getElementById("overviewView"),
   levelView: document.getElementById("levelView"),
   playerView: document.getElementById("playerView"),
+  chatView: document.getElementById("chatView"),
   totalUsers: document.getElementById("totalUsers"),
   totalTokens: document.getElementById("totalTokens"),
   totalSubmissions: document.getElementById("totalSubmissions"),
@@ -26,6 +31,16 @@ const els = {
   chatCount: document.getElementById("chatCount"),
   levelTable: document.getElementById("levelTable"),
   playerTable: document.getElementById("playerTable"),
+  playerPageInfo: document.getElementById("playerPageInfo"),
+  playerResultCount: document.getElementById("playerResultCount"),
+  playerPrevPage: document.getElementById("playerPrevPage"),
+  playerNextPage: document.getElementById("playerNextPage"),
+  chatPlayerTable: document.getElementById("chatPlayerTable"),
+  chatSearchInput: document.getElementById("chatSearchInput"),
+  chatPageInfo: document.getElementById("chatPageInfo"),
+  chatResultCount: document.getElementById("chatResultCount"),
+  chatPrevPage: document.getElementById("chatPrevPage"),
+  chatNextPage: document.getElementById("chatNextPage"),
   levelSearchInput: document.getElementById("levelSearchInput"),
   playerSearchInput: document.getElementById("playerSearchInput"),
   detailTitle: document.getElementById("detailTitle"),
@@ -93,6 +108,26 @@ function formatPercent(value) {
   return `${value.toFixed(1)}%`;
 }
 
+function escapePlayerText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+// 後端的日期字串已轉成台北時間，轉回有時區的日期後再計算相對時間
+function formatRecentTime(time, emptyText) {
+  if (!time || time === "尚未活動" || time === "尚無對話") return emptyText;
+  const date = new Date(`${time.replace(' ', 'T')}+08:00`);
+  if (Number.isNaN(date.getTime())) return time;
+  const minutes = Math.floor((Date.now() - date.getTime()) / 60000);
+  if (minutes < 0) return time;
+  if (minutes < 1) return "剛剛";
+  if (minutes < 60) return `${minutes} 分鐘前`;
+  if (minutes < 1440) return `${Math.floor(minutes / 60)} 小時前`;
+  if (minutes < 10080) return `${Math.floor(minutes / 1440)} 天前`;
+  return time.slice(0, 10);
+}
+
 async function setActiveView(view) {
   state.view = view;
   document.querySelectorAll(".nav-link").forEach((el) => {
@@ -102,7 +137,8 @@ async function setActiveView(view) {
   els.overviewView.classList.toggle("is-hidden", view !== "overview");
   els.levelView.classList.toggle("is-hidden", view !== "level");
   els.playerView.classList.toggle("is-hidden", view !== "player");
-  els.backupView.classList.toggle("is-hidden", view !== "backup"); // 控制備份視圖顯示/隱藏
+  els.chatView.classList.toggle("is-hidden", view !== "chats");
+  els.backupView.classList.toggle("is-hidden", view !== "backup");
 
   // 如果切換到備份頁面，則執行讀取備份檔案清單的函式
   if (view === "backup") {
@@ -113,7 +149,7 @@ async function setActiveView(view) {
   
   if (view === "overview") {
     renderCharts();
-  } else if (view === "level" || view === "player") {
+  } else if (view === "level" || view === "player" || view === "chats") {
     // 切換分頁時，透過 HTTP 取得最新的關卡與玩家資料
     try {
       const res = await fetch("/api/admin/dashboard", {
@@ -135,6 +171,9 @@ async function setActiveView(view) {
     }
     if (view === "player") {
       renderPlayerTable();
+    }
+    if (view === "chats") {
+      renderChatPlayerTable();
     }
   }
 }
@@ -335,7 +374,7 @@ function renderLevelTable() {
   bindLevelRows();
   
   // 更新表頭的升降冪 Icon 提示
-  document.querySelectorAll('th[data-sort]').forEach(th => {
+  document.querySelectorAll('#levelView th[data-sort]').forEach(th => {
     const icon = th.querySelector('.sort-icon');
     if (!icon) return;
     if (th.dataset.sort === state.levelSortCol) {
@@ -358,35 +397,49 @@ function renderLevelTable() {
 
 function renderPlayerTable() {
   const query = state.playerSearch.trim().toLowerCase();
-  
-  let sortedPlayers = [...data.players].sort((a, b) => {
-    let valA = a[state.playerSortCol];
-    let valB = b[state.playerSortCol];
-    
+
+  const sortedPlayers = [...data.players].sort((a, b) => {
+    const col = state.playerSortCol;
+    const valA = col === "lastActive" && a.lastActive === "尚未活動" ? "" : a[col];
+    const valB = col === "lastActive" && b.lastActive === "尚未活動" ? "" : b[col];
+    if (col === "correctRate") {
+      const emptyA = !a.totalSubmissions;
+      const emptyB = !b.totalSubmissions;
+      if (emptyA !== emptyB) return emptyA ? 1 : -1;
+    }
     if (valA < valB) return state.playerSortAsc ? -1 : 1;
     if (valA > valB) return state.playerSortAsc ? 1 : -1;
     return 0;
   });
 
-
-  const filteredPlayers = sortedPlayers.filter((item) =>
+  const filteredPlayers = sortedPlayers.filter(item =>
     item.name.toLowerCase().includes(query)
   );
+  const totalPages = Math.max(1, Math.ceil(filteredPlayers.length / state.playerPageSize));
+  state.playerPage = Math.min(Math.max(1, state.playerPage), totalPages);
+  const start = (state.playerPage - 1) * state.playerPageSize;
+  const pagePlayers = filteredPlayers.slice(start, start + state.playerPageSize);
 
+  els.playerTable.innerHTML = pagePlayers.map(item => `
+    <tr data-uid="${item.user_id}" class="${state.selectedPlayerName === item.name ? "selected" : ""}" tabindex="0" role="button">
+      <td><strong>${escapePlayerText(item.name)}</strong></td>
+      <td title="台北時間：${escapePlayerText(item.lastActive)}">${escapePlayerText(formatRecentTime(item.lastActive, "尚未提交"))}</td>
+      <td>${item.totalSubmissions ? `
+        <span class="player-rate">
+          ${Number(item.correctRate).toFixed(1)}%
+          <span class="player-rate-bar"><span style="width: ${Math.max(0, Math.min(100, Number(item.correctRate)))}%"></span></span>
+        </span>` : "—"}</td>
+      <td>${formatNumber(item.tokens)}</td>
+      <td>${formatNumber(item.completed)}</td>
+      <td>${formatNumber(item.totalSubmissions)}</td>
+    </tr>
+  `).join("") || '<tr><td colspan="6" style="text-align:center; color:var(--muted);">沒有符合條件的玩家</td></tr>';
 
-  els.playerTable.innerHTML = filteredPlayers
-    .map(
-      (item) => `
-        <tr data-type="player" data-name="${item.name}" class="${state.selectedPlayerName === item.name ? "selected" : ""}">
-          <td>${item.name}</td>
-          <td>${formatNumber(item.tokens)}</td>
-          <td>${item.completed}</td>
-        </tr>`
-    )
-    .join("");
-
+  els.playerResultCount.textContent = `符合條件：${filteredPlayers.length} 位`;
+  els.playerPageInfo.textContent = `第 ${state.playerPage} / ${totalPages} 頁`;
+  els.playerPrevPage.disabled = state.playerPage === 1;
+  els.playerNextPage.disabled = state.playerPage === totalPages;
   bindPlayerRows();
-  
 
   document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
     const icon = th.querySelector('.sort-icon');
@@ -399,14 +452,32 @@ function renderPlayerTable() {
       icon.style.color = '#c6bcba';
     }
   });
+}
 
-  const nextPlayer = filteredPlayers.find((item) => item.name === state.selectedPlayerName) || filteredPlayers[0];
-  if (nextPlayer) {
-    selectPlayer(nextPlayer.name, false);
-  } else {
-    els.playerDetailTitle.textContent = "請先點選一個玩家";
-    els.playerDetailMetrics.innerHTML = "";
-  }
+function renderChatPlayerTable() {
+  const query = state.chatSearch.trim().toLowerCase();
+  const filteredPlayers = [...data.players]
+    .filter(item => item.chatCount > 0 && item.name.toLowerCase().includes(query))
+    .sort((a, b) => b.lastChatAt.localeCompare(a.lastChatAt));
+  const pageSize = state.playerPageSize;
+  const totalPages = Math.max(1, Math.ceil(filteredPlayers.length / pageSize));
+  state.chatPage = Math.min(Math.max(1, state.chatPage), totalPages);
+  const start = (state.chatPage - 1) * pageSize;
+  const pagePlayers = filteredPlayers.slice(start, start + pageSize);
+
+  els.chatPlayerTable.innerHTML = pagePlayers.map(item => `
+    <tr>
+      <td><strong>${escapePlayerText(item.name)}</strong></td>
+      <td>${formatNumber(item.chatCount)} 則</td>
+      <td title="台北時間：${escapePlayerText(item.lastChatAt)}">${escapePlayerText(formatRecentTime(item.lastChatAt, "尚無對話"))}</td>
+      <td><button type="button" class="ghost-btn btn-view-player-chat" data-uid="${item.user_id}">查看對話</button></td>
+    </tr>
+  `).join("") || '<tr><td colspan="4" style="text-align:center; color:var(--muted);">沒有符合條件的對話紀錄</td></tr>';
+
+  els.chatResultCount.textContent = `符合條件：${filteredPlayers.length} 位`;
+  els.chatPageInfo.textContent = `第 ${state.chatPage} / ${totalPages} 頁`;
+  els.chatPrevPage.disabled = state.chatPage === 1;
+  els.chatNextPage.disabled = state.chatPage === totalPages;
 }
 
 function bindLevelRows() {
@@ -418,9 +489,15 @@ function bindLevelRows() {
 }
 
 function bindPlayerRows() {
-  els.playerTable.querySelectorAll("tr").forEach((row) => {
+  els.playerTable.querySelectorAll("tr[data-uid]").forEach((row) => {
     row.addEventListener("click", () => {
-      selectPlayer(row.dataset.name);
+      selectPlayer(row.dataset.uid);
+    });
+    row.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        selectPlayer(row.dataset.uid);
+      }
     });
   });
 }
@@ -499,8 +576,8 @@ function selectLevel(name, updateTable = true) {
   }
 }
 
-function selectPlayer(name, updateTable = true) {
-  const item = data.players.find((player) => player.name === name);
+function selectPlayer(userId, updateTable = true) {
+  const item = data.players.find((player) => String(player.user_id) === String(userId));
   if (!item) return;
   state.selectedPlayerName = item.name;
   els.playerDetailTitle.textContent = `玩家：${item.name}`;
@@ -509,7 +586,7 @@ function selectPlayer(name, updateTable = true) {
   els.playerDetailMetrics.innerHTML = `
     <!-- 基礎資料 -->
     <div class="metric-box"><span>加入日期</span><strong>${item.joinDate}</strong></div>
-    <div class="metric-box"><span>最後上線時間</span><strong>${item.lastActive}</strong></div>
+    <div class="metric-box"><span>最近提交時間</span><strong>${item.lastActive}</strong></div>
     
     <!-- 遊戲進度與資產 -->
     <div class="metric-box"><span>完成關卡數</span><strong><span style="color:#5d8674">${item.completed}</span> 關</strong></div>
@@ -536,15 +613,12 @@ function selectPlayer(name, updateTable = true) {
         消耗：<span style="color:#437699">${formatNumber(item.tokens)}</span>
       </strong>
     </div>
-    <!-- 查看對話紀錄按鈕 -->
-    <div style="grid-column: span 2; margin-top: 8px;">
-      <button id="btnViewPlayerChat" class="primary-btn" style="width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px;" data-uid="${item.user_id}" data-name="${item.name}">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-        查看與 AI 的完整對話紀錄
-      </button>
-    </div>
+
   `;
   
+  // 開啟玩家詳情視窗
+  document.getElementById("playerDetailModal").style.display = "flex";
+
   if (updateTable && state.view === "player") {
     renderPlayerTable();
   }
@@ -709,7 +783,15 @@ function renderCharts() {
   drawTrendChart();
   drawDifficultyChart();
 }
-
+function escapeAuditHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
+}
 document.querySelectorAll(".nav-link").forEach((link) => {
   link.addEventListener("click", async (event) => {
     event.preventDefault();
@@ -755,14 +837,41 @@ els.levelSearchInput.addEventListener("input", (event) => {
 
 els.playerSearchInput.addEventListener("input", (event) => {
   state.playerSearch = event.target.value;
+  state.playerPage = 1;
   if (state.view === "player") {
     renderPlayerTable();
   }
 });
 
+els.chatSearchInput.addEventListener("input", event => {
+  state.chatSearch = event.target.value;
+  state.chatPage = 1;
+  if (state.view === "chats") renderChatPlayerTable();
+});
+
+els.playerPrevPage.addEventListener("click", () => {
+  state.playerPage--;
+  renderPlayerTable();
+});
+
+els.playerNextPage.addEventListener("click", () => {
+  state.playerPage++;
+  renderPlayerTable();
+});
+
+els.chatPrevPage.addEventListener("click", () => {
+  state.chatPage--;
+  renderChatPlayerTable();
+});
+
+els.chatNextPage.addEventListener("click", () => {
+  state.chatPage++;
+  renderChatPlayerTable();
+});
+
 
 // 綁定關卡表格的排序點擊事件
-document.querySelectorAll('th[data-sort]').forEach(th => {
+document.querySelectorAll('#levelView th[data-sort]').forEach(th => {
   th.addEventListener("click", () => {
     const col = th.dataset.sort;
     if (state.levelSortCol === col) {
@@ -784,6 +893,7 @@ document.querySelectorAll('#playerView th[data-sort]').forEach(th => {
       state.playerSortCol = col;
       state.playerSortAsc = false; // 切換新欄位預設為降冪 
     }
+    state.playerPage = 1;
     renderPlayerTable(); 
   });
 });
@@ -792,11 +902,12 @@ initDashboard();
 
 // 綁定「查看對話紀錄」按鈕事件 (使用事件委派，因為按鈕是動態生成的)
 document.addEventListener('click', async (e) => {
-  const btn = e.target.closest('#btnViewPlayerChat');
+  const btn = e.target.closest('.btn-view-player-chat');
   if (!btn) return;
 
   const uid = btn.dataset.uid;
-  const uname = btn.dataset.name;
+  const player = data.players.find(item => String(item.user_id) === String(uid));
+  const uname = player ? player.name : `玩家 #${uid}`;
   
   document.getElementById('chatModalTitle').textContent = `與 ${uname} 的對話紀錄`;
   const chatContainer = document.getElementById('chatModalContent');
@@ -813,16 +924,16 @@ document.addEventListener('click', async (e) => {
     const res = await fetch(`/api/admin/player/${uid}/chats`, {
       credentials: 'include'
     });
-    const data = await res.json();
+    const chatData = await res.json();
     
-    if (data.success) {
-      if (data.chats.length === 0) {
+    if (chatData.success) {
+      if (chatData.chats.length === 0) {
         chatContainer.innerHTML = '<div style="width: 100%; padding: 24px; text-align: center; color: var(--muted);">該玩家目前還沒有跟穿山甲聊過天喔！</div>';
         return;
       }
       
       const tree = {};
-      data.chats.forEach(chat => {
+      chatData.chats.forEach(chat => {
         const levelKey = `關卡 #${chat.level_id}：${chat.level_title}`;
         const dateKey = chat.time.split(' ')[0]; 
         
@@ -897,7 +1008,33 @@ document.addEventListener('click', async (e) => {
                   if (!isAI && cleanMsg.endsWith('...')) {
                     cleanMsg = cleanMsg.slice(0, -3);
                   }
-                  
+                  const auditHtml = !isAI ? "" : `
+                    <details class="ai-code-audit" style="margin-top: 12px; padding: 12px; background: #fff7ed; border: 1px solid #e6d5c3; border-radius: 12px;">
+                      <summary style="cursor: pointer; font-weight: bold; color: #8b6d51;">
+                        查看玩家提問時的程式碼
+                      </summary>
+                      ${
+                        chat.code_snapshot == null
+                          ? `<p style="color: #8f7f7a;">此則為舊紀錄，當時沒有保存程式碼。</p>`
+                          : `
+                            <p style="font-weight: bold;">AI 實際看到的程式碼</p>
+                            <pre style="overflow-x: auto; padding: 12px; background: #fdfaf7; border-radius: 8px;"><code>${escapeAuditHtml(chat.ai_seen_code || "當時沒有輸入程式碼")}</code></pre>
+
+                            ${
+                              chat.code_snapshot !== chat.ai_seen_code
+                                ? `
+                                  <p style="font-weight: bold;">玩家當時的完整程式碼</p>
+                                  <pre style="overflow-x: auto; padding: 12px; background: #fdfaf7; border-radius: 8px;"><code>${escapeAuditHtml(chat.code_snapshot)}</code></pre>
+                                `
+                                : ""
+                            }
+
+                            <p style="font-weight: bold;">當次編譯診斷</p>
+                            <pre style="overflow-x: auto; white-space: pre-wrap; padding: 12px; background: #fdfaf7; border-radius: 8px;">${escapeAuditHtml(chat.ai_seen_error || "無明顯報錯")}</pre>
+                          `
+                      }
+                    </details>
+                  `;
                   return `
                     <div style="border-bottom: 1px solid #e2d8d5; padding-bottom: 6px; margin-bottom: 6px;">
                       <div style="font-size: 0.85rem; color: var(--muted); margin-bottom: 2px; display: flex; align-items: center; gap: 8px;">
@@ -905,7 +1042,8 @@ document.addEventListener('click', async (e) => {
                         <span>|</span>
                         <span style="font-family: monospace;">${timeOnly}</span>
                       </div>
-                      <div style="font-size: 0.95rem; line-height: 1.4; color: var(--text-title); white-space: pre-wrap; word-break: break-all;">${cleanMsg.trim()}</div>
+                      <div style="font-size: 0.95rem; line-height: 1.4; color: var(--text-title); white-space: pre-wrap; word-break: break-all;">${escapeAuditHtml(cleanMsg.trim())}</div>
+                      ${auditHtml}
                     </div>
                   `;
                 }).join('')}
@@ -932,6 +1070,21 @@ document.addEventListener('click', async (e) => {
 // 綁定關閉 Modal 的行為
 document.getElementById('closeChatModal').addEventListener('click', () => {
   document.getElementById('chatModal').style.display = 'none';
+});
+document.getElementById('closePlayerDetailModal').addEventListener('click', () => {
+  document.getElementById('playerDetailModal').style.display = 'none';
+});
+
+document.getElementById('playerDetailModal').addEventListener('click', event => {
+  if (event.target.id === 'playerDetailModal') {
+    document.getElementById('playerDetailModal').style.display = 'none';
+  }
+});
+
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    document.getElementById('playerDetailModal').style.display = 'none';
+  }
 });
 document.getElementById('chatModal').addEventListener('click', (e) => {
   if (e.target === document.getElementById('chatModal')) {

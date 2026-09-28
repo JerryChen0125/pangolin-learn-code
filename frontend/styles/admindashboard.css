@@ -629,3 +629,181 @@ table tbody tr:hover {
   from { opacity: 0; transform: translateY(-8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* 玩家分析與 AI 對話：固定於側欄可視高度，表格自行捲動 */
+#playerView,
+#chatView {
+  height: calc(100dvh - 56px);
+  min-height: 540px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+#playerView .player-table-panel,
+#chatView .player-table-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#playerView .table-wrap,
+#chatView .table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#playerView thead th,
+#chatView thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fdfaf7;
+}
+
+#playerView th[data-sort] {
+  cursor: pointer;
+  user-select: none;
+}
+
+#playerView tbody tr:focus-visible {
+  outline: 2px solid #a88d6c;
+  outline-offset: -2px;
+}
+
+#chatView tbody tr {
+  cursor: default;
+}
+
+.list-meta,
+.list-pagination {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.list-pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.pagination-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.pagination-buttons .ghost-btn,
+#chatView .btn-view-player-chat {
+  padding: 7px 14px;
+  font-size: 0.88rem;
+}
+
+.pagination-buttons button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.player-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.player-rate-bar {
+  display: inline-block;
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: #f0e6dc;
+}
+
+.player-rate-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #81ad99;
+}
+
+/* 玩家詳情：取代原本的右側固定欄位 */
+.admin-modal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  padding: 20px;
+  align-items: center;
+  justify-content: center;
+  background: rgba(93, 77, 74, 0.6);
+  backdrop-filter: blur(4px);
+}
+
+.admin-modal-card {
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: hidden;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-xl);
+  background: #fffaf8;
+  box-shadow: var(--shadow);
+}
+
+.admin-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.admin-modal-header h3 {
+  margin: 0;
+  color: var(--text-title);
+}
+
+.admin-modal-header button {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.admin-modal .detail-card {
+  min-height: 0;
+  overflow-y: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+
+@media (max-width: 720px) {
+  #playerView,
+  #chatView {
+    height: auto;
+    min-height: 0;
+  }
+
+  #playerView .player-table-panel,
+  #chatView .player-table-panel {
+    min-height: 420px;
+  }
+
+  .admin-modal {
+    padding: 10px;
+  }
+
+  .admin-modal-card {
+    max-height: calc(100dvh - 20px);
+  }
+}
