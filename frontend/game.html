@@ -104,7 +104,8 @@
             <div class="bottom-area" id="bottom-area">
                 <!-- 底部 Tabs -->
                 <div class="tabs">
-                    <button class="tab-btn active" data-target="tab-judge" id="btn-tab-judge">Judge結果</button>
+                    <button class="tab-btn active" data-target="tab-io" id="btn-tab-io">輸入/輸出</button>
+                    <button class="tab-btn" data-target="tab-judge" id="btn-tab-judge">判題結果</button>
                     <button class="tab-btn" data-target="tab-detect" id="btn-tab-detect">偵測問題</button>
                     <button class="tab-btn" data-target="tab-ai-detect" id="btn-tab-ai-detect">AI即時偵測</button>
                     <button class="tab-btn" data-target="tab-visualize" id="btn-tab-visualize">程式視覺化</button>
@@ -113,10 +114,40 @@
                      底部 Tab 內容
                      ========================= -->
                 <div class="tab-content bottom-tab-content">
+                    <!-- 輸入／輸出 -->
+                    <div id="tab-io" class="tab-pane io-tab-pane active">
+                        <div class="io-workspace">
+                            <!-- 右上角：執行狀態與按鈕 -->
+                            <div class="io-header">
+                                <label class="io-label" for="custom-run-input">測試輸入</label>
+
+                                <span id="custom-run-status" class="io-status" role="status">
+                                    尚未執行
+                                </span>
+
+                                <button type="button" id="btn-run-custom" class="io-run-btn">
+                                    執行程式
+                                </button>
+                            </div>
+
+                            <textarea
+                                id="custom-run-input"
+                                class="io-input"
+                                rows="3"
+                                maxlength="8192"
+                                spellcheck="false"
+                                placeholder="自由測試，不計入通關。請輸入測試資料，不需要輸入可留空。"
+                            ></textarea>
+
+                            <!-- 執行結果 -->
+                            <div class="io-output-label">程式輸出</div>
+                            <pre id="custom-run-output" class="io-output" tabindex="0">執行後會在這裡顯示結果。</pre>
+                        </div>
+                    </div>
                     <!-- =========================
                          Judge結果
                          ========================= -->
-                    <div id="tab-judge" class="tab-pane active">
+                    <div id="tab-judge" class="tab-pane">
                         <div class="bottom-tab-card">
                             <div class="judge-empty-state">
                                 <div class="judge-empty-content">

@@ -707,7 +707,7 @@ body {
 .mascot-anim { width: 100px; height: 100px; pointer-events: none; }
 
 /* =========================================
-   Galgame 互動覆蓋層樣式 (櫻花遊戲風優化)
+   Galgame 互動覆蓋層樣式 
    ========================================= */
 .galgame-overlay {
     position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
@@ -962,7 +962,7 @@ body.theme-dark #theme-selector {
 }
 
 /* =========================================
-   🚀 執行判題按鈕樣式 (立體遊戲感 - 亮眼草綠色)
+    執行判題按鈕樣式 (立體遊戲感 - 亮眼草綠色)
    ========================================= */
 .play-btn {
     background: #88d47e; /*  提高亮度的開心果草綠色，更吸睛 */
@@ -1046,7 +1046,7 @@ body.theme-dark .play-btn {
     z-index: 1;
 }
 /* =========================================
-   🚀 開啟程式視覺化 CTA
+    開啟程式視覺化 CTA
    ========================================= */
 .vis-open-btn {
     position: relative;
@@ -1745,31 +1745,6 @@ body.theme-dark .play-btn {
 
 
 /* =========================================
-   小螢幕適配
-   ========================================= */
-
-@media (max-width: 600px) {
-
-    .settings-dialog {
-        width: 94%;
-        padding: 35px 22px 28px;
-    }
-
-    .settings-row {
-        padding: 15px;
-    }
-
-    .settings-label {
-        font-size: 1rem;
-    }
-
-    #settings-overlay #theme-selector,
-    .settings-action-btn {
-        min-width: 125px;
-    }
-}
-
-/* =========================================
     Judge 尚未執行狀態
    ========================================= */
 
@@ -1878,10 +1853,24 @@ body.theme-dark .play-btn {
    ========================================= */
 
 #tab-judge,
-#tab-detect,
 #tab-visualize {
     height: 100%;
     overflow: hidden !important;
+}
+
+/* 偵測問題：允許垂直捲動 */
+#tab-detect {
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden;
+}
+
+/* 錯誤訊息過長時自動換行 */
+#tab-detect > pre {
+    flex-shrink: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 /* Judge 內容置中 */
@@ -2516,4 +2505,496 @@ body.theme-dark .play-btn {
     letter-spacing: 0.3px;
 
     padding: 18px 22px !important;
+}
+
+/* =========================================
+   輸入／輸出頁籤
+   ========================================= */
+
+/* 恢復底部原本的上下排列布局 */
+.bottom-area {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* 頁籤過多時，允許水平捲動 */
+.bottom-area > .tabs {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scrollbar-width: thin;
+}
+
+.bottom-area > .tabs .tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* 底部頁籤內容區 */
+.bottom-area > .bottom-tab-content {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* =========================================
+   輸入／輸出主要容器
+   ========================================= */
+
+#tab-io {
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+}
+
+.io-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+
+    padding: 4px;
+    overflow-y: auto;
+}
+
+/* =========================================
+   標題與執行狀態
+   ========================================= */
+
+.io-header {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.io-header .io-label {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.io-header .io-status {
+    margin-left: auto;
+}
+
+
+
+.io-status {
+    color: #8f7f7a;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.io-status[data-state="success"] {
+    color: #27804b;
+}
+
+.io-status[data-state="error"] {
+    color: #c2414b;
+}
+
+/* =========================================
+   輸入與輸出標籤
+   ========================================= */
+
+.io-label,
+.io-output-label {
+    display: block;
+    flex-shrink: 0;
+
+    color: #746158;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* =========================================
+   程式輸入區 stdin
+   ========================================= */
+
+.io-input {
+    display: block;
+    flex-shrink: 0;
+
+    width: 100%;
+    min-height: 55px;
+    max-height: 180px;
+
+    padding: 10px 12px;
+
+    border: 1px solid #dfd1c2;
+    border-radius: 8px;
+
+    background: #fffdfb;
+    color: #372e2b;
+
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+
+    resize: vertical;
+    outline: none;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.io-input::placeholder {
+    color: #a79a90;
+}
+
+.io-input:focus {
+    border-color: #b79d7a;
+    box-shadow: 0 0 0 3px rgba(183, 157, 122, 0.12);
+}
+
+/* =========================================
+   執行按鈕與提示
+   ========================================= */
+
+.io-run-btn {
+    flex-shrink: 0;
+
+    padding: 8px 16px;
+
+    border: 1px solid #bb9d79;
+    border-radius: 8px;
+
+    background: #f2e8dc;
+    color: #684b36;
+
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.io-run-btn:hover {
+    background: #e8d7c3;
+    border-color: #a98861;
+}
+
+.io-run-btn:active {
+    background: #dec8ae;
+}
+
+.io-run-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* =========================================
+   執行結果 stdout / stderr
+   ========================================= */
+
+.io-output {
+    display: block;
+    flex: 1;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 65px;
+
+    margin: 0;
+    padding: 12px 14px;
+
+    overflow: auto;
+
+    border: 1px solid #39414d;
+    border-radius: 8px;
+
+    background: #20242b;
+    color: #f4f1e9;
+
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    font-weight: 400;
+
+    /* 保留金字塔等題目的空白、縮排和換行 */
+    white-space: pre;
+    tab-size: 4;
+}
+
+/* =========================================
+   鍵盤操作
+   ========================================= */
+
+.io-run-btn:focus-visible,
+.io-output:focus-visible {
+    outline: 2px solid #b79d7a;
+    outline-offset: 2px;
+}
+
+/* =========================================
+   右下角穿山甲：微光與限時提示
+   ========================================= */
+
+/* 固定穿山甲的範圍，避免提示框消失後位置改變 */
+.mascot-container {
+    width: 100px;
+    height: 100px;
+    filter: none;
+}
+
+/* 提示框：不佔用穿山甲本身的排列空間 */
+.mascot-container .speech-bubble {
+    position: absolute;
+    bottom: calc(100% + 12px);
+    right: 0;
+
+    width: max-content;
+    margin: 0;
+
+    white-space: nowrap;
+    pointer-events: none;
+
+    /* 前 4.5 秒顯示，最後 0.5 秒淡出 */
+    animation: mascot-hint-hide 5s linear forwards;
+}
+
+@keyframes mascot-hint-hide {
+    0%, 90% {
+        opacity: 1;
+        visibility: visible;
+    }
+
+    100% {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+/* 穿山甲本身持續微微發光 */
+.mascot-container .mascot-anim {
+    animation: mascot-soft-glow 3s ease-in-out infinite;
+}
+
+@keyframes mascot-soft-glow {
+    0%, 100% {
+        filter:
+            drop-shadow(0 0 4px rgba(255, 182, 193, 0.35));
+    }
+
+    50% {
+        filter:
+            drop-shadow(0 0 11px rgba(255, 182, 193, 0.75));
+    }
+}
+
+/* 減少動態效果時，保留靜態微光 */
+@media (prefers-reduced-motion: reduce) {
+    .mascot-container .mascot-anim {
+        animation: none;
+
+        filter:
+            drop-shadow(0 0 6px rgba(255, 182, 193, 0.5));
+    }
+}
+
+/* =========================================
+   AI 選擇題：左右雙欄
+   ========================================= */
+
+.galgame-dialog.quiz-layout {
+    width: min(1020px, calc(100vw - 60px));
+    max-width: 1020px;
+
+    height: min(540px, 76vh);
+    max-height: 76vh;
+
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    grid-template-rows: 76px minmax(0, 1fr);
+
+    grid-template-areas:
+        "title title"
+        "question options";
+
+    column-gap: 24px;
+    row-gap: 16px;
+
+    padding: 26px 32px 28px;
+
+    align-items: stretch;
+    text-align: left;
+}
+
+/* 穿山甲：縮小並移入對話框左上角 */
+.quiz-layout .galgame-mascot {
+    position: absolute;
+
+    top: 14px;
+    left: 24px;
+
+    width: 90px;
+    height: 90px;
+
+    margin: 0;
+    z-index: 2;
+
+    pointer-events: none;
+}
+
+/* 標題 */
+.quiz-layout .dialog-name {
+    grid-area: title;
+
+    justify-self: center;
+    align-self: center;
+
+    margin: 0;
+    padding: 6px 22px;
+
+    font-size: 1.55rem;
+
+    background: #fff0f3;
+    border-radius: 18px;
+
+    color: #c92966;
+    text-shadow: none;
+}
+
+/* 關閉按鈕 */
+.quiz-layout .close-dialog-btn {
+    top: 18px;
+    right: 20px;
+    z-index: 3;
+}
+
+/* 左側：題目 */
+.quiz-layout .dialog-text {
+    grid-area: question;
+
+    width: 100%;
+    height: 100%;
+
+    min-height: 0;
+    max-height: none;
+
+    margin: 0;
+    padding: 18px 20px;
+
+    background: #fffdfa;
+    border: 1px solid #eedfd7;
+    border-radius: 16px;
+
+    color: #5c4b51;
+
+    font-size: 1.1rem;
+    line-height: 1.8;
+    text-align: left;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* 右側：選項 */
+.quiz-layout .dialog-choices {
+    grid-area: options;
+
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+
+    align-items: stretch;
+    justify-content: flex-start;
+
+    width: 100%;
+    height: 100%;
+
+    min-height: 0;
+
+    gap: 12px;
+    margin: 0;
+    padding: 2px 6px 8px 2px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* 選項按鈕：改成簡潔卡片 */
+.quiz-layout .choice-btn.unified-btn {
+    display: block;
+
+    width: 100%;
+    min-width: 0;
+    min-height: 52px;
+    flex: 0 0 auto;
+
+    padding: 13px 18px;
+
+    background: #ffffff;
+    border: 1px solid #eadbd6;
+    border-left: 4px solid #dca5b4;
+    border-radius: 12px;
+
+    color: #765a55;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.7;
+    text-align: left;
+
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: anywhere;
+
+    box-shadow: 0 2px 7px rgba(92, 75, 81, 0.05);
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+.quiz-layout .choice-btn.unified-btn code {
+    display: inline;
+    white-space: normal;
+
+    font-family: Consolas, monospace;
+    font-size: 1em;
+
+    overflow-wrap: anywhere;
+}
+
+/* 滑鼠移入 */
+.quiz-layout .choice-btn.unified-btn:hover {
+    background: #fff4f6;
+
+    color: #b83263;
+
+    border-color: #e6b5c1;
+    border-left-color: #d96b94;
+
+    transform: translateX(3px);
+
+    box-shadow: 0 3px 10px rgba(216, 27, 96, 0.08);
+}
+
+/* 按下 */
+.quiz-layout .choice-btn.unified-btn:active {
+    transform: translateX(1px);
+    box-shadow: none;
 }

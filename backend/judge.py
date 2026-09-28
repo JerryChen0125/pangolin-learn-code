@@ -24,7 +24,7 @@ def run_custom_code(code: str, custom_input: str = ""):
         response = requests.post(
             f"{JUDGE_URL}/run-custom", 
             json={"code": code, "custom_input": custom_input}, 
-            timeout=5
+            timeout=16
         )
         return response.json()
     except Exception as e:

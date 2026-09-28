@@ -470,13 +470,20 @@ function triggerProactiveHelp(aiData) {
     const dialogText = document.getElementById('dialog-text');
     const dialogChoices = document.querySelector('.dialog-choices');
 
-    function updateDialog(text, choices) {
+    function updateDialog(text, choices, isQuiz = false) {
         if (!dialogText || !dialogChoices) return;
-        dialogText.innerHTML = text; 
-        dialogChoices.innerHTML = ''; 
+
+        // 只有 AI 選擇題才啟用左右雙欄
+        galOverlay
+            ?.querySelector('.galgame-dialog')
+            ?.classList.toggle('quiz-layout', isQuiz);
+
+        dialogText.innerHTML = text;
+        dialogChoices.innerHTML = '';
+
         choices.forEach(choice => {
             const btn = document.createElement('button');
-            btn.className = `choice-btn unified-btn`;
+            btn.className = 'choice-btn unified-btn';
             btn.innerHTML = choice.text;
             btn.onclick = choice.onClick;
             dialogChoices.appendChild(btn);
@@ -612,7 +619,7 @@ function triggerProactiveHelp(aiData) {
                                 closeDialog();
                                 document.querySelector('[data-target="tab-ai"]')?.click();
                             } else {
-                                updateDialog(data.question, formattedChoices);
+                                updateDialog(data.question, formattedChoices, true);
                             }
                         }
                     }
@@ -620,12 +627,104 @@ function triggerProactiveHelp(aiData) {
             }
         }));
 
-        updateDialog(data.question, formattedChoices);
+        updateDialog(data.question, formattedChoices, true);
     }
 
     const mascotBtn = document.getElementById('mascot-btn');
     if (mascotBtn) mascotBtn.addEventListener('click', () => triggerGuidance());
 
+    // ==========================================
+    // 自由執行：與正式 Judge 判題分開
+    // ==========================================
+    const customRunButton = document.getElementById('btn-run-custom');
+    const customRunInput = document.getElementById('custom-run-input');
+    const customRunOutput = document.getElementById('custom-run-output');
+    const customRunStatus = document.getElementById('custom-run-status');
+
+    let customRunBusy = false;
+
+    customRunButton?.addEventListener('click', async () => {
+        if (customRunBusy) return;
+
+        const code = editor.getValue();
+
+        if (!code.trim()) {
+            customRunOutput.textContent = '請先撰寫程式碼。';
+            customRunStatus.textContent = '沒有程式碼';
+            customRunStatus.dataset.state = 'error';
+            return;
+        }
+
+        customRunBusy = true;
+        customRunButton.disabled = true;
+
+        customRunStatus.textContent = '執行中…';
+        customRunStatus.dataset.state = '';
+        customRunOutput.textContent = '正在編譯並執行程式…';
+
+        try {
+            const res = await fetch('/api/run', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include',
+                body: JSON.stringify({
+                    code,
+                    custom_input: customRunInput.value
+                })
+            });
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const result = await res.json();
+            const blocks = [];
+
+            if (result.stdout) {
+                blocks.push(`[stdout]\n${result.stdout}`);
+            }
+
+            if (result.stderr) {
+                blocks.push(`[stderr]\n${result.stderr}`);
+            }
+
+            if (!blocks.length && result.output) {
+                blocks.push(result.output);
+            }
+
+            if (!blocks.length) {
+                blocks.push('（程式沒有輸出）');
+            }
+
+            customRunOutput.textContent = blocks.join('\n\n');
+
+            const success = result.status === 'success';
+
+            customRunStatus.dataset.state = success ? 'success' : 'error';
+
+            const exit = result.exit_code == null
+                ? ''
+                : ` · 結束碼 ${result.exit_code}`;
+
+            customRunStatus.textContent =
+                `${success ? '執行完成' : '執行失敗'}${exit}`;
+
+        } catch (err) {
+            console.error('自由執行失敗', err);
+
+            customRunOutput.textContent =
+                '執行服務連線失敗，請稍後重試。';
+
+            customRunStatus.textContent = '連線失敗';
+            customRunStatus.dataset.state = 'error';
+
+        } finally {
+            customRunBusy = false;
+            customRunButton.disabled = false;
+        }
+    });
     // ==========================================
     // 6. 執行判題
     // ==========================================
@@ -690,11 +789,11 @@ function triggerProactiveHelp(aiData) {
 
             if (data.status === 'success') {
                 if (judgeBox) {
-    judgeBox.innerHTML = resultTiltHTML(`✅ ${escapeHTML(data.user_output)}`);
+    judgeBox.textContent = '✅';
 }
 
 if (detectBox) {
-    detectBox.innerHTML = resultTiltHTML("程式碼無語法錯誤！");
+    detectBox.textContent = "程式碼無語法錯誤！";
 }
                 
                 currentRawError = "";
@@ -1001,15 +1100,30 @@ if (themeSelector) {
 
         openDialog();
         const closeBtn = document.getElementById('close-dialog-btn');
-        if (closeBtn) closeBtn.style.display = 'none';
+        if (closeBtn) closeBtn.style.display = '';
 
-        updateDialog("🎉 太神啦！恭喜你成功通過這關！🎉<br>你的程式碼邏輯非常完美，<br>準備好前往下一關了嗎？", [
-            { text: "回到關卡選擇", type: "yes", onClick: () => {
-                editor.setValue("#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}", 1);
-                localStorage.removeItem(codeKey);
-                window.location.href = 'level_under.html'; 
-            }}
-        ]);
+        updateDialog(
+            "🎉 太神啦！恭喜你成功通過這關！🎉<br>準備好前往下一關了嗎？",
+            [
+                {
+                    text: "查看本關結果",
+                    type: "no",
+                    onClick: () => closeDialog()
+                },
+                {
+                    text: "回到關卡選擇",
+                    type: "yes",
+                    onClick: () => {
+                        editor.setValue(
+                            "#include <stdio.h>\n\nint main() {\n    // 請在這裡開始撰寫程式碼\n    \n    return 0;\n}\n",
+                            1
+                        );
+                        localStorage.removeItem(codeKey);
+                        window.location.href = 'level_under.html';
+                    }
+                }
+            ]
+        );
     }
 
     // ==========================================

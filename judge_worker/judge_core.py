@@ -112,45 +112,103 @@ def check_code_security(code: str) -> dict:
     return {"status": "safe"}
 
 def run_custom_code(code: str, custom_input: str = ""):
-    """單純編譯並執行程式碼，給 Terminal 測試用"""
+    """自由執行：預先傳入 stdin，回傳 stdout、stderr 和結束碼。"""
+
+    MAX_DISPLAY_BYTES = 65536
+
     sec_check = check_code_security(code)
-    if sec_check["status"] != "safe": return sec_check
-    
+
+    if sec_check["status"] != "safe":
+        return {
+            "status": "error",
+            "stdout": "",
+            "stderr": sec_check.get("output", "安全檢查未通過"),
+            "exit_code": None
+        }
+
     with tempfile.TemporaryDirectory() as temp_dir:
         source_path = os.path.join(temp_dir, "main.c")
         exec_path = os.path.join(temp_dir, "main")
 
-        with open(source_path, "w", encoding="utf-8") as f:
-            f.write(code)
+        with open(source_path, "w", encoding="utf-8") as source:
+            source.write(code)
 
-        #  1. 編譯程式碼：加上 timeout 與 preexec_fn 防禦編譯炸彈
+        # 編譯
         try:
-            compile_process = subprocess.run(
-                ["gcc", source_path, "-o", exec_path], 
-                capture_output=True, 
-                text=True, 
-                timeout=10, 
+            compiled = subprocess.run(
+                ["gcc", source_path, "-o", exec_path],
+                capture_output=True,
+                text=True,
+                timeout=10,
                 preexec_fn=set_compile_limits
             )
         except subprocess.TimeoutExpired:
-            return {"status": "error", "output": "編譯超時：系統判定為惡意編譯攻擊"}
+            return {
+                "status": "timeout",
+                "stdout": "",
+                "stderr": "編譯超時。",
+                "exit_code": None
+            }
 
-        if compile_process.returncode != 0:
-            return {"status": "error", "output": f"編譯錯誤:\n{compile_process.stderr}"}
+        if compiled.returncode != 0:
+            return {
+                "status": "compile_error",
+                "stdout": "",
+                "stderr": compiled.stderr[:MAX_DISPLAY_BYTES],
+                "exit_code": compiled.returncode
+            }
 
-        #  2. 關鍵解鎖：因為等一下要用 nobody 路人身分執行，
-        # 必須開放這個暫存資料夾的權限，否則 nobody 會進不來！
         os.chmod(temp_dir, 0o755)
         os.chmod(exec_path, 0o755)
 
-        # 3. 執行並塞入使用者的自訂輸入
-        try:
-            run_process = subprocess.run([exec_path], input=custom_input, capture_output=True, text=True, timeout=3, preexec_fn=set_process_limits)
-            if run_process.returncode != 0:
-                return {"status": "error", "output": f"執行錯誤:\n{run_process.stderr}"}
-            return {"status": "success", "output": run_process.stdout}
-        except subprocess.TimeoutExpired:
-            return {"status": "error", "output": "Time Limit Exceeded (執行超時超過 3 秒)"}
+        # 將 stdout、stderr 寫入受檔案大小限制的暫存檔
+        with tempfile.TemporaryFile() as out_file, \
+             tempfile.TemporaryFile() as err_file:
+
+            try:
+                result = subprocess.run(
+                    [exec_path],
+                    input=custom_input,
+                    text=True,
+                    stdout=out_file,
+                    stderr=err_file,
+                    timeout=3,
+                    preexec_fn=set_process_limits
+                )
+            except subprocess.TimeoutExpired:
+                return {
+                    "status": "timeout",
+                    "stdout": "",
+                    "stderr": "執行超時（超過 3 秒）。",
+                    "exit_code": None
+                }
+
+            def read_capped(file):
+                file.seek(0)
+                raw = file.read(MAX_DISPLAY_BYTES + 1)
+
+                truncated = len(raw) > MAX_DISPLAY_BYTES
+
+                text = raw[:MAX_DISPLAY_BYTES].decode(
+                    "utf-8",
+                    errors="replace"
+                )
+
+                if truncated:
+                    text += "\n…（輸出過長，已截斷）"
+
+                return text
+
+            stdout = read_capped(out_file)
+            stderr = read_capped(err_file)
+
+            return {
+                "status": "success" if result.returncode == 0 else "error",
+                "stdout": stdout,
+                "stderr": stderr,
+                "exit_code": result.returncode,
+                "output": stdout if result.returncode == 0 else stderr
+            }
 
 
 def run_c_code(code, timeout_seconds=2):

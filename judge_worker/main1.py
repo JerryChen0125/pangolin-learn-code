@@ -7,6 +7,7 @@ app = FastAPI()
 
 class CodeRequest(BaseModel):
     code: str
+    custom_input: str = ""
     testcases: list = []
 
 @app.post("/run-judge")
@@ -23,6 +24,12 @@ def run_trace(req: CodeRequest):
 # 自訂終端機路由
 @app.post("/run-custom")
 def run_custom(req: CodeRequest):
+    if len(req.code) > 30000 or len(req.custom_input) > 8192:
+        return {
+            "status": "error",
+            "output": "程式碼或輸入資料過長。"
+        }
+
     return judge_core.run_custom_code(req.code, req.custom_input)
 
 # 即時語法檢查路由
