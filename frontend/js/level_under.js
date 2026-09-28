@@ -102,7 +102,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     // 取得當前網址標籤參數
     const urlParams = new URLSearchParams(window.location.search);
-    let activeLabel = urlParams.get('label') || 'all';
+    let activeLabel = urlParams.get('label') || '';
 
     // 取得主題分類選單
     async function fetchAndRenderLabels() {
@@ -114,18 +114,21 @@ document.addEventListener("DOMContentLoaded", async () => {
             const res = await fetch('/api/levels/labels', { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
-                let rawLabels = data.labels || [];
+                const rawLabels = (data.labels || []).filter(item =>
+                    typeof item.label === 'string' && item.label.trim() &&
+                    item.label.trim().toLowerCase() !== 'all'
+                );
                 
                 rawLabels.sort((a, b) => getOrderIndex(a.label) - getOrderIndex(b.label));
 
-                const totalAll = rawLabels.reduce((acc, item) => acc + (item.total || 0), 0);
-                const completedAll = rawLabels.reduce((acc, item) => acc + (item.completed || 0), 0);
-
-                const allTab = document.createElement('button');
-                allTab.className = `label-tab ${activeLabel.toLowerCase() === 'all' ? 'active' : ''}`;
-                allTab.innerHTML = `<span>🌟 全部主題</span> <span class="label-badge">${completedAll}/${totalAll}</span>`;
-                allTab.addEventListener('click', () => switchLabel('all'));
-                labelBar.appendChild(allTab);
+                const selectedLabel = rawLabels.find(item =>
+                    item.label.toLowerCase() === activeLabel.toLowerCase()
+                );
+                activeLabel = selectedLabel?.label || rawLabels[0]?.label || '';
+                const currentUrl = new URL(window.location.href);
+                if (activeLabel) currentUrl.searchParams.set('label', activeLabel);
+                else currentUrl.searchParams.delete('label');
+                window.history.replaceState(null, '', currentUrl);
 
                 rawLabels.forEach(item => {
                     const labelName = item.label;
@@ -139,17 +142,19 @@ document.addEventListener("DOMContentLoaded", async () => {
                     labelBar.appendChild(tab);
                 });
             }
+            else throw new Error('無法載入主題分類');
         } catch (e) {
+            activeLabel = '';
             console.error("載入主題分類失敗", e);
         }
     }
 
-    function switchLabel(label) {
+    async function switchLabel(label) {
         activeLabel = label;
         const newUrl = `${window.location.pathname}?label=${encodeURIComponent(label)}`;
         window.history.pushState({ path: newUrl }, '', newUrl);
-        fetchAndRenderLabels();
-        loadAndRenderLevels();
+        await fetchAndRenderLabels();
+        await loadAndRenderLevels();
     }
 
     let levelsData = [];
@@ -158,10 +163,14 @@ document.addEventListener("DOMContentLoaded", async () => {
         const mapContainer = document.getElementById('map-container');
         if (mapContainer) mapContainer.innerHTML = '';
 
+        if (!activeLabel) {
+            levelsData = [];
+            renderMap();
+            return;
+        }
+
         try {
-            const endpoint = (activeLabel && activeLabel !== 'all') 
-                ? `/api/levels?label=${encodeURIComponent(activeLabel)}` 
-                : '/api/levels';
+            const endpoint = `/api/levels?label=${encodeURIComponent(activeLabel)}`;
             
             const response = await fetch(endpoint, { credentials: 'include' });
             if (response.status === 401) {
@@ -244,6 +253,11 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (maskPathInner) maskPathInner.setAttribute('d', pathD);
         if (pathLine) pathLine.setAttribute('d', pathD);
 
+        if (!activeLabel) {
+            mapContainer.textContent = '目前沒有可顯示的分類題目';
+            return;
+        }
+
         // 吉祥物動畫
         const pangolin = document.createElement('div');
         pangolin.className = 'pangolin';
@@ -317,7 +331,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         startBtn.addEventListener('click', () => {
             if (activeLevelData) {
                 const passId = activeLevelData.id || activeLevelData.level_id;
-                window.location.href = `game.html?level=${passId}`;
+                const gameParams = new URLSearchParams({
+                    level: passId,
+                    display: activeLevelData.displayIndex,
+                    label: activeLabel
+                });
+                window.location.href = `game.html?${gameParams}`;
             }
         });
     }
