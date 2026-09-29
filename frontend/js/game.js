@@ -1544,14 +1544,20 @@ if (themeSelector) {
                 btnVisNext.disabled = true;
                 visStepIndicator.innerText = "載入中...";
 
-                // 將真正的 currentLevelInputData 傳給後端！
+                // 優先使用玩家在「輸入/輸出」填寫的測資
+                // 如果沒有填寫，就使用關卡第一筆範例測資
+                const traceInput = customRunInput?.value.trim()
+                    ? customRunInput.value
+                    : currentLevelInputData;
+
+                // 將選定的測資傳給後端
                 fetch('/api/trace', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     credentials: 'include',
-                    body: JSON.stringify({ 
+                    body: JSON.stringify({
                         code: codeStr,
-                        input_data: currentLevelInputData 
+                        input_data: traceInput
                     })
                 })
                 .then(res => res.json())
@@ -1580,9 +1586,14 @@ if (themeSelector) {
 
     if (closeVisBtn) closeVisBtn.addEventListener('click', () => {
         if (visOverlay) {
+            // 關閉視窗時，停止正在進行的自動播放
+            if (isVisPlaying) {
+                toggleVisPlay();
+            }
+
             visOverlay.classList.remove('active');
             if (visPointerAnim) {
-                visPointerAnim.destroy(); 
+                visPointerAnim.destroy();
                 visPointerAnim = null;
             }
         }
