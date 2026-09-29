@@ -1163,6 +1163,24 @@ if (themeSelector) {
     let visPointerAnim = null;
     let isVisPlaying = false; 
     let visPlayInterval = null;
+    // ==========================================
+    // 程式視覺化：陣列顯示設定規則
+    // ==========================================
+    // 1. 所有陣列預設顯示前 8 個元素。
+    // 2. 未確認初始化的元素顯示「?」，不顯示記憶體殘值。
+    // 3. 超過顯示範圍的元素，以省略文字表示。
+    // 4. 如果省略範圍內有元素變化，最多額外顯示 8 格。
+    // 5. 有效的 char 字串顯示字串摘要及必要的 \0 結尾。
+    // 6. 同一步有太多元素變化時，未顯示的部分仍保留省略提示。
+    // 7. 前端顯示上限不影響後端已取得的陣列追蹤資料。
+    // ==========================================
+
+    const MAX_VISIBLE_ARRAY_CELLS = 8;
+    const MAX_EXTRA_CHANGED_CELLS = 8;
+
+    // 記憶體動畫最多列出 4 項變化，其餘以摘要表示。
+    // 此限制只影響上方提示文字，不影響記憶體追蹤資料。
+    const MAX_MEMORY_CHANGE_NOTICES = 4;
 
     function initVisualizerEditor() {
         if (!visualizerEditor && visCodeEditorContainer) {
@@ -1243,8 +1261,33 @@ if (themeSelector) {
                     indicatorText = `印出：<span style="color:#16a34a; font-weight:900; background: #f0fdf4; padding: 2px 8px; border-radius: 6px; border: 1px solid #bbf7d0; display: inline-block; vertical-align: top;">${visualOutput}</span>`;
                 }
             } else if (changes.length > 0) {
-                // 如果沒印東西但變數有變，顯示變數變化
-                indicatorText = ` ${changes.join('，')}`;
+                // ==========================================
+                // 記憶體動畫：變化文字顯示規則
+                // ==========================================
+                // 1. 最多顯示前 4 項變化。
+                // 2. 其餘變化只顯示省略數量。
+                // 3. 單獨修改的元素仍完整顯示。
+                // 4. 不影響下方陣列格子的顯示與追蹤。
+                // ==========================================
+
+                const visibleChanges = changes.slice(
+                    0,
+                    MAX_MEMORY_CHANGE_NOTICES
+                );
+
+                const omittedCount =
+                    changes.length - visibleChanges.length;
+
+                indicatorText = visibleChanges.join('，');
+
+                if (omittedCount > 0) {
+                    indicatorText += `
+                        <span style="color: #888; font-weight: normal;">
+                            ，另有 ${omittedCount} 項變化已省略，
+                            詳細內容請查看下方記憶體
+                        </span>
+                    `;
+                }
             } else {
                 // 兩者皆無，顯示執行行號
                 indicatorText = `✅ 剛執行完第 ${activeLine} 行`;
@@ -1304,17 +1347,228 @@ if (themeSelector) {
             Object.keys(state).forEach(key => {
                 const val = state[key];
                 if (Array.isArray(val)) {
-                    let cellsHtml = val.map((item, idx) => `
-                        <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
-                            <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
-                            <div id="vis-arr-${key}-${idx}" style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap; transition: all 0.3s;">${item}</div>
-                        </div>
-                    `).join('');
+                    // 預設只顯示前 8 格
+                    const previewCount = Math.min(
+                        MAX_VISIBLE_ARRAY_CELLS,
+                        val.length
+                    );
+
+                    const visibleIndices = new Set(
+                        Array.from({ length: previewCount }, (_, i) => i)
+                    );
+
+                    const prevArray = stepIndex > 0
+                        ? dynamicTraceData[stepIndex - 1].state?.[key]
+                        : null;
+
+                    // 找出前 8 格以外、在這一步發生變化的元素
+                    const changedOutside = [];
+
+                    if (Array.isArray(prevArray)) {
+                        for (
+                            let i = MAX_VISIBLE_ARRAY_CELLS;
+                            i < val.length;
+                            i++
+                        ) {
+                            if (prevArray[i] !== val[i]) {
+                                changedOutside.push(i);
+                            }
+                        }
+                    }
+
+                    // ==========================================
+                    // 字元陣列：辨識有效的 C 字串
+                    // ==========================================
+                    const isCharArray =
+                        stepData.array_types?.[key] === "char";
+
+                    let stringSummaryHtml = "";
+                    let terminatorIndex = -1;
+
+                    if (isCharArray) {
+                        terminatorIndex = val.indexOf("'\\0'");
+
+                        if (terminatorIndex >= 0) {
+                            // 將 \0 前面的已初始化元素還原成位元組
+                            const bytes = val
+                                .slice(0, terminatorIndex)
+                                .map(cell => {
+                                    if (
+                                        typeof cell !== "string"
+                                        || cell === ""
+                                    ) {
+                                        return null;
+                                    }
+
+                                    // 可列印字元，例如 'A'
+                                    if (/^'.'$/.test(cell)) {
+                                        return cell.charCodeAt(1);
+                                    }
+
+                                    // 其他字元可能以整數形式表示
+                                    if (/^-?\d+$/.test(cell)) {
+                                        return Number(cell) & 0xff;
+                                    }
+
+                                    return null;
+                                });
+
+                            // 必須確認 \0 之前的每個元素都有有效數值
+                            if (bytes.every(Number.isInteger)) {
+                                try {
+                                    const str = new TextDecoder(
+                                        "utf-8",
+                                        { fatal: true }
+                                    ).decode(new Uint8Array(bytes));
+
+                                    stringSummaryHtml = `
+                                        <div style="margin-bottom: 12px; padding: 10px; background: #fdfaf7; border-radius: 8px; text-align: center;">
+                                            <span style="color: #888;">目前字串：</span>
+                                            <strong style="color: #d81b60; white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHTML(JSON.stringify(str))}</strong>
+                                        </div>
+                                    `;
+
+                                    // 如果 \0 不在前 8 格，額外顯示結尾位置
+                                    if (
+                                        terminatorIndex >= MAX_VISIBLE_ARRAY_CELLS
+                                    ) {
+                                        visibleIndices.add(terminatorIndex);
+                                    }
+                                } catch (e) {
+                                    // 無法還原為有效 UTF-8 時，不顯示字串摘要
+                                    // 仍然保留原本的記憶體格子
+                                }
+                            }
+                        }
+                    }
+
+                    // ==========================================
+                    // 額外顯示發生變化的元素
+                    // ==========================================
+                    // 大量字串初始化時，不必額外顯示結尾後
+                    // 成批初始化為 \0 的所有格子。
+                    // ==========================================
+                    // 整批初始化顯示規則
+                    // ==========================================
+                    // 如果陣列原本全部尚未確認初始化，
+                    // 本步又一次顯示全部元素，就只保留預設的 8 格。
+                    // 單獨修改 a[49] 不受此規則影響。
+
+                    const isBulkInitialization =
+                        Array.isArray(prevArray) &&
+                        prevArray.length === val.length &&
+                        prevArray.every(item => item === "") &&
+                        val.every(item => item !== "");
+
+                    const importantChanges = isBulkInitialization
+                        ? []
+                        : (
+                            stringSummaryHtml
+                            && changedOutside.length > MAX_EXTRA_CHANGED_CELLS
+                        )
+                            ? changedOutside.filter(i =>
+                                i <= terminatorIndex || val[i] !== "'\\0'"
+                            )
+                            : changedOutside;
+
+                    for (const index of importantChanges) {
+                        if (
+                            visibleIndices.size >=
+                            previewCount + MAX_EXTRA_CHANGED_CELLS
+                        ) {
+                            break;
+                        }
+
+                        visibleIndices.add(index);
+                    }
+
+                    // 按照真正的索引排序
+                    const sortedIndices = [...visibleIndices]
+                        .sort((a, b) => a - b);
+
+                    const cells = [];
+                    let nextIndex = 0;
+
+                    // ==========================================
+                    // 依照索引產生格子及省略文字
+                    // ==========================================
+                    for (const idx of sortedIndices) {
+                        // 中間有未顯示的元素
+                        if (idx > nextIndex) {
+                            const omittedCount = idx - nextIndex;
+
+                            cells.push(`
+                                <div style="display: flex; align-items: center; padding: 8px; color: #888; font-size: 0.85rem;">
+                                    ⋯ [${nextIndex}～${idx - 1}]
+                                    共 ${omittedCount} 格已省略
+                                </div>
+                            `);
+                        }
+
+                        // 未初始化顯示問號
+                        const displayValue = val[idx] === ""
+                            ? "?"
+                            : escapeHTML(String(val[idx]));
+
+                        cells.push(`
+                            <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
+                                <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
+                                <div id="vis-arr-${key}-${idx}" style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap; transition: all 0.3s;">
+                                    ${displayValue}
+                                </div>
+                            </div>
+                        `);
+
+                        nextIndex = idx + 1;
+                    }
+
+                    // 最後一個可見格子之後仍有元素
+                    if (nextIndex < val.length) {
+                        const omittedCount = val.length - nextIndex;
+
+                        cells.push(`
+                            <div style="display: flex; align-items: center; padding: 8px; color: #888; font-size: 0.85rem;">
+                                ⋯ [${nextIndex}～${val.length - 1}]
+                                共 ${omittedCount} 格已省略
+                            </div>
+                        `);
+                    }
+
+                    // 計算這一步有多少變化尚未顯示
+                    const hiddenChanges = changedOutside.filter(
+                        i => !visibleIndices.has(i)
+                    ).length;
+
+                    const hiddenChangesHtml = hiddenChanges > 0
+                        ? `
+                            <div style="margin-top: 8px; text-align: center; color: #888; font-size: 0.85rem;">
+                                本步另有 ${hiddenChanges} 個元素變化位於省略範圍
+                            </div>
+                        `
+                        : "";
+
+                    const uninitializedHint = val.includes("")
+                        ? `
+                            <div style="margin-top: 8px; text-align: center; color: #888; font-size: 0.8rem;">
+                                ? 表示尚未確認初始化，不代表實際記憶體內容
+                            </div>
+                        `
+                        : "";
 
                     arraysHtml += `
                         <div style="margin: 10px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 2px dashed #f472b6;">
-                            <div style="text-align: center; font-weight: bold; color: #f472b6; margin-bottom: 10px; font-size: 1.1rem;">陣列 ${key}</div>
-                            <div style="display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;">${cellsHtml}</div>
+                            <div style="text-align: center; font-weight: bold; color: #f472b6; margin-bottom: 10px; font-size: 1.1rem;">
+                                陣列 ${escapeHTML(key)}（${val.length} 格）
+                            </div>
+
+                            ${stringSummaryHtml}
+
+                            <div style="display: flex; flex-wrap: wrap; gap: 5px; justify-content: center;">
+                                ${cells.join("")}
+                            </div>
+
+                            ${hiddenChangesHtml}
+                            ${uninitializedHint}
                         </div>
                     `;
                 } else {
@@ -1381,10 +1635,15 @@ if (themeSelector) {
                 if (Array.isArray(currState[key])) {
                     for (let i = 0; i < currState[key].length; i++) {
                         if (!prevState[key] || prevState[key][i] !== currState[key][i]) {
-                            targetId = `vis-arr-${key}-${i}`;
-                            break;
+                            const candidateId = `vis-arr-${key}-${i}`;
+
+                            // 只有實際顯示的格子才能作為動畫目標
+                            if (document.getElementById(candidateId)) {
+                                targetId = candidateId;
+                                break;
+                            }
                         }
-                    }
+                     }
                 } else {
                     if (prevState[key] !== currState[key]) {
                         targetId = `vis-var-${key}`;
@@ -1569,10 +1828,14 @@ if (themeSelector) {
                     } else {
                         let errorTitle = data.message || '無法取得追蹤數據';
                         let errorDetails = data.details ? escapeHTML(data.details) : '';
-                        
+
+                        const errorHeading = data.message === '編譯錯誤'
+                            ? '❌ 語法有錯，無法執行！'
+                            : '❌ 無法產生程式視覺化';
+
                         document.getElementById('vis-inner-content').innerHTML = `
-                            <p style="color: #ef4444; font-weight: 900; font-size: 1.5rem; margin-bottom: 10px;">❌ 語法有錯，無法執行！</p>
-                            <p style="color: #555; font-weight: bold; margin-bottom: 15px;">${errorTitle}</p>
+                            <p style="color: #ef4444; font-weight: 900; font-size: 1.5rem; margin-bottom: 10px;">${errorHeading}</p>
+                            <p style="color: #555; font-weight: bold; margin-bottom: 15px;">${escapeHTML(errorTitle)}</p>
                             ${errorDetails ? `<pre style="background: #fee2e2; color: #b91c1c; padding: 15px; border-radius: 10px; border: 1px solid #fca5a5; max-width: 90%; overflow-x: auto; font-size: 0.9rem; text-align: left;">${errorDetails}</pre>` : ''}
                         `;
                     }

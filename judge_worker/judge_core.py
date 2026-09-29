@@ -454,12 +454,23 @@ def generate_execution_trace(code: str, input_data: str = "world\n10 20\n5\n"):
                 cwd=temp_dir,
                 timeout=5
             )
-            
+                        
             if os.path.exists(trace_output_path):
                 with open(trace_output_path, "r", encoding="utf-8") as f:
                     trace_data = json.load(f)
+
+                # 陣列超過追蹤上限時，將原因回傳前端
+                if trace_data.get("status") == "error":
+                    return {
+                        "status": "error",
+                        "message": trace_data.get(
+                            "message",
+                            "程式視覺化追蹤失敗"
+                        )
+                    }
+
                 return {
-                    "status": "success", 
+                    "status": "success",
                     "code": code,
                     "trace": trace_data["trace"]
                 }

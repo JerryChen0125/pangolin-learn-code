@@ -4,9 +4,27 @@ import json
 import os
 import re
 
+# ==========================================
+# 程式視覺化：追蹤設定規則
+# ==========================================
+# 1. 最多追蹤 1000 次 GDB 執行步驟。
+# 2. 單一陣列最多追蹤 256 個元素。
+# 3. 同一執行步驟中，所有陣列合計最多 512 個元素。
+# 4. 多維陣列的元素數量以所有維度的乘積計算。
+# 5. 額外限制陣列佔用的位元組，避免大型結構體繞過元素數量限制。
+# 6. 超過限制時停止本次視覺化，並回傳錯誤訊息。
+# 7. 以上限制只適用於程式視覺化，不影響一般執行或正式判題。
+# ==========================================
+
+MAX_STEPS = 1000
+MAX_ARRAY_ELEMENTS = 256
+MAX_TOTAL_ARRAY_ELEMENTS = 512
+MAX_ARRAY_BYTES = 16 * 1024
+MAX_TOTAL_ARRAY_BYTES = 32 * 1024
+
 trace_data = []
 step_count = 0
-MAX_STEPS = 1000
+trace_error = None
 
 initial_states = {}
 initialized_mask = {}
@@ -53,14 +71,107 @@ while step_count < MAX_STEPS:
                 executed_code = source_lines[prev_line_no - 1]
 
             state = {}
-            
+            array_types = {}
+
+            # 每個執行步驟都重新計算陣列追蹤量
+            total_array_elements = 0
+            total_array_bytes = 0
+
             block = frame.block()
-            while block and not block.is_global:
+            while block and not block.is_global and trace_error is None:
                 for symbol in block:
                     if symbol.is_variable or symbol.is_argument:
                         try:
-                            val = symbol.value(frame)
                             var_name = symbol.name
+                            symbol_type = (
+                                symbol.type.strip_typedefs()
+                                if symbol.type
+                                else None
+                            )
+
+                            # ==========================================
+                            # 陣列追蹤安全檢查
+                            # 必須在逐一讀取陣列元素之前執行
+                            # ==========================================
+                            if (
+                                symbol_type is not None
+                                and symbol_type.code == gdb.TYPE_CODE_ARRAY
+                            ):
+                                element_type = symbol_type.target().strip_typedefs()
+                                # ==========================================
+                                # 多維陣列限制
+                                # ==========================================
+                                # 目前前端僅支援一維陣列的記憶體格子。
+                                # 多維陣列的元素本身仍是陣列，
+                                # 因此必須在讀取元素前拒絕追蹤。
+                                # 避免將 int a[3][4] 錯誤呈現為只有 3 格。
+                                # ==========================================
+
+                                if element_type.code == gdb.TYPE_CODE_ARRAY:
+                                    trace_error = (
+                                        f"陣列 {var_name} 是多維陣列，"
+                                        "目前暫不支援多維陣列的程式視覺化"
+                                    )
+                                    break
+                                # 多維陣列必須計算所有底層元素
+                                leaf_type = element_type
+                                while leaf_type.code == gdb.TYPE_CODE_ARRAY:
+                                    leaf_type = leaf_type.target().strip_typedefs()
+
+                                if leaf_type.sizeof <= 0:
+                                    trace_error = f"無法確認陣列 {var_name} 的元素大小"
+                                    break
+
+                                element_count = (
+                                    symbol_type.sizeof // leaf_type.sizeof
+                                )
+                                array_bytes = symbol_type.sizeof
+
+                                if element_count > MAX_ARRAY_ELEMENTS:
+                                    trace_error = (
+                                        f"陣列 {var_name} 超過單一陣列的視覺化上限："
+                                        f"{element_count} / {MAX_ARRAY_ELEMENTS} 個元素"
+                                    )
+                                    break
+
+                                if (
+                                    total_array_elements + element_count
+                                    > MAX_TOTAL_ARRAY_ELEMENTS
+                                ):
+                                    trace_error = (
+                                        "所有陣列的元素總數超過視覺化上限："
+                                        f"{MAX_TOTAL_ARRAY_ELEMENTS} 個元素"
+                                    )
+                                    break
+
+                                if array_bytes > MAX_ARRAY_BYTES:
+                                    trace_error = (
+                                        f"陣列 {var_name} 超過視覺化記憶體上限："
+                                        f"{MAX_ARRAY_BYTES} 位元組"
+                                    )
+                                    break
+
+                                if (
+                                    total_array_bytes + array_bytes
+                                    > MAX_TOTAL_ARRAY_BYTES
+                                ):
+                                    trace_error = (
+                                        "所有陣列的記憶體總量超過視覺化上限："
+                                        f"{MAX_TOTAL_ARRAY_BYTES} 位元組"
+                                    )
+                                    break
+
+                                total_array_elements += element_count
+                                total_array_bytes += array_bytes
+
+                                # 提供前端判斷是否為真正的 char 陣列
+                                array_types[var_name] = (
+                                    "char"
+                                    if str(element_type) == "char"
+                                    else "other"
+                                )
+
+                            val = symbol.value(frame)
                             
                             #  核心判斷：變數名稱是否有出現在剛執行的那行程式碼中？
                             is_in_executed_line = False
@@ -149,7 +260,11 @@ while step_count < MAX_STEPS:
                                 else: state[var_name] = current_val
                         except Exception: pass
                 block = block.superblock
-            
+
+            # 超過上限時，停止整次追蹤
+            # 不回傳只有部分陣列資料的視覺化結果
+            if trace_error is not None:
+                break
             # 讀取終端機輸出
             current_stdout = ""
             if os.path.exists("stdout.txt"):
@@ -159,7 +274,12 @@ while step_count < MAX_STEPS:
                 except: pass
 
             if not trace_data or trace_data[-1]["line"] != line_no or trace_data[-1]["state"] != state or trace_data[-1].get("stdout") != current_stdout:
-                trace_data.append({ "line": line_no, "state": state, "stdout": current_stdout })
+                trace_data.append({
+                    "line": line_no,
+                    "state": state,
+                    "array_types": array_types,
+                    "stdout": current_stdout
+                })
             
             # 紀錄這次的行號，留給下一步當作「剛執行完的程式碼」
             prev_line_no = line_no
@@ -169,4 +289,14 @@ while step_count < MAX_STEPS:
     except gdb.error: break
 
 with open("trace_output.json", "w", encoding="utf-8") as f:
-    json.dump({"trace": trace_data}, f)
+    if trace_error is not None:
+        json.dump({
+            "status": "error",
+            "message": trace_error,
+            "trace": []
+        }, f, ensure_ascii=False)
+    else:
+        json.dump({
+            "status": "success",
+            "trace": trace_data
+        }, f, ensure_ascii=False)
