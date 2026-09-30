@@ -1340,12 +1340,36 @@ if (themeSelector) {
 
         const innerContent = document.getElementById('vis-inner-content');
         if (innerContent) {
-            const state = stepData.state || {};
+            const currentState = stepData.state || {};
+            const state = { ...currentState };
+            const leavingKeys = new Set();
+
+            // ==========================================
+            // 作用域離開顯示規則
+            // ==========================================
+            // 如果上一個步驟有某個變數，而目前 GDB state 已經沒有，
+            // 代表它剛本行執行後離開作用域。
+            // 本步保留最後一次數值並淡化顯示，下一步才完全移除。
+            // ==========================================
+
+            if (stepIndex > 0) {
+                const previousState =
+                    dynamicTraceData[stepIndex - 1].state || {};
+
+                Object.keys(previousState).forEach(key => {
+                    if (!(key in currentState)) {
+                        state[key] = previousState[key];
+                        leavingKeys.add(key);
+                    }
+                });
+            }
+
             let arraysHtml = "";
             let scalarsHtml = "";
 
             Object.keys(state).forEach(key => {
                 const val = state[key];
+                const isLeavingScope = leavingKeys.has(key);
                 if (Array.isArray(val)) {
                     // 預設只顯示前 8 格
                     const previewCount = Math.min(
@@ -1556,9 +1580,19 @@ if (themeSelector) {
                         : "";
 
                     arraysHtml += `
-                        <div style="margin: 10px; padding: 15px; background: white; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); border: 2px dashed #f472b6;">
+                        <div style="
+                            margin: 10px;
+                            padding: 15px;
+                            background: white;
+                            border-radius: 12px;
+                            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+                            border: 2px dashed #f472b6;
+                            opacity: ${isLeavingScope ? "0.45" : "1"};
+                            transition: all 0.3s;
+                        ">
                             <div style="text-align: center; font-weight: bold; color: #f472b6; margin-bottom: 10px; font-size: 1.1rem;">
                                 陣列 ${escapeHTML(key)}（${val.length} 格）
+                                ${isLeavingScope ? "－本行執行後離開作用域" : ""}
                             </div>
 
                             ${stringSummaryHtml}
@@ -1576,20 +1610,139 @@ if (themeSelector) {
                     const isPointer = typeof val === 'string' && val.startsWith('0x');
                     
                     if (isPointer) {
-                        // --- 指標變數的專屬樣式 ---
+                        // 指標本行執行後離開作用域時，沿用上一個步驟的指標資訊。
+                        const previousPointerData = stepIndex > 0
+                            ? dynamicTraceData[stepIndex - 1].pointer_info?.[key]
+                            : null;
+
+                        const pointerData =
+                            stepData.pointer_info?.[key]
+                            ?? (isLeavingScope ? previousPointerData : null)
+                            ?? {};
+
+                        const targetValue =
+                            pointerData.target_value ?? null;
+
                         scalarsHtml += `
-                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 120px; max-width: 250px; margin: 10px; border: 3px solid #8b5cf6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
-                                <div style="background: #8b5cf6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">🎯 *${key} (指標)</div>
-                                <div style="text-align: center; font-size: 1rem; font-weight: normal; color: #6b7280; padding: 8px 4px 0 4px; word-break: break-all; font-family: monospace;">${val}</div>
-                                <div style="text-align: center; font-size: 0.85rem; color: #8b5cf6; padding: 4px 4px 8px 4px; font-weight: bold;">(指向某個位址)</div>
+                            <div id="vis-var-${key}"
+                                style="
+                                    display: flex;
+                                    flex-direction: column;
+                                    min-width: 180px;
+                                    max-width: 280px;
+                                    margin: 10px;
+                                    border: 3px solid #8b5cf6;
+                                    border-radius: 12px;
+                                    background: white;
+                                    overflow: hidden;
+                                    opacity: ${isLeavingScope ? "0.45" : "1"};
+                                    transition: all 0.3s;
+                                ">
+
+                                <div style="
+                                    background: #8b5cf6;
+                                    color: white;
+                                    font-weight: 900;
+                                    text-align: center;
+                                    padding: 6px;
+                                ">
+                                    ${escapeHTML(key)}（指標）
+                                    ${isLeavingScope ? "－本行執行後離開作用域" : ""}
+                                </div>
+
+                                <div style="
+                                    text-align: center;
+                                    padding: 10px;
+                                ">
+                                    <div style="
+                                        color: #888;
+                                        font-size: 0.8rem;
+                                    ">
+                                        儲存的位址
+                                    </div>
+
+                                    <div style="
+                                        font-family: monospace;
+                                        word-break: break-all;
+                                        color: #6d28d9;
+                                    ">
+                                        ${escapeHTML(String(val))}
+                                    </div>
+                                </div>
+
+                                ${
+                                    targetValue !== null
+                                        ? `
+                                            <div style="
+                                                border-top: 1px dashed #c4b5fd;
+                                                padding: 10px;
+                                                text-align: center;
+                                            ">
+                                                <span style="color:#888;">
+                                                    解參考
+                                                </span>
+                                                <strong style="
+                                                    margin-left:6px;
+                                                    color:#1e293b;
+                                                ">
+                                                    *${escapeHTML(key)}
+                                                    = ${escapeHTML(String(targetValue))}
+                                                </strong>
+                                            </div>
+                                        `
+                                        : ""
+                                }
                             </div>
                         `;
-                    } else {
-                        // --- 一般變數的樣式  ---
+                    }
+                    else {
+                        // --- 一般變數的樣式 ---
+                        // 本行執行後離開作用域的變數保留最後一個步驟，
+                        // 並以半透明方式提示學生該變數即將消失。
                         scalarsHtml += `
-                            <div id="vis-var-${key}" style="display: flex; flex-direction: column; min-width: 100px; max-width: 250px; margin: 10px; border: 3px solid #3b82f6; border-radius: 12px; background: white; box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); overflow: hidden; animation: fadeIn 0.3s ease-in-out; transition: all 0.3s;">
-                                <div style="background: #3b82f6; color: white; font-weight: 900; font-size: 1.1rem; text-align: center; padding: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${key}</div>
-                                <div style="text-align: center; font-size: 1.6rem; font-weight: bold; color: #1e293b; padding: 12px; word-break: break-all;">${val}</div>
+                            <div
+                                id="vis-var-${key}"
+                                style="
+                                    display: flex;
+                                    flex-direction: column;
+                                    min-width: 100px;
+                                    max-width: 250px;
+                                    margin: 10px;
+                                    border: 3px solid #3b82f6;
+                                    border-radius: 12px;
+                                    background: white;
+                                    box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2);
+                                    overflow: hidden;
+                                    animation: fadeIn 0.3s ease-in-out;
+                                    transition: all 0.3s;
+                                    opacity: ${isLeavingScope ? "0.45" : "1"};
+                                "
+                            >
+                                <div style="
+                                    background: #3b82f6;
+                                    color: white;
+                                    font-weight: 900;
+                                    font-size: 1.1rem;
+                                    text-align: center;
+                                    padding: 5px;
+                                    white-space: nowrap;
+                                    overflow: hidden;
+                                    text-overflow: ellipsis;
+                                ">
+                                    ${escapeHTML(key)}
+                                    ${isLeavingScope ? "（本行執行後離開作用域）" : ""}
+                                </div>
+
+                                <div style="
+                                    text-align: center;
+                                    font-size: 1.6rem;
+                                    font-weight: bold;
+                                    color: #1e293b;
+                                    padding: 12px;
+                                    word-break: break-all;
+                                ">
+                                    ${escapeHTML(String(val))}
+                                </div>
                             </div>
                         `;
                     }

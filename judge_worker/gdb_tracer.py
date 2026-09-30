@@ -46,16 +46,23 @@ if os.path.exists("input.txt"):
 else:
     gdb.execute("run > stdout.txt")
 
-def parse_gdb_val(v, t_code):
+def parse_gdb_val(v, gdb_type):
     try:
-        if t_code == gdb.TYPE_CODE_FLT:
-            s = f"{float(v):.5f}"
-            if '.' in s: s = s.rstrip('0').rstrip('.')
-            return s
-        elif t_code == gdb.TYPE_CODE_INT:
+        real_type = gdb_type.strip_typedefs()
+
+        if real_type.code == gdb.TYPE_CODE_FLT:
+            # float 約保留 7 位有效數字
+            # double 約保留 15 位有效數字
+            precision = 7 if real_type.sizeof <= 4 else 15
+            return format(float(v), f".{precision}g")
+
+        elif real_type.code == gdb.TYPE_CODE_INT:
             return int(v)
-        else: return str(v)
-    except: return str(v)
+
+        return str(v)
+
+    except:
+        return str(v)
 
 while step_count < MAX_STEPS:
     try:
@@ -72,6 +79,7 @@ while step_count < MAX_STEPS:
 
             state = {}
             array_types = {}
+            pointer_info = {}
 
             # 每個執行步驟都重新計算陣列追蹤量
             total_array_elements = 0
@@ -192,7 +200,10 @@ while step_count < MAX_STEPS:
                             if val.type.code == gdb.TYPE_CODE_ARRAY:
                                 arr_type = val.type.target()
                                 length = int(val.type.sizeof / arr_type.sizeof)
-                                current_raw = [parse_gdb_val(val[i], arr_type.code) for i in range(length)]
+                                current_raw = [
+                                    parse_gdb_val(val[i], arr_type)
+                                    for i in range(length)
+                                ]
                                 
                                 if var_name not in initial_states:
                                     initial_states[var_name] = current_raw.copy()
@@ -204,12 +215,12 @@ while step_count < MAX_STEPS:
                                         if current_raw[i] != initial_states[var_name][i]:
                                             initialized_mask[var_name][i] = True
                                         
-                                # 特判：字串的 \0 結尾符號
-                                is_char_array = (arr_type.code == gdb.TYPE_CODE_INT and arr_type.sizeof == 1)
-                                if is_char_array:
-                                    for i in range(1, length):
-                                        if current_raw[i] == 0 and initialized_mask[var_name][i-1] and current_raw[i-1] != 0:
-                                            initialized_mask[var_name][i] = True
+                                # char 陣列本身不代表 C 字串。
+                                # 只有能確認程式實際寫入 '\0' 時，才將終止字元視為已初始化。
+                                is_char_array = (
+                                    arr_type.code == gdb.TYPE_CODE_INT
+                                    and arr_type.sizeof == 1
+                                )
 
                                 #  強制顯示陣列的 0
                                 if is_in_executed_line:
@@ -226,7 +237,44 @@ while step_count < MAX_STEPS:
                                                 if idx < length:
                                                     initialized_mask[var_name][idx] = True
                                             except: pass
+                                        # scanf("%s") / fgets() 會由函式自動補上 '\0'。
+                                        # 只有確認這一行是字串輸入，才允許系統推導終止位置。
+                                        if is_char_array and is_in_executed_line:
+                                            is_scanf_string = bool(
+                                                re.search(
+                                                    r'\bscanf\s*\(\s*"[^"]*%[^"]*s',
+                                                    executed_code
+                                                )
+                                            )
 
+                                            is_fgets_string = bool(
+                                                re.search(
+                                                    r'\bfgets\s*\(\s*'
+                                                    + re.escape(var_name)
+                                                    + r'\s*,',
+                                                    executed_code
+                                                )
+                                            )
+
+                                            if is_scanf_string or is_fgets_string:
+                                                terminator_index = -1
+
+                                                for i in range(length):
+                                                    if current_raw[i] == 0:
+                                                        terminator_index = i
+                                                        break
+
+                                                # 至少要確認函式確實改動了字元資料，
+                                                # 避免 scanf 失敗時把原本的垃圾值誤判成字串。
+                                                if terminator_index > 0:
+                                                    string_changed = any(
+                                                        current_raw[i] != initial_states[var_name][i]
+                                                        for i in range(terminator_index)
+                                                    )
+
+                                                    if string_changed:
+                                                        for i in range(terminator_index + 1):
+                                                            initialized_mask[var_name][i] = True
                                 display_array = []
                                 for i in range(length):
                                     if not initialized_mask[var_name][i]:
@@ -242,7 +290,31 @@ while step_count < MAX_STEPS:
                                 
                             else:
                                 # 一般純量變數 (int, float, bool)
-                                current_val = parse_gdb_val(val, val.type.code)
+                                current_val = parse_gdb_val(val, val.type)
+                                # ==========================================
+                                # 指標額外資訊
+                                # ==========================================
+                                # state 仍保留原本位址字串，避免破壞現有前端。
+                                # pointer_info 額外提供 *ptr 的內容供教學顯示。
+                                if val.type.strip_typedefs().code == gdb.TYPE_CODE_PTR:
+                                    target_value = None
+
+                                    try:
+                                        if int(val) != 0:
+                                            target = val.dereference()
+
+                                            target_value = parse_gdb_val(
+                                                target,
+                                                target.type
+                                            )
+                                    except:
+                                        target_value = None
+
+                                    pointer_info[var_name] = {
+                                        "address": str(val),
+                                        "target_value": target_value
+                                    }
+
                                 if var_name not in initial_states:
                                     initial_states[var_name] = current_val
                                     initialized_mask[var_name] = False
@@ -278,6 +350,7 @@ while step_count < MAX_STEPS:
                     "line": line_no,
                     "state": state,
                     "array_types": array_types,
+                    "pointer_info": pointer_info,
                     "stdout": current_stdout
                 })
             
