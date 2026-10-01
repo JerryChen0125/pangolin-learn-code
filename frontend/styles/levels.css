@@ -875,3 +875,62 @@ body {
 .hud-menu-btn.logout:hover {
     background: rgba(239, 68, 68, 0.25); border-color: #ef4444; color: #fff; box-shadow: 0 4px 10px rgba(239, 68, 68, 0.4);
 }
+
+/* =========================================
+   佈告欄卷軸
+========================================= */
+.notice-scroll-entry {
+    position: absolute;
+
+    left: 88%;
+    top: 40%;
+
+    transform: translate(-50%, -50%);
+
+    width: 150px;
+    height: 150px;
+
+    z-index: 12;
+
+    /* 改成可以點擊 */
+    pointer-events: auto;
+    cursor: pointer;
+
+    transition:
+        transform 0.25s ease,
+        filter 0.25s ease;
+}
+
+.notice-scroll-lottie {
+    width: 100%;
+    height: 100%;
+
+    /* 點擊交給外層 notice-scroll-entry */
+    pointer-events: none;
+
+    filter:
+        drop-shadow(0 3px 5px rgba(0, 0, 0, 0.25));
+}
+
+.notice-scroll-lottie svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* 滑鼠移上去提示可以點 */
+.notice-scroll-entry:hover {
+    transform:
+        translate(-50%, -50%)
+        scale(1.08);
+
+    filter:
+        drop-shadow(0 0 10px rgba(255, 210, 120, 0.85))
+        drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
+}
+
+/* 點下去稍微縮小 */
+.notice-scroll-entry:active {
+    transform:
+        translate(-50%, -50%)
+        scale(0.96);
+}

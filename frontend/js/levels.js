@@ -97,6 +97,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    // =========================================
+    // 載入佈告欄卷軸 Lottie
+    // =========================================
+    const noticeScrollEntry =
+        document.getElementById('notice-scroll-entry');
+
+    const noticeScrollLottie =
+        document.getElementById('notice-scroll-lottie');
+
+
+    if (noticeScrollLottie) {
+
+        lottie.loadAnimation({
+            container: noticeScrollLottie,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/sakura_noticeboard_scroll.json'
+        });
+
+    }
+
+
+    /* 點擊卷軸 → 排行榜 */
+    if (noticeScrollEntry) {
+
+        noticeScrollEntry.addEventListener('click', () => {
+
+            window.location.href = 'leaderboard.html';
+
+        });
+
+    }
+
 
     /* 點擊肥料包 → 櫻花商店 */
     if (fertilizerShopEntry) {
