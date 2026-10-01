@@ -1535,10 +1535,38 @@ if (themeSelector) {
                             : escapeHTML(String(val[idx]));
 
                         cells.push(`
-                            <div style="display: flex; flex-direction: column; align-items: center; margin: 0 4px;">
-                                <div style="font-size: 0.8rem; color: #888; margin-bottom: 2px;">[${idx}]</div>
-                                <div id="vis-arr-${key}-${idx}" style="min-width: 45px; height: 45px; padding: 0 10px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: #ffe4e1; border: 2px solid #f472b6; border-radius: 8px; font-weight: bold; font-size: 1.2rem; color: #d81b60; white-space: nowrap; transition: all 0.3s;">
+                            <div style="
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                margin: 0 4px;
+                            ">
+                                <div id="vis-arr-${key}-${idx}" style="
+                                    min-width: 45px;
+                                    height: 45px;
+                                    padding: 0 10px;
+                                    box-sizing: border-box;
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    background: #ffe4e1;
+                                    border: 2px solid #f472b6;
+                                    border-radius: 8px;
+                                    font-weight: bold;
+                                    font-size: 1.2rem;
+                                    color: #d81b60;
+                                    white-space: nowrap;
+                                    transition: all 0.3s;
+                                ">
                                     ${displayValue}
+                                </div>
+
+                                <div style="
+                                    font-size: 0.8rem;
+                                    color: #888;
+                                    margin-top: 4px;
+                                ">
+                                    [${idx}]
                                 </div>
                             </div>
                         `);
@@ -1752,16 +1780,33 @@ if (themeSelector) {
             let emptyMsg = (Object.keys(state).length === 0) ? `<p style="color: #aaa; margin-top: 20px;">(記憶體目前為空或變數尚未初始化)</p>` : "";
 
             innerContent.innerHTML = `
-                <div style="display: flex; flex-direction: column; align-items: center; width: 100%; min-height: 100%; padding: 30px 0;">
-                    <h3 id="vis-line-indicator" style="color: var(--text-title); font-size: 1.1rem; margin-bottom: 30px; text-align: center; background: #fdfaf7; padding: 8px 16px; border-radius: 10px; border: 2px dashed #e6d5c3; width: fit-content; transition: all 0.3s;">
-                        ${indicatorText}
-                    </h3>
-                    
-                    <div style="display: flex; flex-wrap: wrap; justify-content: center; width: 100%; gap: 10px;">
+                <div style="
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    width: 100%;
+                    min-height: 100%;
+                    padding: 16px 0;
+                ">
+                    <div style="
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: center;
+                        width: 100%;
+                        gap: 10px;
+                    ">
                         ${arraysHtml}
                     </div>
                     
-                    <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; width: 100%; margin-top: 20px; gap: 10px;">
+                    <div style="
+                        display: flex;
+                        flex-wrap: wrap;
+                        justify-content: center;
+                        align-items: flex-end;
+                        width: 100%;
+                        margin-top: 20px;
+                        gap: 10px;
+                    ">
                         ${scalarsHtml}
                     </div>
                 
@@ -1776,19 +1821,27 @@ if (themeSelector) {
     function movePointerToChange(stepIndex) {
         const pointer = document.getElementById('vis-lottie-pointer');
         const dynamicContent = document.getElementById('vis-dynamic-content');
+
         if (!pointer || !dynamicContent) return;
 
-        let targetId = 'vis-line-indicator'; 
+        let targetId = null;
 
         if (stepIndex > 0) {
-            const prevState = dynamicTraceData[stepIndex - 1].state;
-            const currState = dynamicTraceData[stepIndex].state;
-            
+            const prevState =
+                dynamicTraceData[stepIndex - 1].state || {};
+
+            const currState =
+                dynamicTraceData[stepIndex].state || {};
+
             for (const key in currState) {
                 if (Array.isArray(currState[key])) {
                     for (let i = 0; i < currState[key].length; i++) {
-                        if (!prevState[key] || prevState[key][i] !== currState[key][i]) {
-                            const candidateId = `vis-arr-${key}-${i}`;
+                        if (
+                            !prevState[key] ||
+                            prevState[key][i] !== currState[key][i]
+                        ) {
+                            const candidateId =
+                                `vis-arr-${key}-${i}`;
 
                             // 只有實際顯示的格子才能作為動畫目標
                             if (document.getElementById(candidateId)) {
@@ -1796,44 +1849,98 @@ if (themeSelector) {
                                 break;
                             }
                         }
-                     }
+                    }
                 } else {
                     if (prevState[key] !== currState[key]) {
-                        targetId = `vis-var-${key}`;
-                        break;
+                        const candidateId = `vis-var-${key}`;
+
+                        if (document.getElementById(candidateId)) {
+                            targetId = candidateId;
+                            break;
+                        }
                     }
                 }
-                if (targetId !== 'vis-line-indicator') break;
+
+                if (targetId) break;
             }
         }
 
-        const targetEl = document.getElementById(targetId);
-        if (targetEl) {
-            //  讓滾動容器自動捲動，把變化的元素「置中」顯示！
-            targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
-            targetEl.style.transform = 'scale(1.1)';
-            targetEl.style.boxShadow = '0 0 15px rgba(244, 114, 182, 0.6)';
-            setTimeout(() => {
-                targetEl.style.transform = '';
-                targetEl.style.boxShadow = '';
-            }, 600);
-
-            pointer.style.display = 'block';
-            
-            const containerRect = dynamicContent.getBoundingClientRect();
-            const targetRect = targetEl.getBoundingClientRect();
-            const pointerWidth = 50;  
-            const pointerHeight = 50; 
-            
-            const leftPos = (targetRect.left - containerRect.left) + dynamicContent.scrollLeft + (targetRect.width / 2) - (pointerWidth / 2);
-            const topPos = (targetRect.top - containerRect.top) + dynamicContent.scrollTop - (pointerHeight / 2) - 20;
-            
-            pointer.style.left = `${leftPos}px`;
-            pointer.style.top = `${topPos}px`;
-        } else {
+        // 沒有實際記憶體變化時，不顯示穿山甲
+        if (!targetId) {
             pointer.style.display = 'none';
+            return;
         }
+
+        const targetEl = document.getElementById(targetId);
+
+        if (!targetEl) {
+            pointer.style.display = 'none';
+            return;
+        }
+
+        // ==========================================
+        // 只捲動「記憶體區」
+        // 不影響外層面板、固定狀態列或整個網頁
+        // ==========================================
+
+        const containerRect =
+            dynamicContent.getBoundingClientRect();
+
+        const targetRect =
+            targetEl.getBoundingClientRect();
+
+        // 取得目標元素在記憶體內容中的中心位置
+        const targetCenter =
+            targetRect.top
+            - containerRect.top
+            + dynamicContent.scrollTop
+            + targetRect.height / 2;
+
+        // 讓目標元素盡量位於記憶體可視區中央
+        const desiredScrollTop =
+            targetCenter
+            - dynamicContent.clientHeight / 2;
+
+        dynamicContent.scrollTo({
+            top: Math.max(0, desiredScrollTop),
+            behavior: 'smooth'
+        });
+
+        // ==========================================
+        // 強調發生變化的元素
+        // ==========================================
+
+        targetEl.style.transform = 'scale(1.1)';
+        targetEl.style.boxShadow =
+            '0 0 15px rgba(244, 114, 182, 0.6)';
+
+        setTimeout(() => {
+            targetEl.style.transform = '';
+            targetEl.style.boxShadow = '';
+        }, 600);
+
+        // ==========================================
+        // 移動穿山甲
+        // ==========================================
+
+        const pointerWidth = 50;
+        const pointerHeight = 50;
+
+        const leftPos =
+            (targetRect.left - containerRect.left)
+            + dynamicContent.scrollLeft
+            + (targetRect.width / 2)
+            - (pointerWidth / 2);
+
+        const topPos =
+            (targetRect.top - containerRect.top)
+            + dynamicContent.scrollTop
+            - (pointerHeight / 2)
+            - 20;
+
+        pointer.style.display = 'block';
+        pointer.style.left = `${leftPos}px`;
+        pointer.style.top = `${topPos}px`;
     }
 
     function toggleVisPlay() {
@@ -1929,17 +2036,126 @@ if (themeSelector) {
                     setTimeout(() => visualizerEditor.resize(), 50);
                 }
                 
+                // ==========================================
+                // 記憶體與動畫區排版
+                // ==========================================
+                // 1. 上方只有記憶體內容可以捲動。
+                // 2. 執行狀態固定在面板最下方。
+                // 3. 穿山甲只存在於記憶體區，不會跑進狀態列。
+                // ==========================================
+
                 visAnimStage.style.position = 'relative';
-                //  將 Lottie 容器放進 dynamic-content 這個可滾動的 div 裡面
+                visAnimStage.style.display = 'flex';
+                visAnimStage.style.flexDirection = 'column';
+                visAnimStage.style.overflow = 'hidden';
+                visAnimStage.style.minHeight = '0';
+
                 visAnimStage.innerHTML = `
-                    <div id="vis-dynamic-content" style="width: 100%; height: 100%; overflow-y: auto; position: relative;">
-                        <div id="vis-inner-content" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; width: 100%; min-height: 100%; padding: 20px;">
-                            <div style="width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite;"></div>
-                            <p style="color: #888; font-weight: bold; margin-top: 20px; font-size: 1.1rem;">正在交給後端編譯並產生動畫...</p>
-                            <style>@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }</style>
+                    <!-- 可捲動的記憶體與動畫內容 -->
+                    <div
+                        id="vis-dynamic-content"
+                        style="
+                            width: 100%;
+                            flex: 1;
+                            min-height: 0;
+                            overflow-y: auto;
+                            overflow-x: hidden;
+                            position: relative;
+                        "
+                    >
+                        <div
+                            id="vis-inner-content"
+                            style="
+                                display: flex;
+                                flex-direction: column;
+                                align-items: center;
+                                justify-content: flex-start;
+                                width: 100%;
+                                min-height: 100%;
+                                padding: 20px;
+                                box-sizing: border-box;
+                            "
+                        >
+                            <div style="
+                                width: 40px;
+                                height: 40px;
+                                border: 4px solid #f3f3f3;
+                                border-top: 4px solid #3b82f6;
+                                border-radius: 50%;
+                                animation: spin 1s linear infinite;
+                            "></div>
+
+                            <p style="
+                                color: #888;
+                                font-weight: bold;
+                                margin-top: 20px;
+                                font-size: 1.1rem;
+                            ">
+                                正在交給後端編譯並產生動畫...
+                            </p>
+
+                            <style>
+                                @keyframes spin {
+                                    0% { transform: rotate(0deg); }
+                                    100% { transform: rotate(360deg); }
+                                }
+                            </style>
                         </div>
-                        
-                        <div id="vis-lottie-pointer" style="position: absolute; width: 50px; height: 50px; pointer-events: none; transition: top 0.4s cubic-bezier(0.25, 1, 0.5, 1), left 0.4s cubic-bezier(0.25, 1, 0.5, 1); display: none; z-index: 50; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));"></div>
+
+                        <!-- 穿山甲只存在於可捲動記憶體區 -->
+                        <div
+                            id="vis-lottie-pointer"
+                            style="
+                                position: absolute;
+                                width: 50px;
+                                height: 50px;
+                                pointer-events: none;
+                                transition:
+                                    top 0.4s cubic-bezier(0.25, 1, 0.5, 1),
+                                    left 0.4s cubic-bezier(0.25, 1, 0.5, 1);
+                                display: none;
+                                z-index: 50;
+                                filter: drop-shadow(0 4px 6px rgba(0,0,0,0.2));
+                            "
+                        ></div>
+                    </div>
+
+                    <!-- 固定在「記憶體與動畫」最下方 -->
+                    <div
+                        id="vis-status-area"
+                        style="
+                            flex: 0 0 64px;
+                            height: 64px;
+                            box-sizing: border-box;
+                            padding: 7px 10px;
+                            background: white;
+                            border-top: 2px solid var(--border-light);
+                            display: flex;
+                            align-items: center;
+                            justify-content: center;
+                            z-index: 100;
+                        "
+                    >
+                        <div
+                            id="vis-line-indicator"
+                            style="
+                                width: 100%;
+                                max-height: 50px;
+                                overflow-y: auto;
+                                box-sizing: border-box;
+                                color: var(--text-title);
+                                font-size: 1rem;
+                                font-weight: bold;
+                                line-height: 1.35;
+                                text-align: center;
+                                background: #fdfaf7;
+                                padding: 6px 12px;
+                                border-radius: 8px;
+                                border: 2px dashed #e6d5c3;
+                            "
+                        >
+                            準備產生視覺化...
+                        </div>
                     </div>
                 `;
 
