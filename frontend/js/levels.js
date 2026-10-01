@@ -486,17 +486,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    //  載入穿山甲 Lottie JSON 動畫 (修正路徑)
+    // 載入穿山甲 Lottie JSON 動畫
     // =========================================
     const pangolinLottie = document.getElementById('pangolin-lottie');
+
     if (pangolinLottie) {
-        lottie.loadAnimation({
-            container: pangolinLottie, 
-            renderer: 'svg',           
-            loop: true,                
-            autoplay: true,            
-            path: 'assets/character/wmg_water.json' //  確認路徑正確
-        });
+
+    lottie.loadAnimation({
+        container: pangolinLottie,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: 'assets/character/wmg_water.json'
+    });
+
+    // 點擊穿山甲 → 個人資料
+    pangolinLottie.addEventListener('click', () => {
+        window.location.href = 'profile.html';
+    });
+
     }
 
     // =========================================

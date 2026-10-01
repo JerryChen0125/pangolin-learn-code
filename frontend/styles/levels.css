@@ -442,9 +442,29 @@ body {
 
 .pangolin-img {
     width: 180px;
-    height: 180px; 
+    height: 180px;
+
     filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
-    animation: breathe 3s ease-in-out infinite; 
+
+    animation: breathe 3s ease-in-out infinite;
+
+    /* 讓穿山甲可以點擊 */
+    pointer-events: auto;
+    cursor: pointer;
+
+    transition:
+        filter 0.25s ease,
+        transform 0.25s ease;
+}
+
+
+/* 滑鼠移到穿山甲時 */
+.pangolin-img:hover {
+    filter:
+        drop-shadow(2px 4px 6px rgba(0,0,0,0.3))
+        drop-shadow(0 0 12px rgba(255, 183, 197, 0.9));
+
+    transform: scale(1.05);
 }
 
 .speech-bubble {
