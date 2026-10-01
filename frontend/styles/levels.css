@@ -195,39 +195,63 @@ body {
     margin-top: -3px;
 }
 
-.hole {
+/* =========================================
+   櫻花地洞
+========================================= */
+
+.center-level-zone {
     position: absolute;
-    left: 10px;
-    bottom: -5px;
-    width: 95px;
-    height: 32px; /* 稍微加大一點，讓不規則形狀更明顯 */
-    
-    /* 1. 顏色：改用深土色漸層，中心稍微淺一點，外圍深，營造地洞的深邃感 */
-    background: radial-gradient(ellipse at 50% 40%, #4a2e1b 0%, #1a0e05 80%);
-    
-    /* 2. 形狀：利用 8 個數值創造不規則的洞口 (非正圓/正橢圓) */
-    border-radius: 50% 60% 40% 55% / 60% 45% 55% 50%;
-    
-    /* 3. 邊緣：深褐色的泥土邊緣 */
-    border: 3px solid #5d4037; 
-    
-    box-shadow:
-        inset 0 10px 15px rgba(0, 0, 0, 0.85), /* 洞內的暗角陰影 */
-        0 2px 4px rgba(0, 0, 0, 0.3);          /* 洞外的些微立體感 */
-        
-    cursor: pointer;
-    transition: all 0.3s ease;
-    z-index: 1;
+    left: 50%;
+    top: 78%;
+    transform: translate(-50%, -50%);
+
+    width: 180px;
+    height: 180px;
+
+    pointer-events: auto;
+    z-index: 5;
 }
 
+.hole {
+    position: absolute;
+
+    left: 50%;
+    bottom: -20px;
+
+    transform: translateX(-50%);
+
+    width: 170px;
+    height: 170px;
+
+    cursor: pointer;
+    pointer-events: auto;
+
+    z-index: 5;
+
+    transition:
+        transform 0.25s ease,
+        filter 0.25s ease;
+}
+
+/* Lottie 本體 */
+#sakura-hole-lottie {
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+#sakura-hole-lottie svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* 滑鼠碰到地洞 */
 .hole:hover {
-    transform: scale(1.05);
-    /* 滑鼠游標經過時，讓形狀稍微「蠕動」變化，增加地洞的生動感 */
-    border-radius: 60% 40% 55% 45% / 45% 55% 50% 60%;
-    
-    box-shadow:
-        inset 0 10px 15px rgba(0, 0, 0, 0.95),
-        0 0 15px rgba(252, 211, 77, 0.6);
+    transform: translateX(-50%) scale(1.08);
+
+    filter:
+        drop-shadow(0 0 8px rgba(255, 183, 197, 0.8))
+        drop-shadow(0 4px 6px rgba(0, 0, 0, 0.25));
 }
 
 .magic-particle {

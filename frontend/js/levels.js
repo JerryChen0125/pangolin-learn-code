@@ -47,12 +47,31 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // === 2. 抓取關卡與物件容器 ===
+    // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
+    const sakuraHoleContainer = document.getElementById('sakura-hole-lottie');
 
-    if (!hole) {
-        console.error("找不到地洞元素！");
-    }
+    // =========================================
+    // 載入櫻花地洞 Lottie
+    // =========================================
+    if (sakuraHoleContainer) {
+        lottie.loadAnimation({
+            container: sakuraHoleContainer,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/sakura_hole.json'
+        });
+
+        console.log('櫻花地洞載入成功');
+        } else {
+        console.error('找不到 sakura-hole-lottie 容器');
+        }
+
+        if (!hole) {
+            console.error("找不到地洞元素！");
+        }
 
     let isTransitioning = false; 
 
@@ -91,9 +110,6 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }, 300);
 
-    // === 5. 點擊地洞與關卡牌互動 ===
-    const levelSignpost = document.getElementById('level-signpost'); 
-
     const enterLevel = () => {
         if (isTransitioning) return;
         isTransitioning = true; 
@@ -131,10 +147,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (hole) {
         hole.addEventListener('click', enterLevel);
-    }
-
-    if (levelSignpost) {
-        levelSignpost.addEventListener('click', enterLevel);
     }
 
     // =========================================
