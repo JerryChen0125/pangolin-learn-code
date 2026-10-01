@@ -75,6 +75,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let isTransitioning = false; 
 
+    // =========================================
+    // 載入肥料包 Lottie 商店入口
+    // =========================================
+    const fertilizerShopEntry =
+        document.getElementById('fertilizer-shop-entry');
+
+    const fertilizerShopLottie =
+        document.getElementById('fertilizer-shop-lottie');
+
+
+    if (fertilizerShopLottie) {
+
+        lottie.loadAnimation({
+        container: fertilizerShopLottie,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: 'assets/character/fertilizer.json'
+    });
+
+    }
+
+
+    /* 點擊肥料包 → 櫻花商店 */
+    if (fertilizerShopEntry) {
+
+        fertilizerShopEntry.addEventListener('click', () => {
+
+            window.location.href = 'shop.html';
+
+    });
+
+    }
+
     // === 4. 產生背景魔法光點特效 ===
     setInterval(() => {
         if(Math.random() > 0.6) {
