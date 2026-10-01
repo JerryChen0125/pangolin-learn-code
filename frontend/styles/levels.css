@@ -882,19 +882,23 @@ body {
 .notice-scroll-entry {
     position: absolute;
 
+    /* 放到右側布告欄正中央 */
     left: 88%;
-    top: 40%;
+    top: 38%;
 
     transform: translate(-50%, -50%);
 
-    width: 150px;
-    height: 150px;
+    /* 大小可再微調 */
+    width: 100px;
+    height: 100px;
 
     z-index: 12;
-
-    /* 改成可以點擊 */
     pointer-events: auto;
     cursor: pointer;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
 
     transition:
         transform 0.25s ease,

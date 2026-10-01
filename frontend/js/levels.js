@@ -47,7 +47,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // === 2. 抓取關卡與物件容器 ===
-    // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
     const sakuraHoleContainer = document.getElementById('sakura-hole-lottie');
@@ -114,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: true,
             autoplay: true,
-            path: 'assets/character/sakura_noticeboard_scroll.json'
+            path: 'assets/character/leaderboard_scoll.json'
         });
 
     }
