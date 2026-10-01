@@ -18,7 +18,7 @@ body {
     position: relative;
     width: 100vw;
     height: 100vh; 
-    background-image: url('../assets/08_1.png');
+    background-image: url('../assets/levels.png');
     background-size: 100% 100%; 
     overflow: hidden;
     z-index: 1;

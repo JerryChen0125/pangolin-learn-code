@@ -29,15 +29,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 const catName = category.dataset.category;
                 
-                if (catName === 'decoration') {
+               if (catName === 'decoration') {
                     listHeader.style.display = 'none';
                     buyContainer.style.display = 'none';
-                    
+
                     itemsList.innerHTML = `
-                        <div style="display: flex; justify-content: center; align-items: center; height: 100%; min-height: 380px; font-size: 42px; font-weight: bold; color: #ff8fa3; letter-spacing: 10px; text-shadow: 2px 2px 10px rgba(255, 183, 197, 0.5);">
-                            暫無販售
-                        </div>
-                    `;
+                        <div class="empty-state">暫無販售</div>
+                `;
                 } else if (catName === 'fertilizer') {
                     listHeader.style.display = 'grid';
                     buyContainer.style.display = 'flex';
