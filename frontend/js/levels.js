@@ -60,7 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: true,
             autoplay: true,
-            path: 'assets/character/sakura_hole.json'
+            path: 'assets/character/sakura_hole_simplified.json'
         });
 
         console.log('櫻花地洞載入成功');
