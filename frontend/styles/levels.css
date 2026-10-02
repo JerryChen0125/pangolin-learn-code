@@ -938,3 +938,87 @@ body {
         translate(-50%, -50%)
         scale(0.96);
 }
+
+/* =========================================
+   天空飛機
+========================================= */
+
+.airplane-entry {
+    position: absolute;
+
+    /* 初始位置 */
+    left: 50%;
+    top: 15%;
+
+    width: 170px;
+    height: 95px;
+
+    z-index: 8;
+
+    pointer-events: none;
+
+    /* 整台飛機在天空巡航 */
+    animation: airplaneFly 14s ease-in-out infinite;
+}
+
+
+/* 飛機 JSON 本體 */
+.airplane-lottie {
+    width: 100%;
+    height: 100%;
+
+    pointer-events: none;
+
+    filter:
+        drop-shadow(0 5px 6px rgba(0, 0, 0, 0.22));
+}
+
+
+.airplane-lottie svg {
+    width: 100% !important;
+    height: 100% !important;
+}
+
+
+/* =========================================
+   飛行路線
+========================================= */
+
+@keyframes airplaneFly {
+
+    0% {
+        left: 50%;
+        top: 15%;
+        transform: rotate(0deg);
+    }
+
+    20% {
+        left: 60%;
+        top: 11%;
+        transform: rotate(-3deg);
+    }
+
+    40% {
+        left: 73%;
+        top: 14%;
+        transform: rotate(2deg);
+    }
+
+    60% {
+        left: 68%;
+        top: 20%;
+        transform: rotate(3deg);
+    }
+
+    80% {
+        left: 55%;
+        top: 19%;
+        transform: rotate(-2deg);
+    }
+
+    100% {
+        left: 50%;
+        top: 15%;
+        transform: rotate(0deg);
+    }
+}

@@ -142,6 +142,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
     }
 
+    // =========================================
+    // 載入天空飛機 Lottie
+    // =========================================
+        const airplaneLottie =
+            document.getElementById('airplane-lottie');
+
+        if (airplaneLottie) {
+
+            lottie.loadAnimation({
+            container: airplaneLottie,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/sakura_airplane.json'
+        });
+
+    }
+
     // === 4. 產生背景魔法光點特效 ===
     setInterval(() => {
         if(Math.random() > 0.6) {
