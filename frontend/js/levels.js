@@ -139,25 +139,6 @@ document.addEventListener("DOMContentLoaded", () => {
             window.location.href = 'shop.html';
 
     });
-
-    }
-
-    // =========================================
-    // 載入天空飛機 Lottie
-    // =========================================
-        const airplaneLottie =
-            document.getElementById('airplane-lottie');
-
-        if (airplaneLottie) {
-
-            lottie.loadAnimation({
-            container: airplaneLottie,
-            renderer: 'svg',
-            loop: true,
-            autoplay: true,
-            path: 'assets/character/sakura_airplane.json'
-        });
-
     }
 
     // === 4. 產生背景魔法光點特效 ===
@@ -501,7 +482,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================
 
     const logoutBtn = document.getElementById('logout-stone');
-    const airplaneLogout = document.getElementById('airplane-logout');
 
         async function handleLogout() {
             try {
@@ -533,12 +513,6 @@ document.addEventListener("DOMContentLoaded", () => {
     // 原本 HUD 的登出按鈕
         if (logoutBtn) {
         logoutBtn.addEventListener('click', handleLogout);
-    }
-
-
-    // 天空飛機 → 登出
-        if (airplaneLogout) {
-        airplaneLogout.addEventListener('click', handleLogout);
     }
     
     //  HUD 選單收合邏輯
