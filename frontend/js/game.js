@@ -1062,29 +1062,35 @@ if (detectBox) {
     const mainEditorArea = document.getElementById('editor-area');
 
 const themeSelector = document.getElementById('theme-selector');
+const themePrefKey = 'pangolin_editor_theme';
+
+// 統一處理主題套用
+function applyEditorTheme(theme) {
+    mainEditorArea?.classList.remove('editor-theme-dark');
+
+    if (theme === 'dark') {
+        editor.setTheme("ace/theme/tomorrow_night_eighties");
+        mainEditorArea?.classList.add('editor-theme-dark');
+    } else {
+        editor.setTheme("ace/theme/chrome");
+    }
+
+    editor.resize();
+}
 
 if (themeSelector) {
+    // 讀取上次選擇，沒有紀錄時預設亮色
+    const savedTheme = safeGet(themePrefKey) || 'light';
+
+    themeSelector.value = savedTheme;
+    applyEditorTheme(savedTheme);
+
+    // 玩家切換時立刻儲存
     themeSelector.addEventListener('change', (e) => {
         const theme = e.target.value;
 
-        // 先清除程式碼區塊主題
-        mainEditorArea?.classList.remove('editor-theme-dark');
-
-        if (theme === 'dark') {
-
-            // Ace 黑色主題
-            editor.setTheme("ace/theme/tomorrow_night_eighties");
-
-            // 只讓程式碼區變黑
-            mainEditorArea?.classList.add('editor-theme-dark');
-
-        } else {
-
-            // 預設亮色
-            editor.setTheme("ace/theme/chrome");
-        }
-
-        editor.resize();
+        safeSet(themePrefKey, theme);
+        applyEditorTheme(theme);
     });
 }
 
