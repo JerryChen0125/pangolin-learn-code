@@ -496,35 +496,51 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // =========================================
+    // HUD 登出按鈕 + 天空飛機共用
+    // =========================================
+
     const logoutBtn = document.getElementById('logout-stone');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', async () => {
+    const airplaneLogout = document.getElementById('airplane-logout');
+
+        async function handleLogout() {
             try {
                 const res = await fetch('/api/logout', {
-                    method: 'POST',
-                    credentials: 'include'
-                });
+                method: 'POST',
+                credentials: 'include'
+            });
 
             if (res.ok) {
+
                 sessionStorage.removeItem('userData');
                 localStorage.removeItem('user_id');
-
                 window.location.replace('index.html');
 
             } else {
-                alert('登出失敗，請稍後再試');
+            alert('登出失敗，請稍後再試');
             }
 
         } catch (error) {
             console.error('登出發生錯誤:', error);
-
             sessionStorage.removeItem('userData');
             localStorage.removeItem('user_id');
-
             window.location.replace('index.html');
+
+            }
         }
-        });
+
+
+    // 原本 HUD 的登出按鈕
+        if (logoutBtn) {
+        logoutBtn.addEventListener('click', handleLogout);
     }
+
+
+    // 天空飛機 → 登出
+        if (airplaneLogout) {
+        airplaneLogout.addEventListener('click', handleLogout);
+    }
+    
     //  HUD 選單收合邏輯
     // =========================================
     const hudToggleBtn = document.getElementById('hud-toggle-btn');
