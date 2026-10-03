@@ -105,6 +105,25 @@ document.addEventListener("DOMContentLoaded", () => {
     const noticeScrollLottie =
         document.getElementById('notice-scroll-lottie');
 
+    // =========================================
+    // 載入登出門牌 Lottie
+    // =========================================
+    const logoutSignEntry =
+        document.getElementById('logout-sign-entry');
+
+    const logoutSignLottie =
+        document.getElementById('logout-sign-lottie');
+
+    if (logoutSignLottie) {
+        lottie.loadAnimation({
+            container: logoutSignLottie,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/logout_sign.json'
+        });
+    }
+
 
     if (noticeScrollLottie) {
 
@@ -512,8 +531,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // 原本 HUD 的登出按鈕
         if (logoutBtn) {
-        logoutBtn.addEventListener('click', handleLogout);
-    }
+            logoutBtn.addEventListener('click', handleLogout);
+        }
+        if (logoutSignEntry) {
+            logoutSignEntry.addEventListener('click', handleLogout);
+        }
     
     //  HUD 選單收合邏輯
     // =========================================
