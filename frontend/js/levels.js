@@ -60,7 +60,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: true,
             autoplay: true,
-            path: 'assets/character/sakura_hole_simplified.json'
+            path: 'assets/character/sakura_hole_complete.json'
         });
 
         console.log('櫻花地洞載入成功');
@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',
             loop: true,
             autoplay: true,
-            path: 'assets/character/leaderboard_scoll.json'
+            path: 'assets/character/champion.json'
         });
 
     }
