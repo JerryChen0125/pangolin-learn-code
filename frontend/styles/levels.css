@@ -458,11 +458,16 @@ body {
     width: 180px;
     height: 180px;
 
-    filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.3));
+    filter:
+        drop-shadow(2px 5px 6px rgba(0, 0, 0, 0.35))
+        drop-shadow(0 0 6px rgba(255, 210, 190, 0.55))
+        drop-shadow(0 0 10px rgba(255, 183, 197, 0.45));
 
-    animation: breathe 3s ease-in-out infinite;
+    /* 保留原本呼吸動畫 + 新增柔光動畫 */
+    animation:
+        breathe 3s ease-in-out infinite,
+        pangolinGlow 1.9s ease-in-out infinite alternate;
 
-    /* 讓穿山甲可以點擊 */
     pointer-events: auto;
     cursor: pointer;
 
