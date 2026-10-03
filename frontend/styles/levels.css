@@ -257,89 +257,12 @@ body {
 }
 
 /* =========================================
-5. 互動關卡區 (地洞與告示牌) 
+5. 櫻花地洞
 ========================================= */
-
-/*  中央關卡區域 (放置地洞與告示牌) */
 .center-level-zone {
     position: absolute;
-    left: 50%; 
-    top: 78%;  
-    transform: translate(-50%, -50%);
-    width: 120px;
-    height: 100px;
-    pointer-events: auto;
-    z-index: 5; 
-}
-
-.level-zone {
-    position: absolute;
-    left: 68%;  
-    top: 78%;   
-    transform: translate(-50%, -50%);
-    width: 120px;
-    height: 100px;
-    pointer-events: auto;
-}
-
-.signpost {
-    position: absolute;
-    left: 55px; 
-    bottom: 9px; 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    filter: drop-shadow(4px 4px 0px rgba(0,0,0,0.2));
-    transform: translateX(-50%) scale(1.0); 
-    transform-origin: bottom center; 
-    animation: signHover 2s ease-in-out infinite alternate, glowPulse 2s infinite alternate;
-    z-index: 10;
-    cursor: pointer; 
-    pointer-events: auto; 
-}
-
-@keyframes signHover {
-    from { transform: translateX(-50%) scale(1.0) rotate(-3deg); }
-    to { transform: translateX(-50%) scale(1.0) rotate(3deg); }
-}
-
-.signpost:hover {
-    animation: none;
-    transform: translateX(-50%) scale(1.15);
-    transition: transform 0.2s ease;
-}
-
-.signpost .board {
-    background: #ffcff5; 
-    border: 3px solid #4e342e;
-    border-radius: 10px; 
-    padding: 8px 20px;
-    color: #4e342e; 
-    font-weight: 900;
-    font-size: 18px;
-    z-index: 2;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
-    white-space: nowrap;
-}
-
-.signpost .pole {
-    width: 12px;
-    height: 35px;
-    background: #8b5a2b;
-    border: 2px solid #5D4037;
-    border-top: none;
-    z-index: 1;
-    margin-top: -3px;
-}
-
-/* =========================================
-   櫻花地洞
-========================================= */
-
-.center-level-zone {
-    position: absolute;
-    left: 50%;
-    top: 78%;
+    left: 34%;
+    top: 61%;
     transform: translate(-50%, -50%);
 
     width: 180px;
@@ -357,8 +280,8 @@ body {
 
     transform: translateX(-50%);
 
-    width: 170px;
-    height: 170px;
+    width: 150px;
+    height: 150px;
 
     cursor: pointer;
     pointer-events: auto;
