@@ -948,3 +948,111 @@ body {
         translate(-50%, -50%)
         scale(0.96);
 }
+
+/* =========================================
+   HUD 收納拉柄：與左上角版面融合
+========================================= */
+
+.hud-bottom-row {
+    transition:
+        transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.28s ease;
+}
+
+
+/* 收納拉柄 */
+.hud-toggle-btn {
+    position: absolute;
+
+    /* 貼在第三層選單右側 */
+    left: 498px;
+    top: 111px;
+
+    width: 34px;
+    height: 48px;
+
+    padding: 0;
+
+    /* 跟 HUD 相同的深色毛玻璃 */
+    background: rgba(26, 15, 10, 0.85);
+
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+
+    /* 延續第三層粉色邊框 */
+    border: 2px solid rgba(255, 183, 197, 0.5);
+    border-left: none;
+    border-right: 5px solid #ffb7c5;
+
+    border-radius: 0 10px 10px 0;
+
+    /* 延續 HUD 的斜角 */
+    transform: skewX(-20deg);
+
+    color: #ffb7c5;
+
+    cursor: pointer;
+
+    z-index: 10;
+
+    box-shadow:
+        4px 4px 10px rgba(0, 0, 0, 0.28);
+
+    transition:
+        left 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+
+/* 把箭頭轉正，不跟著斜 */
+.hud-toggle-icon {
+    display: block;
+
+    font-size: 16px;
+    font-weight: 900;
+
+    transform: skewX(20deg);
+
+    transition:
+        transform 0.35s ease,
+        color 0.2s ease;
+}
+
+
+/* Hover 不要太亮，維持 HUD 質感 */
+.hud-toggle-btn:hover {
+    background: rgba(56, 32, 27, 0.95);
+
+    border-color: rgba(255, 183, 197, 0.85);
+    border-right-color: #ffb7c5;
+}
+
+
+/* =========================================
+   收合狀態
+========================================= */
+
+.game-hud.collapsed .hud-bottom-row {
+    transform:
+        translateX(-485px)
+        skewX(-20deg);
+
+    opacity: 0;
+
+    pointer-events: none;
+}
+
+
+/* 收合後拉柄留一點在畫面左側 */
+.game-hud.collapsed .hud-toggle-btn {
+    left: 18px;
+}
+
+
+/* 箭頭方向反轉 */
+.game-hud.collapsed .hud-toggle-icon {
+    transform:
+        skewX(20deg)
+        rotate(180deg);
+}
