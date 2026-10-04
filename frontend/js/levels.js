@@ -377,16 +377,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         progressFill.style.width = percentage + '%';
         progressText.innerText = `${currentExp} / ${maxExp}`;
-        
-        // 核心更新：將階段數值寫入頂部標籤
-        const stageTextEl = document.getElementById('tree-stage-text');
-        if (stageTextEl) {
-            stageTextEl.innerText = `階段 ${currentStageIndex}`;
-        }
     }
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
-        fertilizeBtn.innerText = `💧 施肥 (庫存: ${fertilizerCount})`;
+        fertilizeBtn.innerText = `💧 施肥（庫存：${fertilizerCount}）`;
     }
 
     if (fertilizeBtn) {
