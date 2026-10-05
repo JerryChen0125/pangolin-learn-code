@@ -246,15 +246,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
         // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
         const stages = [
-            { exp: 140, path: 'assets/character/tree8.json', width: 380, height: 440 },
-            { exp: 80,  path: 'assets/character/tree7.json', width: 340, height: 400 },
-            { exp: 45,  path: 'assets/character/tree6.json', width: 300, height: 350 },
-            { exp: 25,  path: 'assets/character/tree5.json', width: 260, height: 305 },
-            { exp: 15,  path: 'assets/character/tree4.json', width: 220, height: 260 },
-            { exp: 8,   path: 'assets/character/tree3.json', width: 190, height: 225 },
-            { exp: 3,   path: 'assets/character/tree2.json', width: 160, height: 190 },
-            { exp: 1,   path: 'assets/character/tree1.json', width: 135, height: 160 },
-            { exp: 0,   path: 'assets/character/tree0.json', width: 110, height: 130 }
+            { exp: 140, path: 'assets/character/tree8.json', width: 380, height: 440, offsetY: 0 },
+
+            // tree7 往下
+            { exp: 80,  path: 'assets/character/tree7.json', width: 340, height: 400, offsetY: 38 },
+
+            // tree6 往下
+            { exp: 45,  path: 'assets/character/tree6.json', width: 300, height: 350, offsetY: 32 },
+
+            // tree5 本身底部透明區域最多，所以往下最多
+            { exp: 25,  path: 'assets/character/tree5.json', width: 260, height: 305, offsetY: 65 },
+
+            { exp: 15,  path: 'assets/character/tree4.json', width: 220, height: 260, offsetY: 0 },
+            { exp: 8,   path: 'assets/character/tree3.json', width: 190, height: 225, offsetY: 0 },
+            { exp: 3,   path: 'assets/character/tree2.json', width: 160, height: 190, offsetY: 0 },
+            { exp: 1,   path: 'assets/character/tree1.json', width: 135, height: 160, offsetY: 0 },
+            { exp: 0,   path: 'assets/character/tree0.json', width: 110, height: 130, offsetY: 0 }
         ];
 
         let targetStage = stages[stages.length - 1];
@@ -292,6 +299,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         saplingLottieContainer.style.width = `${targetStage.width}px`;
         saplingLottieContainer.style.height = `${targetStage.height}px`;
+        saplingLottieContainer.style.top = `${targetStage.offsetY || 0}px`;
         
         // 執行 Lottie 動畫渲染
         currentTreeAnimInstance = lottie.loadAnimation({
