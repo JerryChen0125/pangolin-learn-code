@@ -26,18 +26,15 @@ body {
    商店主畫面
    背景維持原本 shop_3.png
 ========================================================= */
-
 .shop-box {
     position: relative;
 
-    width: min(100vw, 178.07vh);
-
-    aspect-ratio: 1624 / 912;
-    max-height: 100vh;
+    width: 100vw;
+    height: 100vh;
 
     overflow: hidden;
 
-    background-image: url('../assets/shop_3.png');
+    background-image: url('../assets/shop.png');
     background-size: 100% 100%;
     background-position: center;
     background-repeat: no-repeat;
@@ -188,9 +185,9 @@ body {
     background:
         linear-gradient(
             135deg,
-            rgba(237, 248, 253, 0.42),
-            rgba(255, 244, 247, 0.38),
-            rgba(249, 247, 225, 0.32)
+            rgba(237, 248, 253, 0.22),
+            rgba(255, 244, 247, 0.18),
+            rgba(249, 247, 225, 0.15)
         );
 
     border: 1px solid rgba(255, 255, 255, 0.55);
@@ -327,7 +324,6 @@ body {
 /* =========================================================
    商品欄位名稱
 ========================================================= */
-
 .list-header {
     display: grid;
 
@@ -340,22 +336,18 @@ body {
 
     min-height: 32px;
 
-    padding:
-        0 14px;
+    padding: 0 16px;
 
     margin-bottom: 10px;
 
-    color:
-        rgba(95, 95, 95, 0.58);
+    color: #6f5a45;
 
-    font-size:
-        clamp(11px, 0.9vw, 14px);
+    font-size: clamp(14px, 1.1vw, 18px);
 
     font-weight: 800;
 
     text-align: center;
 }
-
 
 .header-name {
     text-align: left;
@@ -374,7 +366,7 @@ body {
     overflow-y: auto;
     overflow-x: hidden;
 
-    padding-right: 8px;
+    padding-right: 0;
 }
 
 
@@ -399,7 +391,6 @@ body {
 /* =========================================================
    商品卡片
 ========================================================= */
-
 .item-card {
     display: grid;
 
@@ -412,16 +403,13 @@ body {
 
     min-height: 82px;
 
-    padding:
-        14px 16px;
+    padding: 14px 16px;
 
     margin-bottom: 14px;
 
-    background:
-        rgba(255, 255, 255, 0.76);
+    background: rgba(255, 255, 255, 0.76);
 
-    border:
-        1px solid rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.92);
 
     border-radius: 16px;
 
@@ -437,6 +425,16 @@ body {
         border-color 0.2s ease;
 }
 
+.header-price,
+.item-price {
+    justify-self: center;
+    text-align: center;
+}
+
+.header-qty,
+.qty-control {
+    justify-self: center;
+}
 
 .item-card:hover {
     border-color:
