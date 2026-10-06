@@ -237,31 +237,86 @@ document.addEventListener("DOMContentLoaded", () => {
     // =========================================
     //  定義共用的樹苗動畫渲染函式 (同步更新用)
     // =========================================
-    let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
-    let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
+        let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
+        let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
 
-    async function renderTreeAnimation(treePoints) {
-        const saplingLottieContainer = document.getElementById('sapling-lottie-container');
-        if (!saplingLottieContainer) return;
+        async function renderTreeAnimation(treePoints) {
+            const saplingLottieContainer = document.getElementById('sapling-lottie-container');
+            if (!saplingLottieContainer) return;
 
-        // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
-        const stages = [
-            { exp: 140, path: 'assets/character/tree8.json', width: 380, height: 440, offsetY: 0 },
+            // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
+            const stages = [
+            // tree7：成熟大樹
+            {
+                exp: 80,
+                path: 'assets/character/tree7.json',
+                width: 380,
+                height: 380,
+                offsetY: 35
+            },
 
-            // tree7 往下
-            { exp: 80,  path: 'assets/character/tree7.json', width: 340, height: 400, offsetY: 38 },
+            // tree6
+            {
+                exp: 45,
+                path: 'assets/character/tree6.json',
+                width: 340,
+                height: 340,
+                offsetY: 30
+            },
 
-            // tree6 往下
-            { exp: 45,  path: 'assets/character/tree6.json', width: 300, height: 350, offsetY: 32 },
+            // tree5
+            {
+                exp: 25,
+                path: 'assets/character/tree5.json',
+                width: 300,
+                height: 300,
+                offsetY: 25
+            },
 
-            // tree5 本身底部透明區域最多，所以往下最多
-            { exp: 25,  path: 'assets/character/tree5.json', width: 260, height: 305, offsetY: 65 },
+            // tree4
+            {
+                exp: 15,
+                path: 'assets/character/tree4.json',
+                width: 260,
+                height: 260,
+                offsetY: 18
+            },
 
-            { exp: 15,  path: 'assets/character/tree4.json', width: 220, height: 260, offsetY: 0 },
-            { exp: 8,   path: 'assets/character/tree3.json', width: 190, height: 225, offsetY: 0 },
-            { exp: 3,   path: 'assets/character/tree2.json', width: 160, height: 190, offsetY: 0 },
-            { exp: 1,   path: 'assets/character/tree1.json', width: 135, height: 160, offsetY: 0 },
-            { exp: 0,   path: 'assets/character/tree0.json', width: 110, height: 130, offsetY: 0 }
+            // tree3
+            {
+                exp: 8,
+                path: 'assets/character/tree3.json',
+                width: 220,
+                height: 220,
+                offsetY: 10
+            },
+
+            // tree2
+            {
+                exp: 3,
+                path: 'assets/character/tree2.json',
+                width: 180,
+                height: 180,
+                offsetY: 5
+            },
+
+            // tree1
+            {
+                exp: 1,
+                path: 'assets/character/tree1.json',
+                width: 145,
+                height: 145,
+                offsetY: 0
+            },
+
+            // tree0：剛發芽
+            {
+                exp: 0,
+                path: 'assets/character/tree0.json',
+                width: 115,
+                height: 115,
+                offsetY: 0
+            }
         ];
 
         let targetStage = stages[stages.length - 1];
@@ -307,7 +362,10 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            path: targetPath            
+            path: targetPath,
+            rendererSettings: {
+                preserveAspectRatio: 'xMidYMax meet'
+            }            
         });
         
         // 更新目前播放的路徑紀錄
