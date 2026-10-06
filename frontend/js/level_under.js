@@ -196,6 +196,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const world = document.getElementById('underground-world');
         if (!mapContainer) return;
 
+        mapContainer.innerHTML = '';
+
         const VERTICAL_SPACING = window.innerHeight * 0.35; 
         const START_Y = 180; 
         if (world) world.style.height = `${START_Y + Math.max(1, levelsData.length) * VERTICAL_SPACING}px`;

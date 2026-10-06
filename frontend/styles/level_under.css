@@ -33,7 +33,6 @@ body::before {
     pointer-events: none;
     box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.98), inset 0 0 60px rgba(0, 0, 0, 0.8);
     z-index: 99;
-    /* 在背景之上，但在按鈕(100)之下 */
 }
 
 /* 漂浮的地下孢子/螢火蟲特效 */
@@ -92,7 +91,7 @@ body::before {
     white-space: nowrap !important;
     padding: 10px 22px !important;
 
-    /* 🌸 核心關鍵：強制指定花瓣的絕對圓角弧度 */
+    /* 強制指定花瓣的絕對圓角弧度 */
     /* 左上(20px)、右上(6px)、右下(20px)、左下(6px) */
     border-radius: 20px 6px 20px 6px !important;
 
@@ -102,7 +101,6 @@ body::before {
     justify-content: center !important;
 
     /*  強制加上櫻花粉色背景與白色字體，解決字體不明顯的問題 */
-    /* 💡 環境光融合修改：稍微降低純色不透明度，並加上 backdrop-filter 讓地底暗色透上來 */
     background: rgba(255, 183, 197, 0.85) !important;
     backdrop-filter: blur(6px) !important;
     color: #ffffff !important;
@@ -110,7 +108,6 @@ body::before {
     font-size: 16px !important;
 
     /* 加上陰影與過渡動畫設定 */
-    /* 💡 環境光融合修改：將陰影改為帶有些微暖褐色與粉色的混合，並加入微弱的暖金邊框呼應地底光源 */
     box-shadow: 0 4px 15px rgba(5, 2, 1, 0.6), inset 0 0 8px rgba(255, 202, 40, 0.15) !important;
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
     border: 1px solid rgba(255, 202, 40, 0.25) !important;
@@ -130,7 +127,7 @@ body::before {
 }
 
 /* =========================================
-    2.1. 主題分類導覽列 (Label Filter Bar)
+    2.1. 主題分類導覽列 
 ========================================= */
 .label-filter-wrapper {
     position: fixed;
@@ -218,7 +215,7 @@ body::before {
 }
 
 /* =========================================
-    3. 地下地圖與地道 (方案A：櫻花暖橘金色安全版)
+    3. 地下地圖與地道 
 ========================================= */
 .underground-world {
     position: relative;
@@ -246,8 +243,6 @@ body::before {
     stroke-dasharray: 15 15;
     stroke-linecap: round;
     opacity: 0.95;
-    /* 稍微提高透明度讓光源更扎實 */
-
     /*  環境光修改：加入雙層陰影。
        第一層 (8px) 是線條本身的亮光。
        第二層 (45px) 是擴散到整個地道與泥土壁上的超大環境光暈！ */
@@ -263,7 +258,7 @@ body::before {
 }
 
 /* =========================================
-    4. 關卡石頭 (Level Stones) - 擬真石頭樣式
+    4. 關卡石頭 (Level Stones) 
 ========================================= */
 .stone {
     position: absolute;
@@ -289,7 +284,7 @@ body::before {
     transform: translate(-50%, -50%) scale(1.15);
 }
 
-/*  模擬石頭頂端受光的高光區塊 (原有註解：保留不變，並做微調) */
+/*  模擬石頭頂端受光的高光區塊  */
 .stone::after {
     content: '';
     position: absolute;
@@ -368,7 +363,7 @@ body::before {
 }
 
 /* =========================================
-    5. 穿山甲吉祥物 (更精緻的 CSS 繪製)
+    5. 穿山甲吉祥物 
 ========================================= */
 .pangolin {
     position: absolute;
@@ -454,7 +449,7 @@ body::before {
 }
 
 /* =========================================
-    6. 資訊卡片彈出視窗 (RPG 風格) - 毛玻璃升級版
+    6. 資訊卡片彈出視窗
 ========================================= */
 .info-modal-overlay {
     position: fixed;
@@ -495,7 +490,6 @@ body::before {
     position: relative;
     text-align: center;
 
-    /*  陰影調整：深色底陰影增加深度 + 柔和的櫻花粉暈 */
     box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 183, 197, 0.2);
 
     transform: translateY(40px) scale(0.9);
@@ -545,7 +539,6 @@ body::before {
     /* 加深一點虛線以適應半透明背景 */
     padding-bottom: 12px;
     text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
-    /* 增加立體感 */
 }
 
 .card-details {
@@ -626,7 +619,7 @@ body::before {
 }
 
 /* =========================================
-    7. 右上角資源儀表板 (一體成型遊戲面板)
+    7. 右上角資源儀表板 
 ========================================= */
 .game-resource-panel {
     position: fixed;
@@ -681,7 +674,7 @@ body::before {
 
 /* 數字數值樣式 */
 .resource-value {
-    color: #ffb3c1; /* 沿用原本的粉嫩色系 */
+    color: #ffb3c1; 
     font-size: 19px;
     font-weight: 900;
     letter-spacing: 1px;
@@ -699,12 +692,12 @@ body::before {
 }
 
 /* =========================================
-   自訂 Hover Tooltip (提示浮水印)
+   自訂 Hover Tooltip 
 ========================================= */
 .resource-item::before {
     content: attr(data-tooltip);
     position: absolute;
-    bottom: -35px; /* 出現在下方 */
+    bottom: -35px; 
     left: 50%;
     transform: translateX(-50%) translateY(-10px);
     
