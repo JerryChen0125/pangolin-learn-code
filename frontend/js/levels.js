@@ -189,8 +189,8 @@
             {
                 exp: 25,
                 path: 'assets/character/tree5.json',
-                width: 300,
-                height: 300,
+                width: 350,
+                height: 350,
                 offsetY: 71,
                 offsetX: 3
             },
