@@ -1,52 +1,4 @@
-//  將狗狗動畫變數宣告在最外層全域，解決 Safari 返回上一頁時抓不到變數的問題
-let dogTransitionAnimation;
-
-document.addEventListener("DOMContentLoaded", () => {
-    // === 1. 轉場動畫淡出 ===
-    const transitionLayer = document.getElementById('page-transition');
-    if (transitionLayer) {
-        // 確保進入頁面時移除遮罩
-        setTimeout(() => {
-            transitionLayer.classList.remove('transition-active');
-        }, 400); 
-    }
-    
-    //  初始化不開心狗狗動畫 (轉場用 / 精準指向 character 資料夾)
-    const dogContainer = document.getElementById('dog-container');
-    if (dogContainer) {
-        dogTransitionAnimation = lottie.loadAnimation({
-            container: dogContainer,
-            renderer: 'svg',
-            loop: true,
-            autoplay: false,
-            path: 'assets/character/Untitled file.json' //  確認路徑正確
-        });
-    }
-
-    // === 組員新增的邏輯：開始按鈕跳轉轉場 ===
-    const startBtn = document.querySelector('a[href="levels.html"]');
-    if (startBtn && transitionLayer) {
-        startBtn.addEventListener('click', function(e) {
-            e.preventDefault(); 
-            const targetUrl = this.href;
-
-            // 1. 顯示轉場動畫遮罩
-            transitionLayer.classList.add('transition-active');
-
-            // 2. 讓狗狗開始播放並往前跑
-            if (dogTransitionAnimation) {
-                dogTransitionAnimation.play();
-                dogContainer.classList.add('run-dog');
-            }
-
-            // 3.  等待 3 秒 (3000毫秒) 讓穿山甲跑完，再進行網頁跳轉
-            setTimeout(() => {
-                window.location.href = targetUrl;
-            }, 3000); 
-        });
-    }
-
-    // === 2. 抓取關卡與物件容器 ===
+   // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
     const sakuraHoleContainer = document.getElementById('sakura-hole-lottie');
@@ -71,9 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
         if (!hole) {
             console.error("找不到地洞元素！");
         }
-
-    let isTransitioning = false; 
-
+        
     // =========================================
     // 載入肥料包 Lottie 商店入口
     // =========================================
@@ -196,38 +146,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }, 300);
 
     const enterLevel = () => {
-        if (isTransitioning) return;
-        isTransitioning = true; 
-
-        //  顯示轉場遮罩並讓狗狗開跑
-        if (transitionLayer) {
-            transitionLayer.classList.add('transition-active');
-        }
-        if (dogTransitionAnimation && dogContainer) {
-            dogTransitionAnimation.play();
-            dogContainer.classList.add('run-dog');
-        }
-
-        const holeRect = hole.getBoundingClientRect();
-        const targetX = holeRect.left + 50; 
-
-        for(let i=0; i<5; i++) {
-            setTimeout(() => {
-                const p = document.createElement('div');
-                p.style.position = 'absolute';
-                p.style.left = (targetX - 20 + Math.random()*40) + 'px';
-                p.style.bottom = '0px';
-                p.style.width = '6px'; p.style.height = '6px';
-                p.style.background = '#fcd34d';
-                p.style.borderRadius = '50%';
-                p.style.animation = 'floatUp 0.8s ease-out forwards';
-                if (objectsContainer) objectsContainer.appendChild(p);
-            }, i * 50);
-        }
-
-        setTimeout(() => {
-            window.location.href = 'level_under.html';
-        }, 3000); 
+        window.location.href = 'level_under.html';
     };
 
     if (hole) {
@@ -673,26 +592,3 @@ document.addEventListener("DOMContentLoaded", () => {
             playWateringAction();
         });
     }
-
-    
-});
-
-// 解決 Safari 或瀏覽器返回上一頁時，畫面卡在遮罩的問題
-window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-        isTransitioning = false;
-        
-        const transitionLayer = document.getElementById('page-transition');
-        if (transitionLayer) transitionLayer.classList.remove('transition-active');
-        
-        const dogContainer = document.getElementById('dog-container');
-        if (dogContainer) {
-            dogContainer.classList.remove('run-dog'); // 復原狗狗的位置
-            
-            // 確保可以抓到全域的變數停止動畫
-            if(dogTransitionAnimation) {
-                dogTransitionAnimation.stop();
-            }
-        }
-    }
-});

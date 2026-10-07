@@ -3,6 +3,54 @@ document.addEventListener('DOMContentLoaded', () => {
   const loginForm = document.getElementById('loginForm');
   const registerForm = document.getElementById('registerForm');
 
+  // ================================
+  // 登入成功後的穿山甲跑步轉場
+  // ================================
+  const transitionLayer = document.getElementById('page-transition');
+  const dogContainer = document.getElementById('dog-container');
+
+  let dogTransitionAnimation = null;
+
+  if (dogContainer && window.lottie) {
+    dogTransitionAnimation = lottie.loadAnimation({
+      container: dogContainer,
+      renderer: 'svg',
+      loop: true,
+      autoplay: false,
+      path: 'assets/character/Untitled file.json'
+    });
+  }
+
+  function playLoginTransition(targetUrl) {
+
+    if (!transitionLayer) {
+        window.location.href = targetUrl;
+        return;
+    }
+
+    // 顯示整個轉場畫面
+    transitionLayer.classList.add('transition-active');
+
+    // 播放穿山甲 Lottie
+    if (dogTransitionAnimation && dogContainer) {
+
+        dogTransitionAnimation.stop();
+        dogTransitionAnimation.goToAndPlay(0, true);
+
+        // 先清除，避免動畫 class 沒有重新觸發
+        dogContainer.classList.remove('run-dog');
+
+        void dogContainer.offsetWidth;
+
+        dogContainer.classList.add('run-dog');
+    }
+
+    // 3 秒後才進入 levels
+    setTimeout(() => {
+        window.location.href = targetUrl;
+    }, 3000);
+}
+
   if (loginForm) {
     loginForm.addEventListener('submit', async e => {
       e.preventDefault();
@@ -34,14 +82,22 @@ document.addEventListener('DOMContentLoaded', () => {
           const data = await response.json();
 
           if (response.ok && data.success) {
-              // 【資安修補】移除 localStorage 的 user_id 寫入，改依賴後端 HttpOnly Cookie
-              if(data.user) {
-                  sessionStorage.setItem('userData', JSON.stringify(data.user)); // 僅用於前端 UI 顯示，不作權限判斷
-              }
-              alert('登入成功！');
-              location.href = data.redirect || 'levels.html';
-          } else {
-              alert(data.detail || data.message || '信箱或密碼錯誤！');
+          // 使用者資料只用於前端 UI
+          if (data.user) {
+              sessionStorage.setItem(
+                'userData',
+                JSON.stringify(data.user)
+              );
+          }
+
+          // 登入成功 → 播放穿山甲 → 再跳頁
+          playLoginTransition('levels.html');
+        } else {
+              alert(
+                data.detail ||
+                data.message ||
+                '信箱或密碼錯誤！'
+              );
           }
       } catch (err) {
           console.error('Login error:', err);
