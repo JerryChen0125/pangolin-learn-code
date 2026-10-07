@@ -163,15 +163,16 @@
             const saplingLottieContainer = document.getElementById('sapling-lottie-container');
             if (!saplingLottieContainer) return;
 
-            // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
-            const stages = [
+        // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
+        const stages = [
             // tree7：成熟大樹
             {
                 exp: 80,
                 path: 'assets/character/tree7.json',
                 width: 380,
                 height: 380,
-                offsetY: 35
+                offsetY: 21,
+                offsetX: 3
             },
 
             // tree6
@@ -180,7 +181,8 @@
                 path: 'assets/character/tree6.json',
                 width: 340,
                 height: 340,
-                offsetY: 30
+                offsetY: 18,
+                offsetX: -8
             },
 
             // tree5
@@ -189,7 +191,8 @@
                 path: 'assets/character/tree5.json',
                 width: 300,
                 height: 300,
-                offsetY: 25
+                offsetY: 71,
+                offsetX: 3
             },
 
             // tree4
@@ -198,7 +201,8 @@
                 path: 'assets/character/tree4.json',
                 width: 260,
                 height: 260,
-                offsetY: 18
+                offsetY: 47,
+                offsetX: 6
             },
 
             // tree3
@@ -207,7 +211,8 @@
                 path: 'assets/character/tree3.json',
                 width: 220,
                 height: 220,
-                offsetY: 10
+                offsetY: 9,
+                offsetX: -12
             },
 
             // tree2
@@ -216,7 +221,8 @@
                 path: 'assets/character/tree2.json',
                 width: 180,
                 height: 180,
-                offsetY: 5
+                offsetY: 19,
+                offsetX: -1
             },
 
             // tree1
@@ -225,7 +231,8 @@
                 path: 'assets/character/tree1.json',
                 width: 145,
                 height: 145,
-                offsetY: 0
+                offsetY: 18,
+                offsetX: 2
             },
 
             // tree0：剛發芽
@@ -234,7 +241,8 @@
                 path: 'assets/character/tree0.json',
                 width: 115,
                 height: 115,
-                offsetY: 0
+                offsetY: 21,
+                offsetX: 1
             }
         ];
 
@@ -273,7 +281,10 @@
 
         saplingLottieContainer.style.width = `${targetStage.width}px`;
         saplingLottieContainer.style.height = `${targetStage.height}px`;
+
+        // 修正不同 JSON 內部透明留白
         saplingLottieContainer.style.top = `${targetStage.offsetY || 0}px`;
+        saplingLottieContainer.style.left = `${targetStage.offsetX || 0}px`;
         
         // 執行 Lottie 動畫渲染
         currentTreeAnimInstance = lottie.loadAnimation({

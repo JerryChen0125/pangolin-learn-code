@@ -90,8 +90,11 @@ document.addEventListener('DOMContentLoaded', () => {
               );
           }
 
-          // 登入成功 → 播放穿山甲 → 再跳頁
-          playLoginTransition('levels.html');
+          // 登入成功後，告訴 levels 播放一次轉場
+          sessionStorage.setItem('playLevelsTransition', '1');
+
+          // 前往 levels
+          window.location.href = 'levels.html';
         } else {
               alert(
                 data.detail ||
