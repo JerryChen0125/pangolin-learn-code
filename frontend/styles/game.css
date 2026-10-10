@@ -35,6 +35,19 @@
 body {
     /*font-family: 'Microsoft JhengHei', sans-serif; */
     background-color: var(--bg-body);
+
+    background-image:
+        linear-gradient(
+            rgba(248, 245, 240, 0.28),
+            rgba(248, 245, 240, 0.28)
+        ),
+        url("../assets/underBG.png");
+
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+
     color: var(--text-main);
     height: 100vh;
     display: flex;
@@ -52,7 +65,7 @@ body {
 }
 
 /* =========================================
-   頂部導覽列 (改為遊戲風的懸浮卡片)
+   頂部導覽列 
    ========================================= */
 .game-header {
     height: 72px;
@@ -61,7 +74,7 @@ body {
     justify-content: space-between;
     padding: 0 20px;
 
-    background-color: var(--bg-header);
+    background-color: rgba(253, 250, 247, 0.80);
 
     /* 移除原本厚重的虛線邊框 */
     border-bottom: 1px solid #E9E0D7;
@@ -188,17 +201,19 @@ body {
 .resizer-y::after { content: '⋯'; font-size: 20px; letter-spacing: 2px; }
 
 /* 🛠️ 進階版：工藝級立體儀表板風（保留立體感，消除按鍵感） */
-.left-panel, .bottom-area, .editor-area {
-    background: var(--bg-panel);
+.left-panel,
+.bottom-area,
+.editor-area {
     border-radius: 18px;
 
     /* ① 原本 3px 咖啡色粗框，改成 1px 淡奶茶色細框 */
-    border: 1px solid #E7D8C6;
+    border: 1px solid rgba(231, 216, 198, 0.85);
 
     /* ① 移除厚重立體陰影，改成柔和懸浮感 */
-    box-shadow: 0 4px 16px rgba(93, 72, 50, 0.08);
+    box-shadow: 0 4px 16px rgba(93, 72, 50, 0.12);
 
     overflow: hidden;
+
     transition:
         background-color 0.3s,
         border-color 0.25s ease,
@@ -215,10 +230,40 @@ body {
     box-shadow: 0 6px 20px rgba(93, 72, 50, 0.10);
 }
 
-.left-panel { width: 30%; display: flex; flex-direction: column; }
-.right-panel { flex: 1; display: flex; flex-direction: column; border: none; background: transparent; box-shadow: none; border-radius: 0; }
-.editor-area { height: 60%; display: flex; flex-direction: column; }
-.bottom-area { flex: 1; display: flex; flex-direction: column; position: relative; background: var(--bg-bottom); }
+.left-panel {
+    width: 30%;
+    display: flex;
+    flex-direction: column;
+
+    background: rgba(255, 255, 255, 0.8);
+}
+
+.right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.editor-area {
+    height: 60%;
+    display: flex;
+    flex-direction: column;
+
+    background: rgba(255, 255, 255, 0.96);
+}
+
+.bottom-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+
+    background: rgba(255, 255, 255, 0.8);
+}
 
 /* =========================================
     Tabs：乾淨現代化風格
@@ -231,7 +276,7 @@ body {
     padding: 10px 14px 8px;
     gap: 6px;
 
-    background: #fdfbf8;
+    background: rgba(253, 251, 248, 0.82);
 
     /* 原本 3px 太重，改細 */
     border-bottom: 1px solid #eadfd3;
@@ -353,8 +398,8 @@ body {
     /* 與整體奶茶色介面融合 */
     background: linear-gradient(
         180deg,
-        #fdfbf8 0%,
-        #faf6f1 100%
+        rgba(253, 251, 248, 0.94) 0%,
+        rgba(250, 246, 241, 0.94) 100%
     );
 
     border-bottom: 1px solid #eadfd3;

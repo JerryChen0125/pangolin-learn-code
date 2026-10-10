@@ -457,15 +457,20 @@ body::before {
     left: 0;
     width: 100vw;
     height: 100vh;
-    /* 稍微加深一點點背景遮罩，讓發光的毛玻璃卡片更突出 */
-    background: rgba(0, 0, 0, 0.75);
-    backdrop-filter: blur(4px);
+
+    background: rgba(31, 18, 12, 0.58);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+
     z-index: 200;
+
     display: flex;
     justify-content: center;
     align-items: center;
+
     opacity: 0;
     pointer-events: none;
+
     transition: opacity 0.3s ease;
 }
 
@@ -475,147 +480,387 @@ body::before {
 }
 
 .info-card {
-    /*  毛玻璃核心設定：降低透明度的櫻花粉漸層 */
-    background: linear-gradient(135deg, rgba(255, 240, 245, 0.65) 0%, rgba(255, 228, 225, 0.5) 100%);
-    /*  毛玻璃靈魂：強烈的背景模糊與白色反光邊框 */
-    backdrop-filter: blur(15px);
-    -webkit-backdrop-filter: blur(15px);
-    /* 兼容 Safari */
-    border: 1px solid rgba(255, 255, 255, 0.5);
-    border-radius: 12px;
-
-    color: #4e342e;
-    width: 320px;
-    padding: 30px;
     position: relative;
-    text-align: center;
 
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(255, 183, 197, 0.2);
+    width: min(440px, calc(100vw - 48px));
+    padding: 0;
+    overflow: hidden;
 
-    transform: translateY(40px) scale(0.9);
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    background:
+        linear-gradient(
+            145deg,
+            rgba(245, 230, 212, 0.98),
+            rgba(222, 196, 168, 0.98)
+        );
+
+    border: 1px solid rgba(126, 83, 56, 0.28);
+    border-radius: 18px;
+
+    color: #563c31;
+    text-align: left;
+
+    box-shadow:
+        0 22px 55px rgba(12, 6, 3, 0.48),
+        inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+    transform: translateY(28px) scale(0.96);
+
+    transition:
+        transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.15),
+        opacity 0.3s ease;
 }
 
 .info-modal-overlay.active .info-card {
     transform: translateY(0) scale(1);
 }
 
-.close-btn {
-    position: absolute;
-    top: -15px;
-    right: -15px;
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
 
-    /*  關閉按鈕也帶入微透光質感 */
-    background: rgba(255, 255, 255, 0.7);
-    backdrop-filter: blur(5px);
-    border: 1px solid rgba(255, 255, 255, 0.8);
+/* =========================================
+    資訊卡標題
+========================================= */
+.info-card-header {
+    position: relative;
 
-    font-size: 1.2rem;
-    color: #d81b60;
-    font-weight: bold;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    padding: 28px 30px 23px;
+
+    background:
+        radial-gradient(
+            circle at 10% 0%,
+            rgba(255, 255, 255, 0.6),
+            transparent 55%
+        );
+
+    border-bottom: 1px solid rgba(108, 70, 48, 0.13);
 }
 
-.close-btn:hover {
-    background: #ffb7c5;
-    color: white;
-    transform: scale(1.1) rotate(90deg);
-    border-color: #ffb7c5;
+.info-card-label {
+    display: inline-block;
+
+    margin-bottom: 7px;
+
+    color: #9a765f;
+
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 2px;
 }
 
 #card-title {
-    margin-top: 0;
-    font-size: 1.3rem;
-    font-weight: 900;
-    /*  對應 .header-title 的顏色與底線 */
-    color: #d81b60;
-    letter-spacing: 1px;
-    border-bottom: 2px dashed rgba(216, 27, 96, 0.4);
-    /* 加深一點虛線以適應半透明背景 */
-    padding-bottom: 12px;
-    text-shadow: 1px 1px 2px rgba(255, 255, 255, 0.5);
-}
-
-.card-details {
-    /* 去除原本的整塊背景與外框 */
-    background: transparent;
+    margin: 0;
     padding: 0;
-    border-radius: 0;
-    margin: 20px 0;
-    text-align: left;
+
     border: none;
-    font-size: 0.95rem;
-    font-weight: bold;
+
+    color: #684537;
+
+    font-size: 1.45rem;
+    font-weight: 900;
+    line-height: 1.4;
+    letter-spacing: 0.5px;
+
+    text-shadow: none;
 }
 
-.card-details p {
-    /*  將每一列文字改為對應 .quest-list li 的白底半透明風格，並加上微邊框 */
-    background: rgba(255, 255, 255, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    box-shadow: inset 0 0 5px rgba(255, 255, 255, 0.2);
-    padding: 10px 12px;
-    border-radius: 8px;
-    margin: 8px 0;
+
+/* =========================================
+    關閉按鈕
+========================================= */
+.close-btn {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+
+    z-index: 5;
+
+    width: 34px;
+    height: 34px;
+    padding: 0;
+
     display: flex;
     align-items: center;
-    color: #4e342e;
-    transition: all 0.2s ease;
-}
+    justify-content: center;
 
-.card-details p:hover {
-    /* 滑鼠游標經過時，該列稍微變白並向前凸起 */
-    background: rgba(255, 255, 255, 0.8);
-    transform: translateX(3px);
-}
+    background: rgba(105, 70, 52, 0.08);
 
-.card-details span {
-    margin-left: auto;
-    /*  對應粉色系強調色 */
-    color: #d81b60;
-    font-size: 1.2rem;
-    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.6);
-}
+    border: 1px solid rgba(105, 70, 52, 0.13);
+    border-radius: 9px;
 
-.start-btn {
-    /*  改為與 .panel-fertilize-btn 相同的粉色漸層按鈕 */
-    background: linear-gradient(135deg, #ffb7c5, #ff8da1);
-    color: white;
-    border: none;
-    font-size: 1.1rem;
-    padding: 12px 20px;
-    border-radius: 25px;
-    font-weight: bold;
+    color: #8a6756;
+
+    font-size: 1.35rem;
+    font-weight: 400;
+    line-height: 1;
+
+    box-shadow: none;
+
     cursor: pointer;
-    width: 100%;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    /* 加深按鈕底部的陰影，讓它更有可點擊的立體感 */
-    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.3);
-    transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.close-btn:hover {
+    background: rgba(105, 70, 52, 0.16);
+
+    border-color: rgba(105, 70, 52, 0.25);
+
+    color: #593d31;
+}
+
+
+/* =========================================
+    資訊區塊
+========================================= */
+.card-section {
+    padding: 21px 30px 0;
+}
+
+.card-section-title {
+    margin-bottom: 11px;
+
+    color: #806453;
+
+    font-size: 0.76rem;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+}
+
+
+/* =========================================
+    通關獎勵
+========================================= */
+.reward-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.reward-item {
+    min-width: 0;
+
+    padding: 15px 8px 13px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+
+    background: rgba(255, 249, 240, 0.58);
+
+    border: 1px solid rgba(117, 79, 54, 0.12);
+    border-radius: 11px;
+
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.6),
+        0 3px 8px rgba(84, 53, 35, 0.05);
+
+    transition:
+        transform 0.2s ease,
+        background 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.reward-item:hover {
+    transform: translateY(-2px);
+
+    background: rgba(255, 250, 243, 0.88);
+
+    border-color: rgba(174, 110, 73, 0.28);
+}
+
+.reward-label {
+    color: #896c5a;
+
+    font-size: 0.76rem;
+    font-weight: 700;
+
+    white-space: nowrap;
+}
+
+.reward-value {
+    color: #b46749;
+
+    font-size: 1.35rem;
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+
+/* =========================================
+    挑戰紀錄
+========================================= */
+.record-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+}
+
+.record-item {
+    padding: 13px 15px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    background: rgba(119, 78, 52, 0.07);
+
+    border: 1px solid rgba(112, 75, 50, 0.1);
+    border-radius: 10px;
+}
+
+.record-label {
+    color: #816655;
+
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+
+.record-value {
+    color: #604337;
+
+    font-size: 1rem;
+    font-weight: 900;
+}
+
+.record-value small {
+    margin-left: 2px;
+
+    color: #947968;
+
+    font-size: 0.7rem;
+}
+
+
+/* =========================================
+    開始挑戰按鈕
+========================================= */
+.start-btn {
+    width: calc(100% - 60px);
+
+    margin: 26px 30px 30px;
+    padding: 13px 20px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #d88a65,
+            #c58c56
+        );
+
+    border: 1px solid rgba(255, 242, 226, 0.45);
+    border-radius: 10px;
+
+    color: #fffaf6;
+
+    font-size: 1rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+
+    text-shadow: none;
+
+    box-shadow:
+        0 7px 16px rgba(99, 52, 35, 0.25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+
+    cursor: pointer;
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        filter 0.2s ease;
 }
 
 .start-btn:hover {
-    transform: translateY(-3px) scale(1.02);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+    transform: translateY(-2px);
+
+    filter: brightness(1.06);
+
+    box-shadow:
+        0 10px 20px rgba(99, 52, 35, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .start-btn:active {
-    transform: translateY(1px) scale(0.98);
+    transform: translateY(0);
 }
 
+
+/* =========================================
+    已通關：再次挑戰
+========================================= */
 .start-btn.retry {
-    /*  再次挑戰按鈕稍微加深漸層做區分 */
-    background: linear-gradient(135deg, #ff8da1, #d81b60);
-    box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+    background:
+        linear-gradient(
+            135deg,
+            #bd8065,
+            #9b604c
+        );
+
+    box-shadow:
+        0 7px 16px rgba(78, 47, 35, 0.22),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
 
 .start-btn.retry:hover {
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    box-shadow:
+        0 10px 20px rgba(78, 47, 35, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+
+/* =========================================
+    鍵盤操作
+========================================= */
+.close-btn:focus-visible,
+.start-btn:focus-visible {
+    outline: 2px solid #b97354;
+    outline-offset: 3px;
+}
+
+
+/* =========================================
+    手機版
+========================================= */
+@media (max-width: 520px) {
+    .info-card {
+        width: calc(100vw - 28px);
+    }
+
+    .info-card-header {
+        padding: 24px 22px 20px;
+    }
+
+    .card-section {
+        padding: 20px 22px 0;
+    }
+
+    .reward-grid {
+        gap: 7px;
+    }
+
+    .reward-item {
+        padding: 13px 6px 11px;
+    }
+
+    .reward-label {
+        font-size: 0.68rem;
+    }
+
+    .reward-value {
+        font-size: 1.18rem;
+    }
+
+    .record-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .start-btn {
+        width: calc(100% - 44px);
+        margin: 24px 22px 24px;
+    }
 }
 
 /* =========================================

@@ -84,15 +84,53 @@
 
     <div class="info-modal-overlay" id="info-modal">
         <div class="info-card">
-            <button class="close-btn" id="close-modal">✖</button>
-            <h2 id="card-title">關卡標題</h2>
-            <div class="card-details">
-                <p>🌸 首次通關花瓣：<span id="card-petals">0</span></p>
-                <p>💎 首次通關礦石：<span id="card-petals-second">0</span></p>
-                <p>💧 前三次通關肥料：<span id="card-petals-third">0</span></p>
-                <p>🔁 已通關次數：<span id="card-pass-count">0</span> 次</p>
-                <p>⏱️ 通關時間：<span id="card-time">--:--</span></p>
+            <button class="close-btn" id="close-modal">×</button>
+
+            <div class="info-card-header">
+                <span class="info-card-label">LEVEL INFO</span>
+                <h2 id="card-title">關卡標題</h2>
             </div>
+
+            <div class="card-section">
+                <div class="card-section-title">通關獎勵</div>
+
+                <div class="reward-grid">
+                    <div class="reward-item">
+                        <span class="reward-label">首次花瓣</span>
+                        <span class="reward-value" id="card-petals">0</span>
+                    </div>
+
+                    <div class="reward-item">
+                        <span class="reward-label">首次礦石</span>
+                        <span class="reward-value" id="card-petals-second">0</span>
+                    </div>
+
+                    <div class="reward-item">
+                        <span class="reward-label">前三次肥料</span>
+                        <span class="reward-value" id="card-petals-third">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-section">
+                <div class="card-section-title">挑戰紀錄</div>
+
+                <div class="record-grid">
+                    <div class="record-item">
+                        <span class="record-label">通關次數</span>
+                        <div class="record-value">
+                            <span id="card-pass-count">0</span>
+                            <small>次</small>
+                        </div>
+                    </div>
+
+                    <div class="record-item">
+                        <span class="record-label">通關時間</span>
+                        <span class="record-value" id="card-time">--:--</span>
+                    </div>
+                </div>
+            </div>
+
             <button class="start-btn" id="start-level-btn">開始挑戰</button>
         </div>
     </div>
