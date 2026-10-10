@@ -1,60 +1,114 @@
-//  將狗狗動畫變數宣告在最外層全域，解決 Safari 返回上一頁時抓不到變數的問題
-let dogTransitionAnimation;
-
-document.addEventListener("DOMContentLoaded", () => {
-    // === 1. 轉場動畫淡出 ===
-    const transitionLayer = document.getElementById('page-transition');
-    if (transitionLayer) {
-        // 確保進入頁面時移除遮罩
-        setTimeout(() => {
-            transitionLayer.classList.remove('transition-active');
-        }, 400); 
-    }
-    
-    //  初始化不開心狗狗動畫 (轉場用 / 精準指向 character 資料夾)
-    const dogContainer = document.getElementById('dog-container');
-    if (dogContainer) {
-        dogTransitionAnimation = lottie.loadAnimation({
-            container: dogContainer,
-            renderer: 'svg',
-            loop: true,
-            autoplay: false,
-            path: 'assets/character/Untitled file.json' //  確認路徑正確
-        });
-    }
-
-    // === 組員新增的邏輯：開始按鈕跳轉轉場 ===
-    const startBtn = document.querySelector('a[href="levels.html"]');
-    if (startBtn && transitionLayer) {
-        startBtn.addEventListener('click', function(e) {
-            e.preventDefault(); 
-            const targetUrl = this.href;
-
-            // 1. 顯示轉場動畫遮罩
-            transitionLayer.classList.add('transition-active');
-
-            // 2. 讓狗狗開始播放並往前跑
-            if (dogTransitionAnimation) {
-                dogTransitionAnimation.play();
-                dogContainer.classList.add('run-dog');
-            }
-
-            // 3.  等待 3 秒 (3000毫秒) 讓穿山甲跑完，再進行網頁跳轉
-            setTimeout(() => {
-                window.location.href = targetUrl;
-            }, 3000); 
-        });
-    }
-
-    // === 2. 抓取關卡與物件容器 ===
+   // === 2. 抓取關卡與物件容器 ===
     const hole = document.getElementById('hole-1');
     const objectsContainer = document.getElementById('objects');
+    const sakuraHoleContainer = document.getElementById('sakura-hole-lottie');
 
-    if (!hole) {
-        console.error("找不到地洞元素！");
+    // =========================================
+    // 載入櫻花地洞 Lottie
+    // =========================================
+    if (sakuraHoleContainer) {
+        lottie.loadAnimation({
+            container: sakuraHoleContainer,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/sakura_hole_complete.json'
+        });
+
+        console.log('櫻花地洞載入成功');
+        } else {
+        console.error('找不到 sakura-hole-lottie 容器');
+        }
+
+        if (!hole) {
+            console.error("找不到地洞元素！");
+        }
+        
+    // =========================================
+    // 載入肥料包 Lottie 商店入口
+    // =========================================
+    const fertilizerShopEntry =
+        document.getElementById('fertilizer-shop-entry');
+
+    const fertilizerShopLottie =
+        document.getElementById('fertilizer-shop-lottie');
+
+
+    if (fertilizerShopLottie) {
+
+        lottie.loadAnimation({
+        container: fertilizerShopLottie,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: 'assets/character/fertilizer.json'
+    });
+
     }
 
-    let isTransitioning = false; 
+    // =========================================
+    // 載入佈告欄卷軸 Lottie
+    // =========================================
+    const noticeScrollEntry =
+        document.getElementById('notice-scroll-entry');
+
+    const noticeScrollLottie =
+        document.getElementById('notice-scroll-lottie');
+
+    // =========================================
+    // 載入登出門牌 Lottie
+    // =========================================
+    const logoutSignEntry =
+        document.getElementById('logout-sign-entry');
+
+    const logoutSignLottie =
+        document.getElementById('logout-sign-lottie');
+
+    if (logoutSignLottie) {
+        lottie.loadAnimation({
+            container: logoutSignLottie,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/logout_sign.json'
+        });
+    }
+
+
+    if (noticeScrollLottie) {
+
+        lottie.loadAnimation({
+            container: noticeScrollLottie,
+            renderer: 'svg',
+            loop: true,
+            autoplay: true,
+            path: 'assets/character/champion.json'
+        });
+
+    }
+
+
+    /* 點擊卷軸 → 排行榜 */
+    if (noticeScrollEntry) {
+
+        noticeScrollEntry.addEventListener('click', () => {
+
+            window.location.href = 'leaderboard.html';
+
+        });
+
+    }
+
+
+    /* 點擊肥料包 → 櫻花商店 */
+    if (fertilizerShopEntry) {
+
+        fertilizerShopEntry.addEventListener('click', () => {
+
+            window.location.href = 'shop.html';
+
+    });
+    }
 
     // === 4. 產生背景魔法光點特效 ===
     setInterval(() => {
@@ -91,73 +145,105 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }, 300);
 
-    // === 5. 點擊地洞與關卡牌互動 ===
-    const levelSignpost = document.getElementById('level-signpost'); 
-
     const enterLevel = () => {
-        if (isTransitioning) return;
-        isTransitioning = true; 
-
-        //  顯示轉場遮罩並讓狗狗開跑
-        if (transitionLayer) {
-            transitionLayer.classList.add('transition-active');
-        }
-        if (dogTransitionAnimation && dogContainer) {
-            dogTransitionAnimation.play();
-            dogContainer.classList.add('run-dog');
-        }
-
-        const holeRect = hole.getBoundingClientRect();
-        const targetX = holeRect.left + 50; 
-
-        for(let i=0; i<5; i++) {
-            setTimeout(() => {
-                const p = document.createElement('div');
-                p.style.position = 'absolute';
-                p.style.left = (targetX - 20 + Math.random()*40) + 'px';
-                p.style.bottom = '0px';
-                p.style.width = '6px'; p.style.height = '6px';
-                p.style.background = '#fcd34d';
-                p.style.borderRadius = '50%';
-                p.style.animation = 'floatUp 0.8s ease-out forwards';
-                if (objectsContainer) objectsContainer.appendChild(p);
-            }, i * 50);
-        }
-
-        setTimeout(() => {
-            window.location.href = 'level_under.html';
-        }, 3000); 
+        window.location.href = 'level_under.html';
     };
 
     if (hole) {
         hole.addEventListener('click', enterLevel);
     }
 
-    if (levelSignpost) {
-        levelSignpost.addEventListener('click', enterLevel);
-    }
-
     // =========================================
     //  定義共用的樹苗動畫渲染函式 (同步更新用)
     // =========================================
-    let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
-    let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
+        let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
+        let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
 
-    async function renderTreeAnimation(treePoints) {
-        const saplingLottieContainer = document.getElementById('sapling-lottie-container');
-        if (!saplingLottieContainer) return;
+        async function renderTreeAnimation(treePoints) {
+            const saplingLottieContainer = document.getElementById('sapling-lottie-container');
+            if (!saplingLottieContainer) return;
 
         // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
         const stages = [
-            { exp: 140, path: 'assets/character/tree8.json', width: 380, height: 440 },
-            { exp: 80,  path: 'assets/character/tree7.json', width: 340, height: 400 },
-            { exp: 45,  path: 'assets/character/tree6.json', width: 300, height: 350 },
-            { exp: 25,  path: 'assets/character/tree5.json', width: 260, height: 305 },
-            { exp: 15,  path: 'assets/character/tree4.json', width: 220, height: 260 },
-            { exp: 8,   path: 'assets/character/tree3.json', width: 190, height: 225 },
-            { exp: 3,   path: 'assets/character/tree2.json', width: 160, height: 190 },
-            { exp: 1,   path: 'assets/character/tree1.json', width: 135, height: 160 },
-            { exp: 0,   path: 'assets/character/tree0.json', width: 110, height: 130 }
+            // tree7：成熟大樹
+            {
+                exp: 80,
+                path: 'assets/character/tree7.json',
+                width: 380,
+                height: 380,
+                offsetY: 21,
+                offsetX: 3
+            },
+
+            // tree6
+            {
+                exp: 45,
+                path: 'assets/character/tree6.json',
+                width: 340,
+                height: 340,
+                offsetY: 18,
+                offsetX: -8
+            },
+
+            // tree5
+            {
+                exp: 25,
+                path: 'assets/character/tree5.json',
+                width: 380,
+                height: 380,
+                offsetY: 71,
+                offsetX: 3
+            },
+
+            // tree4
+            {
+                exp: 15,
+                path: 'assets/character/tree4.json',
+                width: 260,
+                height: 260,
+                offsetY: 47,
+                offsetX: 6
+            },
+
+            // tree3
+            {
+                exp: 8,
+                path: 'assets/character/tree3.json',
+                width: 220,
+                height: 220,
+                offsetY: 9,
+                offsetX: -12
+            },
+
+            // tree2
+            {
+                exp: 3,
+                path: 'assets/character/tree2.json',
+                width: 180,
+                height: 180,
+                offsetY: 19,
+                offsetX: -1
+            },
+
+            // tree1
+            {
+                exp: 1,
+                path: 'assets/character/tree1.json',
+                width: 145,
+                height: 145,
+                offsetY: 18,
+                offsetX: 2
+            },
+
+            // tree0：剛發芽
+            {
+                exp: 0,
+                path: 'assets/character/tree0.json',
+                width: 115,
+                height: 115,
+                offsetY: 21,
+                offsetX: 1
+            }
         ];
 
         let targetStage = stages[stages.length - 1];
@@ -195,6 +281,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         saplingLottieContainer.style.width = `${targetStage.width}px`;
         saplingLottieContainer.style.height = `${targetStage.height}px`;
+
+        // 修正不同 JSON 內部透明留白
+        saplingLottieContainer.style.top = `${targetStage.offsetY || 0}px`;
+        saplingLottieContainer.style.left = `${targetStage.offsetX || 0}px`;
         
         // 執行 Lottie 動畫渲染
         currentTreeAnimInstance = lottie.loadAnimation({
@@ -202,7 +292,10 @@ document.addEventListener("DOMContentLoaded", () => {
             renderer: 'svg',           
             loop: true,                
             autoplay: true,            
-            path: targetPath            
+            path: targetPath,
+            rendererSettings: {
+                preserveAspectRatio: 'xMidYMax meet'
+            }            
         });
         
         // 更新目前播放的路徑紀錄
@@ -280,16 +373,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
         progressFill.style.width = percentage + '%';
         progressText.innerText = `${currentExp} / ${maxExp}`;
-        
-        // 核心更新：將階段數值寫入頂部標籤
-        const stageTextEl = document.getElementById('tree-stage-text');
-        if (stageTextEl) {
-            stageTextEl.innerText = `階段 ${currentStageIndex}`;
-        }
     }
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
-        fertilizeBtn.innerText = `💧 施肥 (庫存: ${fertilizerCount})`;
+        fertilizeBtn.innerText = `💧 施肥（庫存：${fertilizerCount}）`;
     }
 
     if (fertilizeBtn) {
@@ -399,35 +486,47 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // =========================================
+    // HUD 登出按鈕 + 天空飛機共用
+    // =========================================
+
     const logoutBtn = document.getElementById('logout-stone');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', async () => {
+
+        async function handleLogout() {
             try {
                 const res = await fetch('/api/logout', {
-                    method: 'POST',
-                    credentials: 'include'
-                });
+                method: 'POST',
+                credentials: 'include'
+            });
 
             if (res.ok) {
+
                 sessionStorage.removeItem('userData');
                 localStorage.removeItem('user_id');
-
                 window.location.replace('index.html');
 
             } else {
-                alert('登出失敗，請稍後再試');
+            alert('登出失敗，請稍後再試');
             }
 
         } catch (error) {
             console.error('登出發生錯誤:', error);
-
             sessionStorage.removeItem('userData');
             localStorage.removeItem('user_id');
-
             window.location.replace('index.html');
+
+            }
         }
-        });
-    }
+
+
+    // 原本 HUD 的登出按鈕
+        if (logoutBtn) {
+            logoutBtn.addEventListener('click', handleLogout);
+        }
+        if (logoutSignEntry) {
+            logoutSignEntry.addEventListener('click', handleLogout);
+        }
+    
     //  HUD 選單收合邏輯
     // =========================================
     const hudToggleBtn = document.getElementById('hud-toggle-btn');
@@ -440,17 +539,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     // =========================================
-    //  載入穿山甲 Lottie JSON 動畫 (修正路徑)
+    // 載入穿山甲 Lottie JSON 動畫
     // =========================================
     const pangolinLottie = document.getElementById('pangolin-lottie');
+
     if (pangolinLottie) {
-        lottie.loadAnimation({
-            container: pangolinLottie, 
-            renderer: 'svg',           
-            loop: true,                
-            autoplay: true,            
-            path: 'assets/character/wmg_water.json' //  確認路徑正確
-        });
+
+    lottie.loadAnimation({
+        container: pangolinLottie,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        path: 'assets/character/wmg_water.json'
+    });
+
+    // 點擊穿山甲 → 個人資料
+    pangolinLottie.addEventListener('click', () => {
+        window.location.href = 'profile.html';
+    });
+
     }
 
     // =========================================
@@ -496,26 +603,3 @@ document.addEventListener("DOMContentLoaded", () => {
             playWateringAction();
         });
     }
-
-    
-});
-
-// 解決 Safari 或瀏覽器返回上一頁時，畫面卡在遮罩的問題
-window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-        isTransitioning = false;
-        
-        const transitionLayer = document.getElementById('page-transition');
-        if (transitionLayer) transitionLayer.classList.remove('transition-active');
-        
-        const dogContainer = document.getElementById('dog-container');
-        if (dogContainer) {
-            dogContainer.classList.remove('run-dog'); // 復原狗狗的位置
-            
-            // 確保可以抓到全域的變數停止動畫
-            if(dogTransitionAnimation) {
-                dogTransitionAnimation.stop();
-            }
-        }
-    }
-});

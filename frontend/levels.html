@@ -38,124 +38,173 @@
     <link rel="stylesheet" href="./styles/levels.css">
     <link rel="stylesheet" href="./styles/base.css">
 </head>
-<body>
-    <div id="page-transition">
-      <div id="dog-container"></div>
-      
-      <div class="custom-loader">
-          <div class="loader-text-top">
-              <span>目前進度：跑步中...</span>
-          </div>
-          <div class="transition-progress-wrapper vine-style">
-              <div class="transition-progress-fill"></div>
-          </div>
-      </div>
-    </div>
 
+    <!-- 主場景 -->
     <div class="scene">
-        
-        <!-- 🌟 遊戲化斜角 HUD (三層階梯錯落設計) -->
-        <div class="game-hud" id="game-hud">
-            
-            <!-- 第一層：標題與階段 (長度最短) -->
-            <div class="hud-row hud-title-row">
-                <div class="hud-content-unskew">
-                    <span class="hud-title">樹苗培養進度</span>
-                    <div class="stage-badge">
-                        <span id="tree-stage-text">階段 0</span>
-                    </div>
+    <!-- 🌿 溫室風樹苗培養進度 -->
+    <div class="game-hud" id="game-hud">
+
+        <div class="tree-progress-card">
+
+            <!-- 上方標題 -->
+            <div class="hud-header">
+
+                <div class="hud-title">
+                    <span>樹苗培養進度</span>
                 </div>
+
+                <!-- 收合按鈕 -->
+                <button
+                    id="hud-toggle-btn"
+                    class="hud-toggle-btn"
+                    type="button"
+                    title="收合進度"
+                >
+                    <span class="hud-toggle-icon">☰</span>
+                </button>
+
             </div>
 
-            <!-- 第二層：經驗與施肥列 (長度最長) -->
-            <div class="hud-row hud-top-row">
 
-                <div class="hud-content-unskew">
+            <!-- 進度內容 -->
+            <div class="hud-body">
+
+                <!-- 目前進度 -->
+                <div
+                    class="hud-exp-text"
+                    id="progress-text"
+                >
+                    0 / 140
+                </div>
+
+
+                <!-- 進度條 -->
+                <div class="hud-progress-block">
+
                     <div class="hud-exp-track">
-                        <div class="hud-exp-fill" id="progress-fill"></div>
-                        <div class="milestone-marker" style="left: 12.5%;"></div>   
-                        <div class="milestone-marker" style="left: 25%;"></div>   
-                        <div class="milestone-marker" style="left: 37.5%;"></div>   
-                        <div class="milestone-marker" style="left: 50%;"></div>  
-                        <div class="milestone-marker" style="left: 62.5%;"></div>  
-                        <div class="milestone-marker" style="left: 75%;"></div>  
+
+                        <div
+                            class="hud-exp-fill"
+                            id="progress-fill"
+                        ></div>
+
+                        <div class="milestone-marker" style="left: 12.5%;"></div>
+                        <div class="milestone-marker" style="left: 25%;"></div>
+                        <div class="milestone-marker" style="left: 37.5%;"></div>
+                        <div class="milestone-marker" style="left: 50%;"></div>
+                        <div class="milestone-marker" style="left: 62.5%;"></div>
+                        <div class="milestone-marker" style="left: 75%;"></div>
                         <div class="milestone-marker" style="left: 87.5%;"></div>
+
                     </div>
-                    
-                    <span class="hud-exp-text" id="progress-text">0 / 140</span>
-                    <button class="hud-btn-fertilize" id="fertilize-btn"><span>💧 施肥</span></button>
+
+
+                    <!-- 每個階段 -->
+                    <div class="milestone-labels">
+                        <span>0</span>
+                        <span>1</span>
+                        <span>3</span>
+                        <span>8</span>
+                        <span>15</span>
+                        <span>25</span>
+                        <span>45</span>
+                        <span>80</span>
+                        <span>140</span>
+                    </div>
+
                 </div>
+
+
+                <!-- 灌肥料 -->
+                <button
+                    class="hud-btn-fertilize"
+                    id="fertilize-btn"
+                    type="button"
+                >
+                    💧 灌肥料（庫存：20）
+                </button>
+
             </div>
 
-            <!-- 第三層：系統選單 (長度中等，上下圖文排列) -->
-            <div class="hud-row hud-bottom-row" id="hud-menu-row">
-                <div class="hud-content-unskew menu-items">
-                    <button class="hud-menu-btn" onclick="window.location.href='shop.html'">
-                        <div class="unskew-inner">
-                            <span class="icon">🌸</span>
-                            <span class="btn-text">櫻花商店</span>
-                        </div>
-                    </button>
-                    <button class="hud-menu-btn" onclick="window.location.href='leaderboard.html'">
-                        <div class="unskew-inner">
-                            <span class="icon">🏆</span>
-                            <span class="btn-text">排行榜</span>
-                        </div>
-                    </button>
-                    <button class="hud-menu-btn" onclick="window.location.href='intro.html'">
-                        <div class="unskew-inner">
-                            <span class="icon">📖</span>
-                            <span class="btn-text">功能介紹</span>
-                        </div>
-                    </button>
-                    <button class="hud-menu-btn" onclick="window.location.href='profile.html'">
-                        <div class="unskew-inner">
-                            <span class="icon">👤</span>
-                            <span class="btn-text">個人資料</span>
-                        </div>
-                    </button>
-                    
-                    
-                    <button class="hud-menu-btn logout" id="logout-stone">
-                        <div class="unskew-inner">
-                            <span class="icon">🚪</span>
-                            <span class="btn-text">登出</span>
-                        </div>
-                    </button>
-                </div>
-            </div>
-            
         </div>
 
-        <div class="objects-container" id="objects">
+    </div>
+
+    <!-- 場景內所有物件 -->
+    <div class="objects-container" id="objects">
+
+    <!-- 肥料商店入口 -->
+    <div class="fertilizer-shop-entry"
+         id="fertilizer-shop-entry"
+         title="前往櫻花商店">
+
+        <div class="fertilizer-glow"></div>
+
+        <div
+            id="fertilizer-shop-lottie"
+            class="fertilizer-shop-lottie">
+        </div>
+
+    </div>
+    <!-- ↑ 肥料包一定要在這裡先關閉 -->
+
+
+    <!-- 佈告欄卷軸 -->
+    <div class="notice-scroll-entry"
+         id="notice-scroll-entry"
+         title="前往排行榜">
+
+        <div
+            id="notice-scroll-lottie"
+            class="notice-scroll-lottie">
+        </div>
+
+    </div>
+
+    <!-- 登出門牌 -->
+    <div class="logout-sign-entry"
+        id="logout-sign-entry"
+        title="登出">
+        <div
+            id="logout-sign-lottie"
+            class="logout-sign-lottie">
+        </div>
+    </div>
+
+    <div class="butterfly-wrapper">
+        <div class="butterfly">
+            <div class="wing left"></div>
+            <div class="wing right"></div>
+        </div>
+    </div>
+
+        </div>
             <div class="butterfly-wrapper">
                 <div class="butterfly">
                     <div class="wing left"></div><div class="wing right"></div>
                 </div>
             </div>
 
-            <div class="sapling-container">
-                <div class="sapling-glow"></div>
+            <div class="sapling-container" id="sapling-trigger">
                 <div class="sapling" id="sapling-lottie-container"></div>
             </div>
 
             <div class="pangolin-guide">
-                <div class="speech-bubble">歡迎回來！<br>今天要挑戰 C 語言關卡嗎？</div>
-                <div id="pangolin-lottie" class="pangolin-img"></div>
-            </div> 
-            
-            <div class="center-level-zone">
-                <div class="signpost" id="level-signpost" title="準備進入！">
-                    <div class="board">🌸 關卡</div>
-                    <div class="pole"></div>
+                <div id="pangolin-lottie"
+                    class="pangolin-img"
+                    title="前往個人資料">
                 </div>
-
-                <div class="hole" id="hole-1" title="準備進入！"></div>
             </div>
             
+            <div class="center-level-zone">
+                <div class="hole" id="hole-1" title="進入關卡">
+                <div id="sakura-hole-lottie"></div>
+            </div>
         </div>
+            
     </div>
+</div>
 
-    <script src="./js/levels.js"></script>
+<script src="./js/levels.js"></script>
 </body>
 </html>

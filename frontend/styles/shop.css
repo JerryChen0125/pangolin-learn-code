@@ -1,291 +1,822 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+}
+
 body {
     margin: 0;
+    min-height: 100vh;
+
     display: flex;
     justify-content: center;
     align-items: center;
-    min-height: 100vh;
-    overflow: hidden; /* 防止視窗出現滾動條 */
-    
-    /*font-family: "Microsoft JhengHei", sans-serif;*/
-    
-    /* === 修改這裡：換成你的背景圖片 === */
-    /* 請確保 url 裡面的路徑正確指向你存放圖片的位置 */
-    background-image: url('../assets/03.png');
-    background-size: cover;      /* 讓圖片等比例縮放，完全填滿視窗 */
-    background-position: center; /* 讓圖片保持在正中央 */
-    background-repeat: no-repeat;/* 防止圖片因視窗過大而重複排列 */
-}
 
-.shop-box {
-    width: 900px;
-    height: 600px;
-    
-    /* 👇 主要修改這裡：改成 65% 透明度的白色，並加上毛玻璃效果 */
-    background: rgba(255, 255, 255, 0.65);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 2px solid rgba(255, 255, 255, 0.5); /* 加一點微透明邊框增加質感 */
-    /* 👆 修改結束 */
-
-    border-radius: 20px;
-    box-shadow: 0 10px 30px rgba(255, 138, 166, 0.2);
-    display: flex;
-    flex-direction: column;
     overflow: hidden;
-    position: relative;
-    z-index: 10;
+
+    background: #d9b37f;
 }
+
+
+/* =========================================================
+   商店主畫面
+   背景維持原本 shop_3.png
+========================================================= */
+.shop-box {
+    position: relative;
+
+    width: 100vw;
+    height: 100vh;
+
+    overflow: hidden;
+
+    background-image: url('../assets/shop.png');
+    background-size: 100% 100%;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+
+/* =========================================================
+   Header
+========================================================= */
 
 .shop-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 20px 30px;
-    border-bottom: 2px solid #fff0f3;
+    position: absolute;
+
+    left: 10%;
+    right: 10%;
+    top: 3%;
+
+    height: 72px;
+
+    z-index: 20;
+
+    background: transparent;
+    border: none;
+
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+
+    pointer-events: none;
 }
+
+/* 返回按鈕 */
+
+.shop-header .back-btn {
+    position: absolute;
+
+    left: 18px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    pointer-events: auto;
+
+    z-index: 30;
+}
+
+
+/* 上方額外的櫻花商店不要顯示 */
 
 .shop-title {
-    color: #333;
-    margin: 0;
-    font-size: 24px;
-    letter-spacing: 2px;
-    font-weight: bold;
+    display: none !important;
 }
+
+
+/* =========================================================
+   右上角：持有礦石 / 擁有肥料
+========================================================= */
+
+.status-badges {
+    position: absolute;
+
+    right: 18px;
+    top: 50%;
+
+    transform: translateY(-50%);
+
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+
+    pointer-events: auto;
+
+    z-index: 30;
+}
+
 
 .points-badge {
-    background: #f8f9fa;
-    padding: 8px 20px;
-    border-radius: 30px;
-    color: #666;
-    font-weight: bold;
-    font-size: 16px;
     display: flex;
     align-items: center;
+
     gap: 8px;
-    border: 1px solid #eee;
+
+    min-height: 42px;
+
+    padding: 8px 18px;
+
+    color: #595552;
+
+    font-size: clamp(12px, 1vw, 16px);
+
+    font-weight: 800;
+
+    white-space: nowrap;
+
+    background:
+        rgba(255, 255, 255, 0.72);
+
+    border:
+        1px solid rgba(240, 240, 240, 0.90);
+
+    border-radius: 999px;
+
+    box-shadow:
+        0 4px 14px rgba(90, 80, 75, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
 }
 
-.points-value { 
-    color: #ff6b81; 
-    font-size: 20px; 
-    font-weight: bold; 
+
+.coin-icon {
+    font-size: 15px;
 }
 
-.shop-body { display: flex; flex: 1; overflow: hidden; }
+
+.points-value {
+    color: #ff6d84;
+
+    font-size: clamp(17px, 1.35vw, 22px);
+
+    font-weight: 800;
+}
+
+
+/* =========================================================
+   主毛玻璃內容區
+========================================================= */
+
+.shop-body {
+    position: absolute;
+
+    left: 10%;
+    right: 10%;
+    top: 3%;
+    bottom: 8%;
+
+    z-index: 5;
+
+    display: flex;
+
+    overflow: hidden;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(237, 248, 253, 0.22),
+            rgba(255, 244, 247, 0.18),
+            rgba(249, 247, 225, 0.15)
+        );
+
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 28px;
+
+    box-shadow:
+        0 12px 35px rgba(75, 50, 35, 0.12);
+
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+
+
+/* =========================================================
+   左側分類
+========================================================= */
 
 .left-sidebar {
-    width: 180px;
-    border-right: 2px solid #fff0f3;
-    padding-top: 20px;
+    flex: 0 0 22%;
+
+    height: 100%;
+
     display: flex;
     flex-direction: column;
+
     gap: 10px;
-    padding-left: 20px;
+
+    padding:
+        92px 0
+        20px 16px;
+
+    border-right:
+        1px solid rgba(255, 238, 243, 0.95);
+
+    background:
+        rgba(250, 252, 253, 0.08);
 }
+
+
+/* 肥料 / 裝飾 */
 
 .category-item {
-    padding: 15px 20px;
-    color: #666;
-    font-size: 18px;
-    font-weight: bold;
-    border-radius: 15px 0 0 15px;
-    cursor: pointer;
     position: relative;
+
+    width: 100%;
+
+    min-height: 52px;
+
     display: flex;
     align-items: center;
-    transition: 0.2s;
+
+    padding:
+        12px 18px
+        12px 24px;
+
+    color: rgba(65, 65, 65, 0.80);
+
+    font-size:
+        clamp(15px, 1.2vw, 19px);
+
+    font-weight: 800;
+
+    border-radius:
+        16px 0 0 16px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
 }
 
-.category-item.active {
-    background-color: #fff0f3;
-    color: #333;
+
+.category-item:hover {
+    background:
+        rgba(255, 242, 246, 0.50);
 }
+
+
+.category-item.active {
+    color: #333333;
+
+    background:
+        rgba(255, 238, 243, 0.82);
+}
+
+
+/* 左側粉紅色 active 線 */
 
 .active-indicator {
     position: absolute;
+
     left: 10px;
-    width: 5px;
-    height: 25px;
-    background-color: #ff4d85;
-    border-radius: 5px;
+    top: 50%;
+
+    transform:
+        translateY(-50%);
+
+    width: 6px;
+    height: 27px;
+
+    background: #ff4f83;
+
+    border-radius: 999px;
+
     display: none;
 }
 
-.category-item.active .active-indicator { display: block; }
+
+.category-item.active .active-indicator {
+    display: block;
+}
+
+
+/* =========================================================
+   右側商品區
+========================================================= */
 
 .right-content {
     flex: 1;
-    padding: 20px 40px;
+
+    min-width: 0;
+    height: 100%;
+
     display: flex;
     flex-direction: column;
+
+    padding:
+        92px 40px
+        16px 40px;
 }
 
+
+/* =========================================================
+   商品欄位名稱
+========================================================= */
 .list-header {
     display: grid;
-    grid-template-columns: 1fr 100px 120px;
-    color: #999;
-    font-weight: bold;
-    font-size: 14px;
-    margin-bottom: 15px;
-    padding: 0 15px;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        100px
+        120px;
+
+    align-items: center;
+
+    min-height: 32px;
+
+    padding: 0 16px;
+
+    margin-bottom: 10px;
+
+    color: #6f5a45;
+
+    font-size: clamp(14px, 1.1vw, 18px);
+
+    font-weight: 800;
+
     text-align: center;
 }
 
-.header-name { text-align: left; }
+.header-name {
+    text-align: left;
+}
+
+
+/* =========================================================
+   商品列表
+========================================================= */
 
 .items-list {
     flex: 1;
+
+    min-height: 0;
+
     overflow-y: auto;
-    padding-right: 10px;
+    overflow-x: hidden;
+
+    padding-right: 0;
 }
 
-.items-list::-webkit-scrollbar { width: 6px; }
-.items-list::-webkit-scrollbar-thumb { background: #ffd1dc; border-radius: 10px; }
 
+.items-list::-webkit-scrollbar {
+    width: 6px;
+}
+
+
+.items-list::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+
+.items-list::-webkit-scrollbar-thumb {
+    background:
+        rgba(255, 179, 197, 0.48);
+
+    border-radius: 999px;
+}
+
+
+/* =========================================================
+   商品卡片
+========================================================= */
 .item-card {
     display: grid;
-    grid-template-columns: 1fr 100px 120px;
+
+    grid-template-columns:
+        minmax(0, 1fr)
+        100px
+        120px;
+
     align-items: center;
-    background: #ffffff;
-    border: 1px solid #f0f0f0;
-    border-radius: 15px;
-    padding: 15px;
-    margin-bottom: 15px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.02);
-    transition: 0.2s;
+
+    min-height: 82px;
+
+    padding: 14px 16px;
+
+    margin-bottom: 14px;
+
+    background: rgba(255, 255, 255, 0.76);
+
+    border: 1px solid rgba(255, 255, 255, 0.92);
+
+    border-radius: 16px;
+
+    box-shadow:
+        0 4px 16px rgba(75, 65, 60, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.88);
+
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+
+    transition:
+        box-shadow 0.2s ease,
+        border-color 0.2s ease;
+}
+
+.header-price,
+.item-price {
+    justify-self: center;
+    text-align: center;
+}
+
+.header-qty,
+.qty-control {
+    justify-self: center;
 }
 
 .item-card:hover {
-    box-shadow: 0 5px 15px rgba(255, 183, 197, 0.3);
-    border-color: #ffe4e8;
+    border-color:
+        rgba(255, 230, 236, 0.98);
+
+    box-shadow:
+        0 6px 18px rgba(255, 157, 178, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
+
+
+/* =========================================================
+   商品資訊
+========================================================= */
 
 .item-info {
     display: flex;
+
     align-items: center;
-    gap: 15px;
+
+    gap: 14px;
+
+    min-width: 0;
 }
+
 
 .icon-box {
+    flex: 0 0 50px;
+
     width: 50px;
     height: 50px;
-    border-radius: 12px;
+
     display: flex;
+
     justify-content: center;
     align-items: center;
+
+    border-radius: 13px;
+
     font-size: 24px;
 }
-.icon-green { background: #e8f5e9; }
-.icon-blue { background: #e3f2fd; }
-.icon-yellow { background: #fff8e1; }
 
-.item-text { display: flex; flex-direction: column; }
-.item-name { color: #333; font-size: 18px; font-weight: bold; }
-.item-desc { color: #999; font-size: 12px; margin-top: 4px; }
+
+.icon-green {
+    background:
+        rgba(225, 243, 229, 0.92);
+}
+
+
+.icon-blue {
+    background:
+        rgba(227, 242, 253, 0.92);
+}
+
+
+.icon-yellow {
+    background:
+        rgba(255, 248, 225, 0.92);
+}
+
+
+.item-text {
+    min-width: 0;
+
+    display: flex;
+
+    flex-direction: column;
+}
+
+
+.item-name {
+    color: #333333;
+
+    font-size:
+        clamp(15px, 1.15vw, 18px);
+
+    font-weight: 800;
+
+    line-height: 1.2;
+}
+
+
+.item-desc {
+    margin-top: 4px;
+
+    color:
+        rgba(100, 100, 100, 0.58);
+
+    font-size:
+        clamp(10px, 0.78vw, 12px);
+
+    line-height: 1.35;
+}
+
+
+/* =========================================================
+   單價
+========================================================= */
 
 .item-price {
-    color: #f39c12;
-    font-size: 20px;
-    font-weight: bold;
+    color: #ed9500;
+
+    font-size:
+        clamp(18px, 1.3vw, 21px);
+
+    font-weight: 800;
+
     text-align: center;
 }
 
+
+/* =========================================================
+   購買數量
+========================================================= */
+
 .qty-control {
+    height: 38px;
+
     display: flex;
+
     align-items: center;
     justify-content: space-between;
-    background: #f8f9fa;
-    border-radius: 20px;
-    padding: 5px 10px;
-    border: 1px solid #eee;
+
+    padding:
+        5px 10px;
+
+    background:
+        rgba(250, 250, 250, 0.76);
+
+    border:
+        1px solid rgba(228, 228, 228, 0.88);
+
+    border-radius: 999px;
 }
+
 
 .qty-btn {
-    background: none;
-    border: none;
-    color: #999;
-    font-size: 18px;
-    cursor: pointer;
-    outline: none;
     width: 25px;
     height: 25px;
+
     display: flex;
-    align-items: center;
+
     justify-content: center;
+    align-items: center;
+
+    padding: 0;
+
+    background: transparent;
+
+    border: none;
+
     border-radius: 50%;
-    transition: 0.2s;
+
+    color: #8d8d8d;
+
+    font-size: 18px;
+
+    cursor: pointer;
+
+    outline: none;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease;
 }
 
-.qty-btn:hover { background: #eee; color: #333; }
+
+.qty-btn:hover {
+    background:
+        rgba(235, 235, 235, 0.92);
+
+    color: #333333;
+}
+
 
 .qty-input {
     width: 30px;
-    text-align: center;
+
+    padding: 0;
+
     border: none;
-    background: transparent;
-    font-size: 16px;
-    font-weight: bold;
-    color: #333;
+
     outline: none;
+
+    background: transparent;
+
+    text-align: center;
+
+    color: #333333;
+
+    font-size: 16px;
+
+    font-weight: 800;
+
     -moz-appearance: textfield;
 }
+
+
 .qty-input::-webkit-outer-spin-button,
-.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.qty-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+
+    margin: 0;
+}
+
+
+/* =========================================================
+   確認購買底部區域
+========================================================= */
 
 .buy-action-container {
+    flex: 0 0 auto;
+
     display: flex;
+
     justify-content: center;
+
+    margin-top: 12px;
+
     padding-top: 15px;
-    border-top: 2px solid #fff0f3;
+
+    border-top:
+        2px solid rgba(255, 252, 252, 0.88);
 }
+
+
+/* 確認購買按鈕 */
 
 .buy-btn {
-    background: #ffb7c5;
-    color: white;
-    padding: 12px 60px;
-    border-radius: 30px;
+    min-width: 190px;
+
+    padding:
+        12px 42px;
+
+    color: #ffffff;
+
+    font-size:
+        clamp(15px, 1.05vw, 18px);
+
+    font-weight: 800;
+
+    background:
+        rgba(255, 171, 192, 0.94);
+
     border: none;
-    font-size: 18px;
-    font-weight: bold;
+
+    border-radius: 999px;
+
+    box-shadow:
+        0 5px 14px rgba(255, 150, 177, 0.25);
+
     cursor: pointer;
-    transition: 0.2s;
-    box-shadow: 0 4px 10px rgba(255, 183, 197, 0.5);
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
 }
+
 
 .buy-btn:hover {
-    background: #ff8fa3;
-    transform: translateY(-2px);
+    background:
+        rgba(255, 143, 168, 0.96);
+
+    transform:
+        translateY(-1px);
+
+    box-shadow:
+        0 7px 16px rgba(255, 143, 168, 0.30);
 }
 
-/* =========================================
-   分類切換與空狀態特效
-========================================= */
+
+/* =========================================================
+   裝飾頁：暫無販售
+========================================================= */
+
 .hidden {
     display: none !important;
 }
 
+
 .empty-state {
+    width: 100%;
+    height: 100%;
+
+    min-height: 260px;
+
     display: flex;
-    flex-direction: column;
+
     align-items: center;
     justify-content: center;
-    height: 100%;
-    min-height: 250px;
-    color: #ccc;
-    font-size: 20px;
-    font-weight: bold;
-    letter-spacing: 2px;
-    gap: 15px;
-    animation: fadeIn 0.5s ease;
+
+    color: #ff8fa3;
+
+    font-size:
+        clamp(34px, 4vw, 56px);
+
+    font-weight: 800;
+
+    letter-spacing: 0.16em;
+
+    text-shadow:
+        0 3px 12px rgba(255, 183, 197, 0.30);
+
+    animation:
+        fadeIn 0.35s ease;
 }
+
 
 .empty-icon {
     font-size: 50px;
+
     filter: grayscale(80%);
+
     opacity: 0.6;
 }
 
+
+/* =========================================================
+   動畫
+========================================================= */
+
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+
+    from {
+        opacity: 0;
+
+        transform:
+            translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+
+        transform:
+            translateY(0);
+    }
+}
+
+
+/* =========================================================
+   較小畫面
+========================================================= */
+
+@media (max-width: 900px) {
+
+    .left-sidebar {
+        flex-basis: 21%;
+
+        padding-left: 8px;
+    }
+
+
+    .right-content {
+        padding-left: 24px;
+        padding-right: 24px;
+    }
+
+
+    .list-header,
+    .item-card {
+        grid-template-columns:
+            minmax(0, 1fr)
+            75px
+            105px;
+    }
+
+
+    .category-item {
+        font-size: 15px;
+    }
+
+
+    .status-badges {
+        gap: 7px;
+
+        right: 2%;
+    }
+
+
+    .points-badge {
+        padding:
+            7px 12px;
+    }
 }
