@@ -244,7 +244,13 @@ def run_c_code(code, timeout_seconds=2):
         start_time = time.time()
         try:
             run_process = subprocess.run(
-                [exec_file], capture_output=True, text=True, timeout=timeout_seconds, preexec_fn=set_process_limits
+                [exec_file],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=timeout_seconds,
+                preexec_fn=set_process_limits
             )
             execution_time = f"{time.time() - start_time:.3f}s"
 
@@ -307,9 +313,11 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 # 執行程式，並透過 input 參數把測資餵給 C 語言的 scanf
                 run_process = subprocess.run(
                     [exec_file],
-                    input=input_data,       #  將測資當作鍵盤輸入
+                    input=input_data,
                     capture_output=True,
                     text=True,
+                    encoding="utf-8",
+                    errors="replace",
                     timeout=timeout_seconds,
                     preexec_fn=set_process_limits
                 )

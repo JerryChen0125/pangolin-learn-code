@@ -25,14 +25,14 @@ async def init_async_pool():
         db_url = db_url.replace("postgres://", "postgresql://", 1)
         
     if async_pool is None:
-        #  建立池子：保持 5 條連線，最高擴張到 20 條 [cite: 109, 110]
+        #  建立池子：保持 5 條連線，最高擴張到 30 條
         async_pool = await asyncpg.create_pool(
             dsn=db_url,
             min_size=5,
-            max_size=20,
+            max_size=30,
             command_timeout=60
         )
-        print("✅ 資料庫非同步連線池 (asyncpg pool) 初始化完成")
+        print("✅ 資料庫非同步連線池初始化完成")
 
 # 關閉連線池的函式
 async def close_async_pool():

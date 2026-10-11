@@ -244,31 +244,35 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
             # 3. 處理成功通關邏輯
             if results["status"] == "success":
                 async with conn.transaction():
-                    # 取得該關卡設定的真實獎勵數值
+                    # 同一個玩家同時間只允許一個通關獎勵交易進行
+                    await conn.fetchval(
+                        "SELECT user_id FROM users WHERE user_id = $1 FOR UPDATE",
+                        uid
+                    )
+
                     level_reward = await conn.fetchrow("""
                         SELECT petals, pass_crystal, repeat_pass_fertilizer 
                         FROM level 
                         WHERE level_id = $1
                     """, level_id)
-                    
+
                     reward_petals = level_reward['petals'] if level_reward and level_reward['petals'] else 0
                     reward_crystal = level_reward['pass_crystal'] if level_reward and level_reward['pass_crystal'] else 0
                     reward_repeat_fert = level_reward['repeat_pass_fertilizer'] if level_reward and level_reward['repeat_pass_fertilizer'] else 0
 
-                    record = await conn.fetchrow(
-                        "SELECT status, time_spent, pass_count FROM user_level WHERE user_id = $1 AND level_id = $2",
-                        uid, level_id
-                    )
+                    record = await conn.fetchrow("""
+                        SELECT status, time_spent, pass_count
+                        FROM user_level
+                        WHERE user_id = $1 AND level_id = $2
+                        FOR UPDATE
+                    """, uid, level_id)
 
                     if not record:
-                        # 【第一次通關】 (pass_count 設為 1)
                         await conn.execute(
                             "INSERT INTO user_level (user_id, level_id, status, time_spent, pass_count) VALUES ($1, $2, 'completed', $3, 1)",
                             uid, level_id, req.time_spent
                         )
 
-                        # 發放首通獎勵 (花瓣 + 礦石 + 關卡設定的重複肥料數)
-                        # (備註：如果你首通想固定給 1 肥料，把 $3 換成 1 即可，這裡是依你的規則：加上 repeat_pass_fertilizer)
                         await conn.execute("""
                             UPDATE users 
                             SET total_petals = COALESCE(total_petals, 0) + $1,
@@ -276,21 +280,19 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                                 fertilizer = COALESCE(fertilizer, 0) + $3
                             WHERE user_id = $4
                         """, reward_petals, reward_crystal, reward_repeat_fert, uid)
-                        
+
                         results["rewards"] = {
                             "petals": reward_petals,
                             "crystals": reward_crystal,
                             "fertilizer": reward_repeat_fert,
                             "is_first_time": True
                         }
-                    
+
                     else:
-                        # 【重複通關】
                         current_pass_count = record.get('pass_count') or 0
                         new_pass_count = current_pass_count + 1
                         old_time = record.get('time_spent')
-                        
-                        # 更新最佳時間與通關次數
+
                         if old_time is None or req.time_spent < old_time:
                             await conn.execute(
                                 "UPDATE user_level SET status = 'completed', time_spent = $1, pass_count = $2 WHERE user_id = $3 AND level_id = $4",
@@ -302,7 +304,6 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                                 new_pass_count, uid, level_id
                             )
 
-                        # 判斷是否給予重複獎勵 (只有第 2 次與第 3 次通關才給)
                         if new_pass_count <= 3:
                             await conn.execute("""
                                 UPDATE users 
@@ -318,7 +319,6 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                                 "pass_count": new_pass_count
                             }
                         else:
-                            # 超過 3 次，什麼都不給
                             results["rewards"] = {
                                 "petals": 0,
                                 "crystals": 0,
