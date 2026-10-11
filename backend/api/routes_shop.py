@@ -3,7 +3,7 @@ import asyncpg
 from fastapi import APIRouter, HTTPException, Cookie, Request, Depends
 from typing import Optional
 import core.database as db
-from api.dependencies import get_current_user
+from api.dependencies import get_current_user, get_session_identity
 
 router = APIRouter()
 
@@ -33,10 +33,16 @@ async def get_shop_items(user_id: int = Depends(get_current_user)):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/api/leaderboard")
-async def get_leaderboard(request: Request, limit: int = 50): # 新增 request 用於讀取 cookie
-    #  修改：取得連線池
+async def get_leaderboard(
+    request: Request,
+    limit: int = 50
+):
+    session_token = request.cookies.get("session_id")
+    identity = await get_session_identity(session_token)
+
+    user_id = identity["user_id"] if identity else None
+
     pool = await db.get_async_db_connection()
-    user_id_cookie = request.cookies.get("user_id") # 取得登入者的 ID
 
     try:
         #  修改：使用連線池借用機制
@@ -66,7 +72,7 @@ async def get_leaderboard(request: Request, limit: int = 50): # 新增 request �
                 })
 
             current_user_data = None
-            if user_id_cookie:
+            if user_id:
                 user_query = """
                     WITH RankedUsers AS (
                         SELECT u.user_id, u.username, u.total_petals,
@@ -79,7 +85,10 @@ async def get_leaderboard(request: Request, limit: int = 50): # 新增 request �
                     )
                     SELECT * FROM RankedUsers WHERE user_id = $1;
                 """
-                user_row = await conn.fetchrow(user_query, int(user_id_cookie))
+                user_row = await conn.fetchrow(
+                    user_query,
+                    user_id
+                )
                 if user_row:
                     current_user_data = {
                         "rank": user_row["rank"],

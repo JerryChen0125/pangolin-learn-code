@@ -17,6 +17,20 @@ CREATE TABLE IF NOT EXISTS users (
     usertype VARCHAR(20) DEFAULT 'user' CHECK (usertype IN ('user', 'admin'))
 );
 
+--  建立使用者 Session 表 (User Sessions)
+CREATE TABLE IF NOT EXISTS user_sessions (
+    session_hash CHAR(64) PRIMARY KEY,
+    user_id BIGINT NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_user_id
+ON user_sessions(user_id);
+
+CREATE INDEX IF NOT EXISTS idx_user_sessions_expires_at
+ON user_sessions(expires_at);
+
 -- 2. 建立關卡表 (Level)
 CREATE TABLE IF NOT EXISTS level (
     level_id BIGSERIAL PRIMARY KEY,

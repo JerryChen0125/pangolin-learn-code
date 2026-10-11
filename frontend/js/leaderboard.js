@@ -1,3 +1,15 @@
+let isLoggedIn = false;
+
+function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    })[char]);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     console.log("leaderboard.js 讀取成功！");
     fetchLeaderboardData();
@@ -16,10 +28,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         btn.addEventListener('click', (e) => {
             e.preventDefault(); // 阻止 <a> 標籤的預設跳轉行為
-            if (!localStorage.getItem("user_id") && !sessionStorage.getItem("userData")) {
-                window.location.href = "index.html"; // 未登入：返回首頁
+            if (isLoggedIn) {
+                window.location.href = "levels.html";
             } else {
-                window.location.href = "levels.html"; // 已登入：返回關卡頁
+                window.location.href = "index.html";
             }
         });
     });
@@ -40,7 +52,8 @@ async function fetchLeaderboardData() {
         
         const data = await response.json();
         console.log("成功從資料庫讀取排行榜"); // 檢查連線狀態用
-        
+
+        isLoggedIn = data.current_user !== null;
         // 傳入排行榜與當前使用者資料
         renderLeaderboard(data.rankings, data.current_user);
     } catch (error) {
@@ -102,7 +115,7 @@ function createRankCard(user, isCurrentUser = false) {
             ${crownHtml}
             ${user.rank}
         </div>
-        <div class="username">${user.username}${userTag}</div>
+        <div class="username">${escapeHTML(user.username)}${userTag}</div>
         <div class="level-progress">${user.completed_levels} 關</div>
         <div class="score">
             <span style="font-size:14px; color:#999; margin-right:5px;">🌸</span>${user.score}

@@ -5,6 +5,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from dotenv import load_dotenv
 
+from api.dependencies import get_session_identity
+
 #  引入資料庫連線池管理
 from core.database import init_async_pool, close_async_pool
 # 引入 RAG 初始化
@@ -66,28 +68,59 @@ app.add_middleware(
 @app.middleware("http")
 async def check_login_middleware(request: Request, call_next):
     path = request.url.path
-    user_id = request.cookies.get("user_id")
-    usertype = request.cookies.get("usertype")
 
-    #  偵錯用：在終端機印出目前的請求路徑與 Cookie 狀態
-    # 如果看到 user_id 是 None，代表瀏覽器根本沒把 Cookie 塞進這個請求
-    if "/api/" in path:
-        print(f"DEBUG: 收到 API 請求 {path}, Cookie 中的 user_id: {user_id}")
+    if not path.endswith(".html"):
+        return await call_next(request)
 
-    
+    session_token = request.cookies.get("session_id")
+    identity = await get_session_identity(session_token)
+
+    user_id = identity["user_id"] if identity else None
+    usertype = identity["usertype"] if identity else None
+
     if path.endswith(".html"):
-        allowed_pages = ["/login.html", "/register.html", "/index.html", "/forgetpw.html", "/resetpw.html"]
-        if not any(path.endswith(page) for page in allowed_pages):
+        public_pages = [
+            "/login.html",
+            "/register.html",
+            "/index.html",
+            "/leaderboard.html",
+            "/forgetpw.html",
+            "/resetpw.html"
+        ]
+
+        # 需要登入才能進入的頁面
+        if not any(path.endswith(page) for page in public_pages):
             if not user_id:
                 return RedirectResponse(url="/login.html")
-            # 防止學生偷跑進後台
-            if path.endswith("/admindashboard.html") and usertype != "admin":
+
+            # 管理員頁面必須真的從 Session + DB 判斷為 admin
+            if (
+                path.endswith("/admindashboard.html")
+                and usertype != "admin"
+            ):
                 return RedirectResponse(url="/levels.html")
+
         else:
-            guest_only_pages = ["/login.html", "/register.html"]
-            if user_id and any(path.endswith(page) for page in guest_only_pages):
-                # 依據身分導向不同的專屬首頁
-                target_url = "/admindashboard.html" if usertype == "admin" else "/levels.html"
+            # 已登入後，不允許重新進 login / register
+            # index 仍然可以正常返回
+            guest_only_pages = [
+                "/login.html",
+                "/register.html"
+            ]
+
+            if (
+                user_id
+                and any(
+                    path.endswith(page)
+                    for page in guest_only_pages
+                )
+            ):
+                target_url = (
+                    "/admindashboard.html"
+                    if usertype == "admin"
+                    else "/levels.html"
+                )
+
                 return RedirectResponse(url=target_url)
 
     return await call_next(request)

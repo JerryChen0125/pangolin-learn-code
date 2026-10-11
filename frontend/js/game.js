@@ -1,32 +1,39 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    let userId = "1"; // 預設防呆值
+    const protocol =
+        window.location.protocol === 'https:'
+            ? 'wss:'
+            : 'ws:';
 
-    // 向後端獲取真實身分，確保 WebSocket 頻道不會串線
-    try {
-        const profileRes = await fetch('/api/user/profile', { credentials: 'include' });
-        if (profileRes.ok) {
-            const data = await profileRes.json();
-            // 從 API 取回真實 user_id
-            if (data.user_id) {
-                userId = data.user_id.toString();
-            }
-        }
-    } catch (e) {
-        console.warn("無法取得使用者 ID，可能影響 AI 推播功能");
-    }
+    const ws = new WebSocket(
+        `${protocol}//${window.location.host}/ws`
+    );
 
-    // 建立專屬 WebSocket 連線
-    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const ws = new WebSocket(`${protocol}//${window.location.host}/ws/${userId}`);
-    ws.onopen = () => console.log(`🔗 WebSocket 已連線，頻道：${userId}`);
+    ws.onopen = () => {
+        console.log('WebSocket 已驗證並連線');
+    };
+
     ws.onmessage = (event) => {
         const data = JSON.parse(event.data);
+
         if (data.type === "scaffold_result") {
-            console.log("📥 收到 AI 深度思考結果！");
+            console.log("收到 AI 深度思考結果");
             finishAIAnalysis(data.payload);
+
         } else if (data.type === "proactive_help") {
-            console.log("🚨 [系統介入] 收到 AI 主動關懷！", data.data);
-            triggerProactiveHelp(data.data); 
+            console.log(
+                "[系統介入] 收到 AI 主動關懷",
+                data.data
+            );
+
+            triggerProactiveHelp(data.data);
+        }
+    };
+
+    ws.onclose = (event) => {
+        if (event.code === 1008) {
+            console.warn(
+                'WebSocket 驗證失敗或登入已過期'
+            );
         }
     };
     // ==========================================

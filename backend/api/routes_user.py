@@ -1,5 +1,6 @@
 import os
 import asyncpg
+import secrets
 import re
 from datetime import datetime, timedelta
 from typing import Dict, Optional
@@ -10,10 +11,12 @@ from fastapi_mail import FastMail, MessageSchema, ConnectionConfig
 import core.database as db
 from models.schemas import EmailRequest, VerifyCodeRequest
 from utils.helpers import generate_code
-from api.dependencies import get_current_user
+from api.dependencies import get_current_user, hash_session_token
 
 router = APIRouter()
 verification_codes: Dict[str, dict] = {}
+
+COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").lower() == "true"
 
 # 寄信設定
 conf = ConnectionConfig(
@@ -71,15 +74,28 @@ async def reset_password_with_code(request: VerifyCodeRequest):
     pool = await db.get_async_db_connection()
     try:
         async with pool.acquire() as conn:
-            # 確保信箱真的存在再更新
-            result = await conn.execute(
-                "UPDATE users SET password = $1 WHERE email = $2;",
-                request.new_password, email
+            user_id = await conn.fetchval(
+                """
+                UPDATE users
+                SET password = $1
+                WHERE email = $2
+                RETURNING user_id
+                """,
+                request.new_password,
+                email
             )
-            
-            # UPDATE 語法回傳的字串若是 'UPDATE 0' 代表沒找到該信箱
-            if result == 'UPDATE 0':
-                raise HTTPException(status_code=404, detail="找不到此信箱對應的帳號")
+
+            if not user_id:
+                raise HTTPException(
+                    status_code=404,
+                    detail="找不到此信箱對應的帳號"
+                )
+
+            # 密碼重設後，強制所有裝置重新登入
+            await conn.execute(
+                "DELETE FROM user_sessions WHERE user_id = $1",
+                user_id
+            )
                 
     except HTTPException:
         raise
@@ -175,30 +191,57 @@ async def login_user(request: Request):
             user = await conn.fetchrow(query, identifier, password)
 
         if user:
-            # 更新全域登入狀態
-            db.CURRENT_LOGGED_IN_USER = user["user_id"]
-            
-            #  新增 1：根據身分決定跳轉路徑
             role = user["usertype"]
             target_url = "/admindashboard.html" if role == "admin" else "/levels.html"
 
+            # 建立高強度隨機 Session Token
+            session_token = secrets.token_urlsafe(48)
+            session_hash = hash_session_token(session_token)
+
+            async with pool.acquire() as conn:
+                # 順便清掉過期 Session
+                await conn.execute(
+                    "DELETE FROM user_sessions WHERE expires_at <= NOW()"
+                )
+
+                await conn.execute(
+                    """
+                    INSERT INTO user_sessions (
+                        session_hash,
+                        user_id,
+                        expires_at
+                    )
+                    VALUES (
+                        $1,
+                        $2,
+                        NOW() + INTERVAL '7 days'
+                    )
+                    """,
+                    session_hash,
+                    user["user_id"]
+                )
+
             response = JSONResponse(content={
-                "success": True, 
+                "success": True,
                 "message": "登入成功！",
                 "redirect": target_url,
                 "user": dict(user)
             })
-            
-            # 原本的 user_id Cookie 保持不變
+
             response.set_cookie(
-                key="user_id", value=str(user["user_id"]), path="/", 
-                max_age=7*24*3600, httponly=True, samesite="lax", secure=False
+                key="session_id",
+                value=session_token,
+                path="/",
+                max_age=7 * 24 * 3600,
+                httponly=True,
+                samesite="lax",
+                secure=COOKIE_SECURE
             )
-            #  新增 2：把身分也存進 Cookie，這樣每次切換網頁就不用查資料庫了！
-            response.set_cookie(
-                key="usertype", value=role, path="/", 
-                max_age=7*24*3600, httponly=True, samesite="lax", secure=False
-            )
+
+            # 清掉舊版 Cookie
+            response.delete_cookie("user_id", path="/")
+            response.delete_cookie("usertype", path="/")
+
             return response
         else:
             raise HTTPException(status_code=401, detail="帳號、信箱或密碼錯誤")
@@ -209,14 +252,37 @@ async def login_user(request: Request):
         raise HTTPException(status_code=500, detail="伺服器內部錯誤，請稍後再試")
 
 @router.post("/api/logout")
-async def logout_user():
-    # 清除全域登入狀態與 Cookie
-    db.CURRENT_LOGGED_IN_USER = None
-    response = JSONResponse(content={"success": True, "message": "登出成功！", "redirect": "/index.html"})
-    
-    response.delete_cookie(key="user_id", path="/", samesite="lax", httponly=False)
-    # 登出時一併刪除身分 Cookie
-    response.delete_cookie(key="usertype", path="/", samesite="lax", httponly=False)
+async def logout_user(request: Request):
+    session_token = request.cookies.get("session_id")
+
+    if session_token:
+        session_hash = hash_session_token(session_token)
+        pool = await db.get_async_db_connection()
+
+        async with pool.acquire() as conn:
+            await conn.execute(
+                """
+                DELETE FROM user_sessions
+                WHERE session_hash = $1
+                """,
+                session_hash
+            )
+
+    response = JSONResponse(content={
+        "success": True,
+        "message": "登出成功！",
+        "redirect": "/index.html"
+    })
+
+    response.delete_cookie(
+        key="session_id",
+        path="/"
+    )
+
+    # 清除舊版本可能殘留的 Cookie
+    response.delete_cookie("user_id", path="/")
+    response.delete_cookie("usertype", path="/")
+
     return response
 
 @router.get("/api/user/profile")
