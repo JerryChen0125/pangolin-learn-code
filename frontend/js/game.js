@@ -543,6 +543,7 @@ function triggerProactiveHelp(aiData) {
     }
 
     let progressInterval;
+    let aiAnalysisTimeout;
 
     function startAIAnalysisWithProgress() {
         dialogText.innerHTML = `
@@ -552,41 +553,76 @@ function triggerProactiveHelp(aiData) {
             </div>
             <p id="ai-progress-text" style="font-size: 0.9em; color: #ff69b4; margin-top: 8px; text-align: center; font-weight: bold;">連線中... 0%</p>
         `;
-        dialogChoices.innerHTML = ''; 
+        dialogChoices.innerHTML = '';
 
         let progress = 0;
         const progressFill = document.getElementById('ai-progress-fill');
         const progressText = document.getElementById('ai-progress-text');
 
         clearInterval(progressInterval);
+        clearTimeout(aiAnalysisTimeout);
+
         progressInterval = setInterval(() => {
             if (progress < 95) {
-                progress += Math.floor(Math.random() * 4) + 1; 
-                if (progress > 95) progress = 95; 
+                progress += Math.floor(Math.random() * 4) + 1;
+                if (progress > 95) progress = 95;
                 if (progressFill) progressFill.style.width = `${progress}%`;
                 if (progressText) progressText.innerText = `反思與測試中... ${progress}%`;
             }
         }, 500);
 
+        // 超過 90 秒仍沒有收到 AI 結果，就解除 95% 卡住狀態
+        aiAnalysisTimeout = setTimeout(() => {
+            clearInterval(progressInterval);
+
+            if (galOverlay.classList.contains('active')) {
+                updateDialog(
+                    "分析時間過久，可能是AI服務或連線暫時異常，請稍後再試。",
+                    [
+                        {
+                            text: "關閉",
+                            type: "no",
+                            onClick: () => closeDialog()
+                        }
+                    ]
+                );
+            }
+        }, 90000);
+
         // 發送請求，但不用等它慢慢算完！
         fetch('/api/scaffold', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            credentials: 'include', //  加上這行帶入 Cookie
-            body: JSON.stringify({ level_id: currentLevelId, code: editor.getValue(), error_message: currentRawError })
+            credentials: 'include',
+            body: JSON.stringify({
+                level_id: currentLevelId,
+                code: editor.getValue(),
+                error_message: currentRawError
+            })
         })
         .then(res => res.json())
         .then(data => {
             if (data.status === "processing") {
                 console.log("✅ 任務已交給背景大腦，前端釋放資源，等待 WebSocket 回傳！");
             } else if (data.choices) {
-                // 如果後端因為某種原因直接回傳了完整資料 (例如保底機制)，就直接執行
                 finishAIAnalysis(data);
             }
-        }).catch(() => {
+        })
+        .catch(() => {
             clearInterval(progressInterval);
+            clearTimeout(aiAnalysisTimeout);
+
             if (galOverlay.classList.contains('active')) {
-                updateDialog("糟糕！連線到 AI 失敗了... ", [{ text: "關閉", type: "no", onClick: () => closeDialog() }]);
+                updateDialog(
+                    "糟糕！連線到 AI 失敗了...",
+                    [
+                        {
+                            text: "關閉",
+                            type: "no",
+                            onClick: () => closeDialog()
+                        }
+                    ]
+                );
             }
         });
     }
@@ -594,14 +630,17 @@ function triggerProactiveHelp(aiData) {
     //讓 WebSocket 呼叫的完成處理函數
     function finishAIAnalysis(data) {
         clearInterval(progressInterval);
+        clearTimeout(aiAnalysisTimeout);
+
         const progressFill = document.getElementById('ai-progress-fill');
         const progressText = document.getElementById('ai-progress-text');
 
         if (galOverlay.classList.contains('active')) {
             if (progressFill) progressFill.style.width = '100%';
             if (progressText) progressText.innerText = '分析完成！ 100%';
+
             // 延遲一點點讓學生看到 100% 的動畫，然後顯示題目
-            setTimeout(() => renderScaffoldChoices(data), 600); 
+            setTimeout(() => renderScaffoldChoices(data), 600);
         }
     }
 
