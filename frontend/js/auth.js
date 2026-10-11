@@ -94,7 +94,7 @@ document.addEventListener('DOMContentLoaded', () => {
           sessionStorage.setItem('playLevelsTransition', '1');
 
           // 前往 levels
-          window.location.href = 'levels.html';
+          window.location.replace('levels.html');
         } else {
               alert(
                 data.detail ||

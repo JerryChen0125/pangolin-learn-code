@@ -1,210 +1,124 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <script>
-    (function () {
-        const levelsUrl = window.location.href;
-
-        history.replaceState(
-            { page: 'levels-base' },
-            '',
-            levelsUrl
-        );
-
-        history.pushState(
-            { page: 'levels-lock' },
-            '',
-            levelsUrl
-        );
-
-        window.addEventListener('popstate', function () {
-            history.pushState(
-                { page: 'levels-lock' },
-                '',
-                levelsUrl
-            );
-        });
-    })();
-</script>
     <script src="./js/guard.js"></script>
-    
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
-    
     <title>選擇關卡 - 櫻花養成計畫</title>
     <link rel="icon" href="./assets/icon.png" type="image/jpeg">
     <link rel="stylesheet" href="./styles/levels.css">
     <link rel="stylesheet" href="./styles/base.css">
 </head>
 
+<body>
     <!-- 主場景 -->
     <div class="scene">
-    <!-- 🌿 溫室風樹苗培養進度 -->
-    <div class="game-hud" id="game-hud">
 
-        <div class="tree-progress-card">
+        <!-- 溫室風樹苗培養進度 -->
+        <div class="game-hud" id="game-hud">
+            <div class="tree-progress-card">
 
-            <!-- 上方標題 -->
-            <div class="hud-header">
-
-                <div class="hud-title">
-                    <span>樹苗培養進度</span>
-                </div>
-
-                <!-- 收合按鈕 -->
-                <button
-                    id="hud-toggle-btn"
-                    class="hud-toggle-btn"
-                    type="button"
-                    title="收合進度"
-                >
-                    <span class="hud-toggle-icon">☰</span>
-                </button>
-
-            </div>
-
-
-            <!-- 進度內容 -->
-            <div class="hud-body">
-
-                <!-- 目前進度 -->
-                <div
-                    class="hud-exp-text"
-                    id="progress-text"
-                >
-                    0 / 140
-                </div>
-
-
-                <!-- 進度條 -->
-                <div class="hud-progress-block">
-
-                    <div class="hud-exp-track">
-
-                        <div
-                            class="hud-exp-fill"
-                            id="progress-fill"
-                        ></div>
-
-                        <div class="milestone-marker" style="left: 12.5%;"></div>
-                        <div class="milestone-marker" style="left: 25%;"></div>
-                        <div class="milestone-marker" style="left: 37.5%;"></div>
-                        <div class="milestone-marker" style="left: 50%;"></div>
-                        <div class="milestone-marker" style="left: 62.5%;"></div>
-                        <div class="milestone-marker" style="left: 75%;"></div>
-                        <div class="milestone-marker" style="left: 87.5%;"></div>
-
+                <!-- 上方標題 -->
+                <div class="hud-header">
+                    <div class="hud-title">
+                        <span>樹苗培養進度</span>
                     </div>
 
-
-                    <!-- 每個階段 -->
-                    <div class="milestone-labels">
-                        <span>0</span>
-                        <span>1</span>
-                        <span>3</span>
-                        <span>8</span>
-                        <span>15</span>
-                        <span>25</span>
-                        <span>45</span>
-                        <span>80</span>
-                        <span>140</span>
-                    </div>
-
+                    <!-- 收合按鈕 -->
+                    <button id="hud-toggle-btn" class="hud-toggle-btn" type="button" title="收合進度">
+                        <span class="hud-toggle-icon">☰</span>
+                    </button>
                 </div>
 
+                <!-- 進度內容 -->
+                <div class="hud-body">
 
-                <!-- 灌肥料 -->
-                <button
-                    class="hud-btn-fertilize"
-                    id="fertilize-btn"
-                    type="button"
-                >
-                    💧 灌肥料（庫存：20）
-                </button>
+                    <!-- 目前進度 -->
+                    <div class="hud-exp-text" id="progress-text">0 / 140</div>
 
+                    <!-- 進度條 -->
+                    <div class="hud-progress-block">
+                        <div class="hud-exp-track">
+                            <div class="hud-exp-fill" id="progress-fill"></div>
+                            <div class="milestone-marker" style="left: 12.5%;"></div>
+                            <div class="milestone-marker" style="left: 25%;"></div>
+                            <div class="milestone-marker" style="left: 37.5%;"></div>
+                            <div class="milestone-marker" style="left: 50%;"></div>
+                            <div class="milestone-marker" style="left: 62.5%;"></div>
+                            <div class="milestone-marker" style="left: 75%;"></div>
+                            <div class="milestone-marker" style="left: 87.5%;"></div>
+                        </div>
+
+                        <!-- 每個階段 -->
+                        <div class="milestone-labels">
+                            <span>0</span>
+                            <span>1</span>
+                            <span>3</span>
+                            <span>8</span>
+                            <span>15</span>
+                            <span>25</span>
+                            <span>45</span>
+                            <span>80</span>
+                            <span>140</span>
+                        </div>
+                    </div>
+
+                    <!-- 施肥 -->
+                    <button class="hud-btn-fertilize" id="fertilize-btn" type="button">💧 施肥（庫存：--）</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 場景內所有物件 -->
+        <div class="objects-container" id="objects">
+
+            <!-- 肥料商店入口 -->
+            <div class="fertilizer-shop-entry" id="fertilizer-shop-entry" title="前往櫻花商店">
+                <div class="fertilizer-glow"></div>
+                <div id="fertilizer-shop-lottie" class="fertilizer-shop-lottie"></div>
             </div>
 
-        </div>
+            <!-- 排行榜 -->
+            <div class="notice-scroll-entry" id="notice-scroll-entry" title="前往排行榜">
+                <div id="notice-scroll-lottie" class="notice-scroll-lottie"></div>
+            </div>
 
-    </div>
+            <!-- 登出門牌 -->
+            <div class="logout-sign-entry" id="logout-sign-entry" title="登出">
+                <div id="logout-sign-lottie" class="logout-sign-lottie"></div>
+            </div>
 
-    <!-- 場景內所有物件 -->
-    <div class="objects-container" id="objects">
-
-    <!-- 肥料商店入口 -->
-    <div class="fertilizer-shop-entry"
-         id="fertilizer-shop-entry"
-         title="前往櫻花商店">
-
-        <div class="fertilizer-glow"></div>
-
-        <div
-            id="fertilizer-shop-lottie"
-            class="fertilizer-shop-lottie">
-        </div>
-
-    </div>
-    <!-- ↑ 肥料包一定要在這裡先關閉 -->
-
-
-    <!-- 佈告欄卷軸 -->
-    <div class="notice-scroll-entry"
-         id="notice-scroll-entry"
-         title="前往排行榜">
-
-        <div
-            id="notice-scroll-lottie"
-            class="notice-scroll-lottie">
-        </div>
-
-    </div>
-
-    <!-- 登出門牌 -->
-    <div class="logout-sign-entry"
-        id="logout-sign-entry"
-        title="登出">
-        <div
-            id="logout-sign-lottie"
-            class="logout-sign-lottie">
-        </div>
-    </div>
-
-    <div class="butterfly-wrapper">
-        <div class="butterfly">
-            <div class="wing left"></div>
-            <div class="wing right"></div>
-        </div>
-    </div>
-
-        </div>
+            <!-- 蝴蝶 -->
             <div class="butterfly-wrapper">
                 <div class="butterfly">
-                    <div class="wing left"></div><div class="wing right"></div>
+                    <div class="wing left"></div>
+                    <div class="wing right"></div>
                 </div>
             </div>
 
+            <!-- 樹苗 -->
             <div class="sapling-container" id="sapling-trigger">
                 <div class="sapling" id="sapling-lottie-container"></div>
             </div>
 
+            <!-- 穿山甲 -->
             <div class="pangolin-guide">
-                <div id="pangolin-lottie"
-                    class="pangolin-img"
-                    title="前往個人資料">
-                </div>
+                <div id="pangolin-lottie" class="pangolin-img" title="前往個人資料"></div>
             </div>
-            
+
+            <!-- 關卡入口 -->
             <div class="center-level-zone">
                 <div class="hole" id="hole-1" title="進入關卡">
-                <div id="sakura-hole-lottie"></div>
+                    <div id="sakura-hole-lottie"></div>
+                </div>
             </div>
-        </div>
-            
-    </div>
-</div>
 
-<script src="./js/levels.js"></script>
+        </div>
+    </div>
+
+    <script src="./js/levels.js"></script>
 </body>
+
 </html>

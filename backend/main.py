@@ -84,7 +84,7 @@ async def check_login_middleware(request: Request, call_next):
             if path.endswith("/admindashboard.html") and usertype != "admin":
                 return RedirectResponse(url="/levels.html")
         else:
-            guest_only_pages = ["/login.html", "/register.html", "/index.html"]
+            guest_only_pages = ["/login.html", "/register.html"]
             if user_id and any(path.endswith(page) for page in guest_only_pages):
                 # 依據身分導向不同的專屬首頁
                 target_url = "/admindashboard.html" if usertype == "admin" else "/levels.html"
