@@ -2614,8 +2614,8 @@ body.theme-dark .play-btn {
 }
 
 .io-workspace {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-rows: auto 65px auto minmax(0, 1fr);
     gap: 10px;
 
     width: 100%;
@@ -2624,7 +2624,7 @@ body.theme-dark .play-btn {
     min-height: 0;
 
     padding: 4px;
-    overflow-y: auto;
+    overflow: hidden;
 }
 
 /* =========================================
@@ -2690,8 +2690,9 @@ body.theme-dark .play-btn {
     flex-shrink: 0;
 
     width: 100%;
-    min-height: 55px;
-    max-height: 180px;
+    height: 65px;
+    min-height: 65px;
+    max-height: 65px;
 
     padding: 10px 12px;
 
@@ -2705,7 +2706,8 @@ body.theme-dark .play-btn {
     font-size: 13px;
     line-height: 1.5;
 
-    resize: vertical;
+    resize: none;
+    overflow: auto;
     outline: none;
 
     transition:
@@ -2768,11 +2770,11 @@ body.theme-dark .play-btn {
 
 .io-output {
     display: block;
-    flex: 1;
 
     width: 100%;
     min-width: 0;
-    min-height: 65px;
+    min-height: 0;
+    height: 100%;
 
     margin: 0;
     padding: 12px 14px;
@@ -2790,7 +2792,6 @@ body.theme-dark .play-btn {
     line-height: 1.6;
     font-weight: 400;
 
-    /* 保留金字塔等題目的空白、縮排和換行 */
     white-space: pre;
     tab-size: 4;
 }

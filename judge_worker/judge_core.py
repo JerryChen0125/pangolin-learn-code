@@ -6,6 +6,8 @@ import time
 import re
 import json
 import resource  #  引入 Linux 系統資源限制套件
+import signal
+CUSTOM_OUTPUT_LIMIT = 4096
 from pycparser import c_parser, c_ast #  新增：引入 AST 解析套件
 
 # ==========================================
@@ -114,7 +116,7 @@ def check_code_security(code: str) -> dict:
 def run_custom_code(code: str, custom_input: str = ""):
     """自由執行：預先傳入 stdin，回傳 stdout、stderr 和結束碼。"""
 
-    MAX_DISPLAY_BYTES = 65536
+    MAX_DISPLAY_BYTES = CUSTOM_OUTPUT_LIMIT
 
     sec_check = check_code_security(code)
 
@@ -161,27 +163,9 @@ def run_custom_code(code: str, custom_input: str = ""):
         os.chmod(temp_dir, 0o755)
         os.chmod(exec_path, 0o755)
 
-        # 將 stdout、stderr 寫入受檔案大小限制的暫存檔
+        # 將 stdout、stderr 寫入暫存檔，避免大量輸出塞爆記憶體
         with tempfile.TemporaryFile() as out_file, \
-             tempfile.TemporaryFile() as err_file:
-
-            try:
-                result = subprocess.run(
-                    [exec_path],
-                    input=custom_input,
-                    text=True,
-                    stdout=out_file,
-                    stderr=err_file,
-                    timeout=3,
-                    preexec_fn=set_process_limits
-                )
-            except subprocess.TimeoutExpired:
-                return {
-                    "status": "timeout",
-                    "stdout": "",
-                    "stderr": "執行超時（超過 3 秒）。",
-                    "exit_code": None
-                }
+            tempfile.TemporaryFile() as err_file:
 
             def read_capped(file):
                 file.seek(0)
@@ -199,6 +183,48 @@ def run_custom_code(code: str, custom_input: str = ""):
 
                 return text
 
+            try:
+                result = subprocess.run(
+                    [exec_path],
+                    input=custom_input,
+                    text=True,
+                    stdout=out_file,
+                    stderr=err_file,
+                    timeout=3,
+                    preexec_fn=set_custom_process_limits
+                )
+            except subprocess.TimeoutExpired:
+                stdout = read_capped(out_file)
+                stderr = read_capped(err_file)
+
+                timeout_message = "執行超時（超過 3 秒）。"
+
+                if stderr:
+                    stderr += f"\n{timeout_message}"
+                else:
+                    stderr = timeout_message
+
+                return {
+                    "status": "timeout",
+                    "stdout": stdout,
+                    "stderr": stderr,
+                    "exit_code": None,
+                    "output": stdout if stdout else stderr
+                }
+
+            # 超過自由執行輸出上限時，Linux 會以 SIGXFSZ 終止程式
+            if result.returncode == -signal.SIGXFSZ:
+                return {
+                    "status": "output_limit",
+                    "stdout": "",
+                    "stderr": "",
+                    "exit_code": None,
+                    "output": (
+                        "輸出量過大，程式已停止執行。\n"
+                        "請檢查迴圈次數或輸入資料。"
+                    )
+                }
+
             stdout = read_capped(out_file)
             stderr = read_capped(err_file)
 
@@ -209,7 +235,6 @@ def run_custom_code(code: str, custom_input: str = ""):
                 "exit_code": result.returncode,
                 "output": stdout if result.returncode == 0 else stderr
             }
-
 
 def run_c_code(code, timeout_seconds=2):
     """接收 C 語言程式碼，編譯並執行，不檢查測資。"""
@@ -497,6 +522,40 @@ def set_compile_limits():
     MAX_MEM = 256 * 1024 * 1024  # 給 GCC 256MB 的記憶體，太多會被砍
     resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))
     resource.setrlimit(resource.RLIMIT_CPU, (10, 10)) # 限制編譯最多 10 秒
+
+def set_custom_process_limits():
+    """自由執行專用限制，避免學生大量輸出。"""
+
+    # 1. 記憶體限制 64MB
+    MAX_MEM = 64 * 1024 * 1024
+    resource.setrlimit(
+        resource.RLIMIT_AS,
+        (MAX_MEM, MAX_MEM)
+    )
+
+    # 2. 自由執行最多實際產生 4KB 輸出
+    resource.setrlimit(
+        resource.RLIMIT_FSIZE,
+        (CUSTOM_OUTPUT_LIMIT, CUSTOM_OUTPUT_LIMIT)
+    )
+
+    # 3. CPU 最多 3 秒
+    MAX_CPU = 3
+    resource.setrlimit(
+        resource.RLIMIT_CPU,
+        (MAX_CPU, MAX_CPU)
+    )
+
+    # 4. 禁止建立新程序
+    resource.setrlimit(
+        resource.RLIMIT_NPROC,
+        (0, 0)
+    )
+
+    # 5. 降級 nobody
+    os.setuid(65534)
+
+
 
 def set_process_limits():
     """

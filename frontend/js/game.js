@@ -764,6 +764,9 @@ function triggerProactiveHelp(aiData) {
 
             customRunOutput.textContent = blocks.join('\n\n');
 
+            customRunOutput.scrollTop = 0;
+            customRunOutput.scrollLeft = 0;
+
             const success = result.status === 'success';
 
             customRunStatus.dataset.state = success ? 'success' : 'error';
