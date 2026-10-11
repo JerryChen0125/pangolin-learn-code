@@ -78,7 +78,9 @@ function triggerProactiveHelp(aiData) {
         } else {
             const dialogText = document.getElementById('dialog-text');
             const dialogChoices = document.getElementById('dialog-choices');
-            if(dialogText) dialogText.innerHTML = finalQuestion;
+            if (dialogText) {
+                dialogText.innerHTML = sanitizeChatHTML(finalQuestion);
+            }
             if(dialogChoices) dialogChoices.innerHTML = `<button class="choice-btn" onclick="document.getElementById('galgame-overlay').classList.remove('active')">好的，謝謝你！</button>`;
         }
     }
@@ -501,13 +503,13 @@ function triggerProactiveHelp(aiData) {
             ?.querySelector('.galgame-dialog')
             ?.classList.toggle('quiz-layout', isQuiz);
 
-        dialogText.innerHTML = text;
+        dialogText.innerHTML = sanitizeChatHTML(text);
         dialogChoices.innerHTML = '';
 
         choices.forEach(choice => {
             const btn = document.createElement('button');
             btn.className = 'choice-btn unified-btn';
-            btn.innerHTML = choice.text;
+            btn.textContent = choice.text;
             btn.onclick = choice.onClick;
             dialogChoices.appendChild(btn);
         });
@@ -897,17 +899,97 @@ if (detectBox) {
     })
     .catch(err => console.error("無法載入對話紀錄:", err));
 
-    function appendMsg(text, sender, msgId = null, save = true) {
+    // 聊天內容 HTML 安全過濾
+    function sanitizeChatHTML(value) {
+        const template = document.createElement('template');
+
+        // 保留 AI 回覆中的換行
+        template.innerHTML = String(value)
+            .replace(/\n/g, '<br>');
+
+        const allowedTags = new Set([
+            'BR',
+            'STRONG',
+            'B',
+            'EM',
+            'I',
+            'CODE',
+            'PRE',
+            'P',
+            'UL',
+            'OL',
+            'LI'
+        ]);
+
+        const elements =
+            [...template.content.querySelectorAll('*')];
+
+        elements.forEach(element => {
+            if (!allowedTags.has(element.tagName)) {
+                element.replaceWith(
+                    document.createTextNode(
+                        element.textContent || ''
+                    )
+                );
+                return;
+            }
+
+            // 移除 onclick、style 等所有屬性
+            [...element.attributes].forEach(attribute => {
+                element.removeAttribute(attribute.name);
+            });
+        });
+
+        return template.innerHTML;
+    }
+
+    function appendMsg(
+        text,
+        sender,
+        msgId = null,
+        save = true
+    ) {
         if (!history) return;
+
         const div = document.createElement('div');
-        div.className = `chat-message ${sender}-message`;
-        div.innerHTML = text;
-        if (msgId) div.id = msgId;
+        div.className =
+            `chat-message ${sender}-message`;
+
+        if (sender === 'user') {
+            // 使用者輸入永遠只是文字
+            div.textContent = text;
+
+            // 保留使用者自己輸入的換行
+            div.style.whiteSpace = 'pre-wrap';
+        } else {
+            // AI 允許有限的安全格式
+            div.innerHTML =
+                sanitizeChatHTML(text);
+        }
+
+        if (msgId) {
+            div.id = msgId;
+        }
+
         history.appendChild(div);
-        history.scrollTop = history.scrollHeight;
-        if (save && !isLevelPassed && (sender === 'user' || sender === 'ai')) {
-            currentChatLog.push({ role: sender === 'ai' ? 'assistant' : 'user', content: text });
-            //  已移除 LocalStorage safeSet
+        history.scrollTop =
+            history.scrollHeight;
+
+        if (
+            save &&
+            !isLevelPassed &&
+            (
+                sender === 'user' ||
+                sender === 'ai'
+            )
+        ) {
+            currentChatLog.push({
+                role:
+                    sender === 'ai'
+                        ? 'assistant'
+                        : 'user',
+                content: text
+            });
         }
     }
 

@@ -35,18 +35,27 @@ async def get_all_levels(label: Optional[str] = None, user_id: int = Depends(get
             levels = [dict(row) for row in levels_rows]
 
             # 連同 pass_count 一起撈出
-            user_records_rows = await conn.fetch("SELECT level_id, time_spent, pass_count FROM user_level WHERE user_id = $1 AND status = 'completed'", uid)
+            user_records_rows = await conn.fetch(
+                "SELECT level_id, time_spent, pass_count FROM user_level WHERE user_id = $1 AND status = 'completed'",
+                uid
+            )
             
             # 將資料轉換為字典，包含時間與通關次數
-            user_records = {row['level_id']: {'time_spent': row['time_spent'], 'pass_count': row['pass_count']} for row in user_records_rows}
+            user_records = {
+                row['level_id']: {
+                    'time_spent': row['time_spent'],
+                    'pass_count': row['pass_count']
+                }
+                for row in user_records_rows
+            }
 
         has_unlocked_next = False
         for level in levels:
             lid = level['id']
             record = user_records.get(lid, {})
             
-            level['time_spent'] = record.get('time_spent') 
-            level['pass_count'] = record.get('pass_count') or 0  # 寫入 pass_count，若無則為 0
+            level['time_spent'] = record.get('time_spent')
+            level['pass_count'] = record.get('pass_count') or 0
             
             if lid in user_records:
                 level['status'] = 'completed'
@@ -60,6 +69,7 @@ async def get_all_levels(label: Optional[str] = None, user_id: int = Depends(get
     except Exception as e:
         print(f"取得關卡列表錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
+
 
 @router.get("/api/levels/labels")
 async def get_level_labels(user_id: int = Depends(get_current_user)):
@@ -98,6 +108,7 @@ async def get_level_labels(user_id: int = Depends(get_current_user)):
         print(f"取得關卡主題列表錯誤: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
+
 @router.get("/api/levels/{level_id}")
 async def get_level_detail(level_id: int, user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
@@ -122,7 +133,7 @@ async def get_level_detail(level_id: int, user_id: int = Depends(get_current_use
                 LIMIT 2
             """, level_id)
 
-            level_dict = dict(level_row) 
+            level_dict = dict(level_row)
             level_dict["examples"] = [dict(ex) for ex in examples_rows]
                 
             return level_dict
@@ -134,35 +145,65 @@ async def get_level_detail(level_id: int, user_id: int = Depends(get_current_use
 @router.post("/api/judge/{level_id}")
 async def judge_specific_level(level_id: int, req: JudgeRequest, background_tasks: BackgroundTasks, user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
+
     try:
         uid = user_id
-        async with pool.acquire() as conn:
-            # 1. 取得測資
-            testcase_rows = await conn.fetch("SELECT input_data, output_data FROM testcases WHERE level_id = $1", level_id)
-            testcases = [dict(tc) for tc in testcase_rows]
-            
-            # 呼叫判題核心 (這部分不牽涉 DB)
-            # 使用 to_thread 包裝，將死等的 requests 丟到背景執行，徹底解決卡死問題
-            results = await asyncio.to_thread(run_c_code_with_testcases, req.code, testcases)
 
-            status = 'correct' if results["status"] == "success" else 'error'
-            error_msg = results.get("output", results.get("raw_error", ""))[:1000]
-            
-            # 紀錄提交日誌
+        # ==========================================
+        # 1. 取得測資，查完立即釋放 DB connection
+        # ==========================================
+        async with pool.acquire() as conn:
+            testcase_rows = await conn.fetch(
+                "SELECT input_data, output_data FROM testcases WHERE level_id = $1",
+                level_id
+            )
+
+        testcases = [dict(tc) for tc in testcase_rows]
+
+        # ==========================================
+        # 2. 呼叫判題核心
+        # Judge Worker 執行期間不占 DB connection
+        # ==========================================
+        results = await asyncio.to_thread(
+            run_c_code_with_testcases,
+            req.code,
+            testcases
+        )
+
+        status = 'correct' if results["status"] == "success" else 'error'
+        error_msg = results.get("output", results.get("raw_error", ""))[:1000]
+
+        # ==========================================
+        # 3. 紀錄提交
+        # ==========================================
+        async with pool.acquire() as conn:
             await conn.execute(
                 "INSERT INTO submission_logs (user_id, level_id, status, error_message, code) VALUES ($1, $2, $3, $4, $5)",
                 uid, level_id, status, error_msg, req.code
             )
 
-            # WebSocket 廣播最新摘要與動態給所有管理員
-            # ==========================================
-            try:
-                username = await conn.fetchval("SELECT username FROM users WHERE user_id = $1", uid)
-                event_text = f"成功通關了關卡 {level_id} 🎉" if results["status"] == "success" else f"在關卡 {level_id} 發生了錯誤"
-                
-                # 直接呼叫我們拆出來的輕量級摘要運算
+            # WebSocket 動態牆需要 username
+            username = await conn.fetchval(
+                "SELECT username FROM users WHERE user_id = $1",
+                uid
+            )
+
+        # ==========================================
+        # 4. WebSocket 廣播最新摘要與動態給所有管理員
+        # 沒有管理員在線時不計算 Dashboard
+        # ==========================================
+        try:
+            from api.websockets import manager
+
+            if manager.admin_connections:
                 from api.routes_admin import get_summary_dashboard_data
                 latest_summary = await get_summary_dashboard_data()
+
+                event_text = (
+                    f"成功通關了關卡 {level_id} 🎉"
+                    if results["status"] == "success"
+                    else f"在關卡 {level_id} 發生了錯誤"
+                )
 
                 ws_data = {
                     "type": "update",
@@ -174,15 +215,19 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                         "summary": latest_summary
                     }
                 }
-                
-                from api.websockets import manager
+
                 await manager.broadcast_admin(ws_data)
-            except Exception as e:
-                print(f"WS 推播動態牆失敗: {e}")
-            # ==========================================
-            
+
+        except Exception as e:
+            print(f"WS 推播動態牆失敗: {e}")
+
+        # ==========================================
+        # 5. 主動介入與成功通關處理
+        # ==========================================
+        is_proactive = False
+
+        async with pool.acquire() as conn:
             # 2. 處理主動介入邏輯
-            is_proactive = False
             if status == 'error':
                 error_count = await conn.fetchval("""
                     SELECT COUNT(*) FROM submission_logs 
@@ -210,11 +255,17 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                     reward_crystal = level_reward['pass_crystal'] if level_reward and level_reward['pass_crystal'] else 0
                     reward_repeat_fert = level_reward['repeat_pass_fertilizer'] if level_reward and level_reward['repeat_pass_fertilizer'] else 0
 
-                    record = await conn.fetchrow("SELECT status, time_spent, pass_count FROM user_level WHERE user_id = $1 AND level_id = $2", uid, level_id)
+                    record = await conn.fetchrow(
+                        "SELECT status, time_spent, pass_count FROM user_level WHERE user_id = $1 AND level_id = $2",
+                        uid, level_id
+                    )
 
                     if not record:
                         # 【第一次通關】 (pass_count 設為 1)
-                        await conn.execute("INSERT INTO user_level (user_id, level_id, status, time_spent, pass_count) VALUES ($1, $2, 'completed', $3, 1)", uid, level_id, req.time_spent)
+                        await conn.execute(
+                            "INSERT INTO user_level (user_id, level_id, status, time_spent, pass_count) VALUES ($1, $2, 'completed', $3, 1)",
+                            uid, level_id, req.time_spent
+                        )
 
                         # 發放首通獎勵 (花瓣 + 礦石 + 關卡設定的重複肥料數)
                         # (備註：如果你首通想固定給 1 肥料，把 $3 換成 1 即可，這裡是依你的規則：加上 repeat_pass_fertilizer)
@@ -226,7 +277,12 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                             WHERE user_id = $4
                         """, reward_petals, reward_crystal, reward_repeat_fert, uid)
                         
-                        results["rewards"] = {"petals": reward_petals, "crystals": reward_crystal, "fertilizer": reward_repeat_fert, "is_first_time": True}
+                        results["rewards"] = {
+                            "petals": reward_petals,
+                            "crystals": reward_crystal,
+                            "fertilizer": reward_repeat_fert,
+                            "is_first_time": True
+                        }
                     
                     else:
                         # 【重複通關】
@@ -236,9 +292,15 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                         
                         # 更新最佳時間與通關次數
                         if old_time is None or req.time_spent < old_time:
-                            await conn.execute("UPDATE user_level SET status = 'completed', time_spent = $1, pass_count = $2 WHERE user_id = $3 AND level_id = $4", req.time_spent, new_pass_count, uid, level_id)
+                            await conn.execute(
+                                "UPDATE user_level SET status = 'completed', time_spent = $1, pass_count = $2 WHERE user_id = $3 AND level_id = $4",
+                                req.time_spent, new_pass_count, uid, level_id
+                            )
                         else:
-                            await conn.execute("UPDATE user_level SET status = 'completed', pass_count = $1 WHERE user_id = $2 AND level_id = $3", new_pass_count, uid, level_id)
+                            await conn.execute(
+                                "UPDATE user_level SET status = 'completed', pass_count = $1 WHERE user_id = $2 AND level_id = $3",
+                                new_pass_count, uid, level_id
+                            )
 
                         # 判斷是否給予重複獎勵 (只有第 2 次與第 3 次通關才給)
                         if new_pass_count <= 3:
@@ -247,13 +309,26 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
                                 SET fertilizer = COALESCE(fertilizer, 0) + $1
                                 WHERE user_id = $2
                             """, reward_repeat_fert, uid)
-                            results["rewards"] = {"petals": 0, "crystals": 0, "fertilizer": reward_repeat_fert, "is_first_time": False, "pass_count": new_pass_count}
+
+                            results["rewards"] = {
+                                "petals": 0,
+                                "crystals": 0,
+                                "fertilizer": reward_repeat_fert,
+                                "is_first_time": False,
+                                "pass_count": new_pass_count
+                            }
                         else:
                             # 超過 3 次，什麼都不給
-                            results["rewards"] = {"petals": 0, "crystals": 0, "fertilizer": 0, "is_first_time": False, "pass_count": new_pass_count}
+                            results["rewards"] = {
+                                "petals": 0,
+                                "crystals": 0,
+                                "fertilizer": 0,
+                                "is_first_time": False,
+                                "pass_count": new_pass_count
+                            }
 
-            results["is_proactive"] = is_proactive
-            return results
+        results["is_proactive"] = is_proactive
+        return results
 
     except Exception as e:
         print(f"判題 API 錯誤: {e}")

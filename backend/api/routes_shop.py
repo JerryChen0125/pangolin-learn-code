@@ -103,40 +103,155 @@ async def get_leaderboard(
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.post("/api/shop/purchase")
-async def purchase_items(request: Request, user_id: int = Depends(get_current_user)):
+async def purchase_items(
+    request: Request,
+    user_id: int = Depends(get_current_user)
+):
     data = await request.json()
-    total_cost = data.get("total_cost", 0)
     items = data.get("items", [])
-    
-    # 計算購買了多少肥料
-    fertilizer_qty = sum(item['qty'] for item in items if "肥料" in item['name'])
 
-    uid = user_id
-    
-    #  修改：取得連線池
-    pool = await db.get_async_db_connection()
-    try:
-        #  修改：使用連線池借用機制
-        async with pool.acquire() as conn:
-            # 獲取目前使用者的礦石與肥料數
-            user = await conn.fetchrow("SELECT own_crystal, fertilizer FROM users WHERE user_id = $1;", uid)
-            if not user:
-                raise HTTPException(status_code=404, detail="找不到使用者資料")
-                
-            if user["own_crystal"] < total_cost:
-                raise HTTPException(status_code=400, detail="礦石數不足")
-                
-            new_petals = user["own_crystal"] - total_cost
-            new_fertilizer = (user["fertilizer"] or 0) + fertilizer_qty
-            
-            # 更新資料庫中的礦石與肥料
-            await conn.execute(
-                "UPDATE users SET own_crystal = $1, fertilizer = $2 WHERE user_id = $3;",
-                new_petals, new_fertilizer, uid
+    if not isinstance(items, list) or not items:
+        raise HTTPException(
+            status_code=400,
+            detail="請選擇要購買的商品"
+        )
+
+    # 商品 ID -> 購買數量
+    quantities = {}
+
+    for item in items:
+        try:
+            goods_id = int(item.get("id"))
+            qty = int(item.get("qty"))
+        except (TypeError, ValueError):
+            raise HTTPException(
+                status_code=400,
+                detail="商品資料格式錯誤"
             )
-            return {"success": True, "new_petals": new_petals, "new_fertilizer": new_fertilizer}
+
+        # 不允許負數、0 或異常大量購買
+        if goods_id <= 0 or qty <= 0 or qty > 999:
+            raise HTTPException(
+                status_code=400,
+                detail="商品數量不正確"
+            )
+
+        quantities[goods_id] = (
+            quantities.get(goods_id, 0) + qty
+        )
+
+        if quantities[goods_id] > 999:
+            raise HTTPException(
+                status_code=400,
+                detail="單次購買數量過多"
+            )
+
+    pool = await db.get_async_db_connection()
+
+    try:
+        async with pool.acquire() as conn:
+            async with conn.transaction():
+
+                # 只相信資料庫中的商品名稱與價格
+                goods_rows = await conn.fetch(
+                    """
+                    SELECT
+                        goods_id,
+                        good_name,
+                        goods_price
+                    FROM shop
+                    WHERE goods_id = ANY($1::bigint[])
+                    """,
+                    list(quantities.keys())
+                )
+
+                # 有不存在的商品 ID
+                if len(goods_rows) != len(quantities):
+                    raise HTTPException(
+                        status_code=400,
+                        detail="包含不存在的商品"
+                    )
+
+                total_cost = 0
+                fertilizer_qty = 0
+
+                for goods in goods_rows:
+                    price = goods["goods_price"]
+
+                    if price is None or price < 0:
+                        raise HTTPException(
+                            status_code=500,
+                            detail="商品價格設定錯誤"
+                        )
+
+                    qty = quantities[goods["goods_id"]]
+
+                    total_cost += price * qty
+
+                    # 商品效果也依資料庫名稱判斷
+                    if "肥料" in goods["good_name"]:
+                        fertilizer_qty += qty
+
+                # 鎖住使用者資產，避免同時購買造成重複扣款問題
+                user = await conn.fetchrow(
+                    """
+                    SELECT
+                        own_crystal,
+                        fertilizer
+                    FROM users
+                    WHERE user_id = $1
+                    FOR UPDATE
+                    """,
+                    user_id
+                )
+
+                if not user:
+                    raise HTTPException(
+                        status_code=404,
+                        detail="找不到使用者資料"
+                    )
+
+                if user["own_crystal"] < total_cost:
+                    raise HTTPException(
+                        status_code=400,
+                        detail="礦石數不足"
+                    )
+
+                new_crystal = (
+                    user["own_crystal"] - total_cost
+                )
+
+                new_fertilizer = (
+                    (user["fertilizer"] or 0)
+                    + fertilizer_qty
+                )
+
+                await conn.execute(
+                    """
+                    UPDATE users
+                    SET
+                        own_crystal = $1,
+                        fertilizer = $2
+                    WHERE user_id = $3
+                    """,
+                    new_crystal,
+                    new_fertilizer,
+                    user_id
+                )
+
+                return {
+                    "success": True,
+                    "total_cost": total_cost,
+                    "new_petals": new_crystal,
+                    "new_fertilizer": new_fertilizer
+                }
+
     except HTTPException:
         raise
+
     except Exception as e:
         print(f"購買發生錯誤: {e}")
-        raise HTTPException(status_code=500, detail="購買失敗，請稍後再試")
+        raise HTTPException(
+            status_code=500,
+            detail="購買失敗，請稍後再試"
+        )

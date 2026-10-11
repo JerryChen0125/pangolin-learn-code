@@ -158,50 +158,82 @@ function setupQuantityButtons() {
 
 async function handlePurchase() {
     const rows = document.querySelectorAll('.item-card');
-    let totalCost = 0;
-    let purchaseData = []; 
+
+    let displayTotalCost = 0;
+    const purchaseData = [];
 
     rows.forEach(row => {
-        const price = parseInt(row.dataset.price);
-        const qty = parseInt(row.querySelector('.qty-input').value) || 0;
-        
+        const price = parseInt(row.dataset.price, 10);
+        const qty =
+            parseInt(
+                row.querySelector('.qty-input').value,
+                10
+            ) || 0;
+
         if (qty > 0) {
-            totalCost += (price * qty);
-            purchaseData.push({ 
-                id: row.dataset.id, 
-                name: row.querySelector('.item-name').innerText, 
-                qty: qty 
+            // 這裡只供前端畫面提示使用
+            displayTotalCost += price * qty;
+
+            purchaseData.push({
+                id: parseInt(row.dataset.id, 10),
+                qty: qty
             });
         }
     });
 
-    if (totalCost === 0) return alert("請增加商品數量！");
+    if (purchaseData.length === 0) {
+        alert("請增加商品數量！");
+        return;
+    }
 
-    if (currentOres >= totalCost) {
-        try {
-            // 並移除容易引發 CORS 錯誤的 credentials
-            const response = await fetch('/api/shop/purchase', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ total_cost: totalCost, items: purchaseData })
+    // 前端檢查只是 UX
+    // 真正餘額與價格仍由後端重新判斷
+    if (currentOres < displayTotalCost) {
+        alert(
+            `礦石不足！你需要 ${displayTotalCost} 礦石，` +
+            `目前只有 ${currentOres} 礦石。`
+        );
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/shop/purchase', {
+            method: 'POST',
+            credentials: 'include',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+
+            // 不再傳 total_cost 與 name
+            body: JSON.stringify({
+                items: purchaseData
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.ok && data.success) {
+            await fetchUserInventory();
+
+            // 顯示後端真正計算出的價格
+            alert(
+                `購買成功！總共花費 ${data.total_cost} 礦石`
+            );
+
+            rows.forEach(row => {
+                row.querySelector('.qty-input').value = 0;
             });
-            
-            const data = await response.json();
-            
-            if (response.ok && data.success) {
-                //  購買成功後，重新跟資料庫抓取最新的礦石與肥料數量，保證畫面同步！
-                await fetchUserInventory();
-                alert(`購買成功！總共花費 ${totalCost} 礦石`);
-                rows.forEach(row => row.querySelector('.qty-input').value = 0);
-            } else {
-                alert(data.detail || "購買失敗，請稍後再試。");
-            }
-        } catch (error) {
-            console.error('購買 API 錯誤:', error);
-            alert("連線到伺服器失敗，無法完成購買。");
+        } else {
+            alert(
+                data.detail ||
+                "購買失敗，請稍後再試。"
+            );
         }
-    } else {
-        alert(`礦石不足！你需要 ${totalCost} 礦石，目前只有 ${currentOres} 礦石。`);
+
+    } catch (error) {
+        console.error('購買 API 錯誤:', error);
+        alert(
+            "連線到伺服器失敗，無法完成購買。"
+        );
     }
 }

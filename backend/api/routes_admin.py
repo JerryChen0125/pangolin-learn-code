@@ -1,4 +1,5 @@
 # backend/api/routes_admin.py
+import asyncio
 import datetime
 from fastapi import APIRouter, HTTPException, Depends
 import core.database as db
@@ -6,19 +7,29 @@ from api.dependencies import get_current_user
 
 router = APIRouter(tags=["Admin"])
 
+# Dashboard summary 同時間大量請求共用同一次計算
+_summary_refresh_task = None
+_summary_refresh_lock = asyncio.Lock()
+
+
 # 權限驗證：確保只有 admin 可以存取
 async def get_current_admin(user_id: int = Depends(get_current_user)):
     pool = await db.get_async_db_connection()
     async with pool.acquire() as conn:
         # 強制轉為整數比對 user_id
-        usertype = await conn.fetchval("SELECT usertype FROM users WHERE user_id = $1", int(user_id))
+        usertype = await conn.fetchval(
+            "SELECT usertype FROM users WHERE user_id = $1",
+            int(user_id)
+        )
         if usertype != 'admin':
             raise HTTPException(status_code=403, detail="權限不足，拒絕存取")
     return int(user_id)
 
-async def get_summary_dashboard_data():
-    """計算總覽摘要數據，供 WebSocket 輕量級即時更新使用 (已優化為單次大表查詢)"""
+
+async def _calculate_summary_dashboard_data():
+    """實際計算總覽摘要數據，供 Dashboard summary 共用"""
     pool = await db.get_async_db_connection()
+
     async with pool.acquire() as conn:
         query = """
         SELECT
@@ -31,7 +42,7 @@ async def get_summary_dashboard_data():
             (SELECT COUNT(*) FROM users WHERE usertype = 'user' AND created_at >= (CURRENT_DATE - INTERVAL '7 days') AT TIME ZONE 'Asia/Taipei') as new_users_week,
             (SELECT COUNT(*) FROM users WHERE usertype = 'user' AND created_at >= (CURRENT_DATE - INTERVAL '30 days') AT TIME ZONE 'Asia/Taipei') as new_users_month,
             
-            -- 活躍度 (登入)：從 submission_logs 判斷，並排除 admin (透過 JOIN 或子查詢確保只算 user)
+            -- 活躍度 (登入)：從 submission_logs 判斷，並排除 admin
             (SELECT COUNT(DISTINCT s.user_id) FROM submission_logs s JOIN users u ON s.user_id = u.user_id WHERE u.usertype = 'user' AND s.created_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei') as today_active,
             (SELECT COUNT(DISTINCT s.user_id) FROM submission_logs s JOIN users u ON s.user_id = u.user_id WHERE u.usertype = 'user' AND s.created_at >= (CURRENT_DATE - INTERVAL '7 days') AT TIME ZONE 'Asia/Taipei') as week_active,
             
@@ -107,132 +118,169 @@ async def get_summary_dashboard_data():
             AND chat_at >= CURRENT_DATE AT TIME ZONE 'Asia/Taipei'
         """)
 
-        player_count = data['player_count']
+    # 以下只剩 Python 計算，不需要繼續占 DB connection
+    player_count = data['player_count']
+    
+    # 一週以上未登入 = 總玩家數 - 近一週有活動的玩家數
+    inactive_week_plus = max(0, player_count - data['week_active'])
+    
+    # 全站平均通過率：全站總通關次數 / (玩家總數 * 上架關卡總數)
+    avg_pass_rate = 0
+    if player_count > 0 and data['active_levels'] > 0:
+        total_possible_completions = player_count * data['active_levels']
+        avg_pass_rate = round((data['total_completed'] / total_possible_completions) * 100, 1)
         
-        # 一週以上未登入 = 總玩家數 - 近一週有活動的玩家數
-        inactive_week_plus = max(0, player_count - data['week_active'])
-        
-        # 全站平均通過率：全站總通關次數 / (玩家總數 * 上架關卡總數)
-        avg_pass_rate = 0
-        if player_count > 0 and data['active_levels'] > 0:
-            total_possible_completions = player_count * data['active_levels']
-            avg_pass_rate = round((data['total_completed'] / total_possible_completions) * 100, 1)
-            
-        submit_success_rate = 0
-        if data['total_submissions'] > 0:
-            submit_success_rate = round((data['total_success_subs'] / data['total_submissions']) * 100, 1)
+    submit_success_rate = 0
+    if data['total_submissions'] > 0:
+        submit_success_rate = round((data['total_success_subs'] / data['total_submissions']) * 100, 1)
 
-        total_tokens = data['total_api_tokens'] + data['chat_tokens']
-        estimated_cost_twd = round((total_tokens / 1000000) * 15, 2)
+    total_tokens = data['total_api_tokens'] + data['chat_tokens']
+    estimated_cost_twd = round((total_tokens / 1000000) * 15, 2)
 
-        petals_consumed = max(0, data['petals_issued'] - data['petals_current'])
-        fert_issued = data['fert_current'] + data['fert_consumed']
+    petals_consumed = max(0, data['petals_issued'] - data['petals_current'])
+    fert_issued = data['fert_current'] + data['fert_consumed']
 
-        # 產生 UI 需要的日期區間標籤 ( MM/DD 格式 )
-        now = datetime.datetime.now() 
-        today_str = now.strftime("%m/%d")
-        week_ago_str = (now - datetime.timedelta(days=7)).strftime("%m/%d")
-        month_ago_str = (now - datetime.timedelta(days=30)).strftime("%m/%d")
+    # 產生 UI 需要的日期區間標籤 ( MM/DD 格式 )
+    now = datetime.datetime.now()
+    today_str = now.strftime("%m/%d")
+    week_ago_str = (now - datetime.timedelta(days=7)).strftime("%m/%d")
+    month_ago_str = (now - datetime.timedelta(days=30)).strftime("%m/%d")
 
-        return {
-            "totalUsers": data['total_users'],
-            "adminCount": data['admin_count'],
-            "totalTokens": total_tokens,
-            "estimatedCostTwd": estimated_cost_twd, 
-            "todayActive": data['today_active'],
-            "weekActive": data['week_active'],
-            "totalSubmissions": data['total_submissions'],
-            "overallCompletion": avg_pass_rate,
-            "activeLevels": data['active_levels'],
-            "chatCount": data['chat_count'],
-            "aiStats": {
-                "chat": {
-                    "total": data['ai_manual'], 
-                    "today": chat_today_count or 0, 
-                    "model": "gpt-5.4-mini"
-                },
-                "proactive": {
-                    "total": api_stats.get('proactive_tutor', {}).get('total_count', 0),
-                    "today": api_stats.get('proactive_tutor', {}).get('today_count', 0),
-                    "model": api_stats.get('proactive_tutor', {}).get('model') or 'gpt-5.4-mini'
-                },
-                "detect": {
-                    "total": api_stats.get('ai_detect', {}).get('total_count', 0),
-                    "today": api_stats.get('ai_detect', {}).get('today_count', 0),
-                    "model": api_stats.get('ai_detect', {}).get('model') or 'gpt-5.4-mini'
-                },
-                "scaffold": {
-                    "total": api_stats.get('scaffold_ask', {}).get('total_count', 0),
-                    "today": api_stats.get('scaffold_ask', {}).get('today_count', 0),
-                    "model": api_stats.get('scaffold_ask', {}).get('model') or 'gpt-5.4-mini'
-                },
-                "reflexion": {
-                    "total": api_stats.get('reflexion_loop', {}).get('total_count', 0),
-                    "today": api_stats.get('reflexion_loop', {}).get('today_count', 0),
-                    "model": api_stats.get('reflexion_loop', {}).get('model') or 'gpt-5.4-mini'
-                },
-                "timeline": {
-                    "total": api_stats.get('error_timeline', {}).get('total_count', 0),
-                    "today": api_stats.get('error_timeline', {}).get('today_count', 0),
-                    "model": api_stats.get('error_timeline', {}).get('model') or 'gpt-5.4-mini'
-                }
+    return {
+        "totalUsers": data['total_users'],
+        "adminCount": data['admin_count'],
+        "totalTokens": total_tokens,
+        "estimatedCostTwd": estimated_cost_twd,
+        "todayActive": data['today_active'],
+        "weekActive": data['week_active'],
+        "totalSubmissions": data['total_submissions'],
+        "overallCompletion": avg_pass_rate,
+        "activeLevels": data['active_levels'],
+        "chatCount": data['chat_count'],
+        "aiStats": {
+            "chat": {
+                "total": data['ai_manual'],
+                "today": chat_today_count or 0,
+                "model": "gpt-5.4-mini"
             },
-            "modelTokens": model_tokens,
-            
-            "playerCount": player_count,
-            "newUsersToday": data['new_users_today'],
-            "newUsersWeek": data['new_users_week'],
-            "newUsersMonth": data['new_users_month'],
-            
-            "inactiveWeekPlus": inactive_week_plus,
-            
-            "avgPassRate": avg_pass_rate,
-            "submitSuccessRate": submit_success_rate,
-            "avgPassTime": round(data['avg_pass_time'], 1),
-            "streakUsers": 0,
-            
-            "inactiveLevels": data['inactive_levels'],
-            
-            "aiChatsToday": data['ai_chats_today'],
-            "aiProactive": data['ai_proactive'],
-            "aiManual": data['ai_manual'],
-            "token54Mini": model_tokens.get('gpt-5.4-mini', 0),
-            "chatTokens": data['chat_tokens'],
-            
-            "petalsIssued": data['petals_issued'],
-            "petalsConsumed": petals_consumed,
-            "fertIssued": fert_issued,
-            "fertConsumed": data['fert_consumed'],
+            "proactive": {
+                "total": api_stats.get('proactive_tutor', {}).get('total_count', 0),
+                "today": api_stats.get('proactive_tutor', {}).get('today_count', 0),
+                "model": api_stats.get('proactive_tutor', {}).get('model') or 'gpt-5.4-mini'
+            },
+            "detect": {
+                "total": api_stats.get('ai_detect', {}).get('total_count', 0),
+                "today": api_stats.get('ai_detect', {}).get('today_count', 0),
+                "model": api_stats.get('ai_detect', {}).get('model') or 'gpt-5.4-mini'
+            },
+            "scaffold": {
+                "total": api_stats.get('scaffold_ask', {}).get('total_count', 0),
+                "today": api_stats.get('scaffold_ask', {}).get('today_count', 0),
+                "model": api_stats.get('scaffold_ask', {}).get('model') or 'gpt-5.4-mini'
+            },
+            "reflexion": {
+                "total": api_stats.get('reflexion_loop', {}).get('total_count', 0),
+                "today": api_stats.get('reflexion_loop', {}).get('today_count', 0),
+                "model": api_stats.get('reflexion_loop', {}).get('model') or 'gpt-5.4-mini'
+            },
+            "timeline": {
+                "total": api_stats.get('error_timeline', {}).get('total_count', 0),
+                "today": api_stats.get('error_timeline', {}).get('today_count', 0),
+                "model": api_stats.get('error_timeline', {}).get('model') or 'gpt-5.4-mini'
+            }
+        },
+        "modelTokens": model_tokens,
+        
+        "playerCount": player_count,
+        "newUsersToday": data['new_users_today'],
+        "newUsersWeek": data['new_users_week'],
+        "newUsersMonth": data['new_users_month'],
+        
+        "inactiveWeekPlus": inactive_week_plus,
+        
+        "avgPassRate": avg_pass_rate,
+        "submitSuccessRate": submit_success_rate,
+        "avgPassTime": round(data['avg_pass_time'], 1),
+        "streakUsers": 0,
+        
+        "inactiveLevels": data['inactive_levels'],
+        
+        "aiChatsToday": data['ai_chats_today'],
+        "aiProactive": data['ai_proactive'],
+        "aiManual": data['ai_manual'],
+        "token54Mini": model_tokens.get('gpt-5.4-mini', 0),
+        "chatTokens": data['chat_tokens'],
+        
+        "petalsIssued": data['petals_issued'],
+        "petalsConsumed": petals_consumed,
+        "fertIssued": fert_issued,
+        "fertConsumed": data['fert_consumed'],
 
-            "lblToday": today_str,
-            "lblWeek": f"{week_ago_str} ~ {today_str}",
-            "lblMonth": f"{month_ago_str} ~ {today_str}"
-        }
+        "lblToday": today_str,
+        "lblWeek": f"{week_ago_str} ~ {today_str}",
+        "lblMonth": f"{month_ago_str} ~ {today_str}"
+    }
+
+
+async def get_summary_dashboard_data():
+    """短時間大量 summary 請求共用同一次計算"""
+    global _summary_refresh_task
+
+    async with _summary_refresh_lock:
+        if _summary_refresh_task is None or _summary_refresh_task.done():
+            async def refresh():
+                # 等待 0.2 秒，把同一波大量 Judge 合併成一次統計
+                await asyncio.sleep(0.2)
+                return await _calculate_summary_dashboard_data()
+
+            _summary_refresh_task = asyncio.create_task(refresh())
+
+        task = _summary_refresh_task
+
+    return await task
+
 
 async def get_full_dashboard_data():
     """計算所有圖表與清單的完整資料"""
+
+    # 先取得 summary，不先占用完整 Dashboard 自己的 connection
+    summary_data = await get_summary_dashboard_data()
+
     pool = await db.get_async_db_connection()
     async with pool.acquire() as conn:
-        summary_data = await get_summary_dashboard_data()
-
         current_year = datetime.datetime.now().year
         trend_tokens = [0] * 12
         trend_subs = [0] * 12
         trend_chats = [0] * 12
         
-        sub_trend = await conn.fetch(f"SELECT EXTRACT(MONTH FROM created_at) as m, COUNT(*) as c FROM submission_logs WHERE EXTRACT(YEAR FROM created_at) = {current_year} GROUP BY m")
-        for row in sub_trend: trend_subs[int(row['m'])-1] = row['c']
+        sub_trend = await conn.fetch(
+            f"SELECT EXTRACT(MONTH FROM created_at) as m, COUNT(*) as c FROM submission_logs WHERE EXTRACT(YEAR FROM created_at) = {current_year} GROUP BY m"
+        )
+        for row in sub_trend:
+            trend_subs[int(row['m']) - 1] = row['c']
             
-        chat_trend = await conn.fetch(f"SELECT EXTRACT(MONTH FROM chat_at) as m, COUNT(*) as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m")
-        for row in chat_trend: trend_chats[int(row['m'])-1] = row['c']
+        chat_trend = await conn.fetch(
+            f"SELECT EXTRACT(MONTH FROM chat_at) as m, COUNT(*) as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m"
+        )
+        for row in chat_trend:
+            trend_chats[int(row['m']) - 1] = row['c']
             
         # 加上 ::INT 強制轉型
-        token_trend_api = await conn.fetch(f"SELECT EXTRACT(MONTH FROM created_at) as m, SUM(total_tokens)::INT as c FROM api_token_logs WHERE EXTRACT(YEAR FROM created_at) = {current_year} GROUP BY m")
-        token_trend_chat = await conn.fetch(f"SELECT EXTRACT(MONTH FROM chat_at) as m, SUM(token_use)::INT as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m")
-        for row in token_trend_api: trend_tokens[int(row['m'])-1] += row['c']
-        for row in token_trend_chat: trend_tokens[int(row['m'])-1] += row['c']
+        token_trend_api = await conn.fetch(
+            f"SELECT EXTRACT(MONTH FROM created_at) as m, SUM(total_tokens)::INT as c FROM api_token_logs WHERE EXTRACT(YEAR FROM created_at) = {current_year} GROUP BY m"
+        )
+        token_trend_chat = await conn.fetch(
+            f"SELECT EXTRACT(MONTH FROM chat_at) as m, SUM(token_use)::INT as c FROM ai_chat WHERE EXTRACT(YEAR FROM chat_at) = {current_year} GROUP BY m"
+        )
+
+        for row in token_trend_api:
+            trend_tokens[int(row['m']) - 1] += row['c']
+
+        for row in token_trend_chat:
+            trend_tokens[int(row['m']) - 1] += row['c']
 
         levels_data = []
+
         # 在 SELECT 中加入 l.level_id
         levels_query = """
             WITH user_progress AS (
@@ -329,6 +377,7 @@ async def get_full_dashboard_data():
             FROM level l
             WHERE l.active = TRUE
         """
+
         level_rows = await conn.fetch(levels_query)
         
         for row in level_rows:
@@ -380,6 +429,7 @@ async def get_full_dashboard_data():
         ]
 
         players_data = []
+
         # 替換為進階玩家數據 SQL 查詢
         players_query = """
             SELECT 
@@ -402,7 +452,9 @@ async def get_full_dashboard_data():
             FROM users u
             WHERE u.usertype = 'user'
         """
+
         player_rows = await conn.fetch(players_query)
+
         for row in player_rows:
             last_active_str = row['last_active'].strftime("%Y-%m-%d %H:%M") if row['last_active'] else "尚未活動"
             last_chat_str = row['last_chat_at'].strftime("%Y-%m-%d %H:%M") if row['last_chat_at'] else "尚無對話"
@@ -430,18 +482,19 @@ async def get_full_dashboard_data():
                 "lastChatAt": last_chat_str
             })
 
-        return {
-            "summary": summary_data,
-            "trend": {
-                "tokens": trend_tokens,
-                "submissions": trend_subs,
-                "aiChats": trend_chats,
-                "labels": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
-            },
-            "difficulty": difficulty_dist,
-            "levels": levels_data,
-            "players": players_data
-        }
+    return {
+        "summary": summary_data,
+        "trend": {
+            "tokens": trend_tokens,
+            "submissions": trend_subs,
+            "aiChats": trend_chats,
+            "labels": ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"]
+        },
+        "difficulty": difficulty_dist,
+        "levels": levels_data,
+        "players": players_data
+    }
+
 
 @router.get("/api/admin/dashboard")
 async def get_admin_dashboard_data(admin_id: int = Depends(get_current_admin)):
@@ -474,6 +527,7 @@ async def get_player_chats(target_user_id: int, admin_id: int = Depends(get_curr
                 WHERE c.user_id = $1
                 ORDER BY c.chat_at ASC, c.ai_chat_id ASC
             """
+
             rows = await conn.fetch(query, target_user_id)
             
             chats = []
@@ -488,7 +542,9 @@ async def get_player_chats(target_user_id: int, admin_id: int = Depends(get_curr
                     "ai_seen_code": r["ai_seen_code"],
                     "ai_seen_error": r["ai_seen_error"]
                 })
+
             return {"success": True, "chats": chats}
+
     except Exception as e:
         print(f"取得玩家對話紀錄失敗: {e}")
         return {"success": False, "error": "讀取失敗"}
