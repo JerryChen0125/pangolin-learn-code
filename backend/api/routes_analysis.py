@@ -628,3 +628,296 @@ async def get_level_timeline(
             status_code=500,
             detail="取得紀錄失敗"
         )
+
+@router.get("/api/user/comparison/{level_id}")
+async def get_level_comparison(
+    level_id: int,
+    user_id: int = Depends(get_current_user)
+):
+    pool = await db.get_async_db_connection()
+
+    try:
+        async with pool.acquire() as conn:
+
+            # ==========================================
+            # 1. 玩家自己的闖關資料
+            # ==========================================
+
+            first_pass_at = await conn.fetchval(
+                """
+                SELECT MIN(created_at)
+                FROM submission_logs
+                WHERE user_id = $1
+                  AND level_id = $2
+                  AND status = 'correct'
+                """,
+                user_id,
+                level_id
+            )
+
+            if first_pass_at:
+                user_attempts = await conn.fetchval(
+                    """
+                    SELECT COUNT(*)
+                    FROM submission_logs
+                    WHERE user_id = $1
+                      AND level_id = $2
+                      AND created_at <= $3
+                    """,
+                    user_id,
+                    level_id,
+                    first_pass_at
+                )
+            else:
+                # 尚未通關就顯示目前已經嘗試幾次
+                user_attempts = await conn.fetchval(
+                    """
+                    SELECT COUNT(*)
+                    FROM submission_logs
+                    WHERE user_id = $1
+                      AND level_id = $2
+                    """,
+                    user_id,
+                    level_id
+                )
+
+            user_best_time = await conn.fetchval(
+                """
+                SELECT time_spent
+                FROM user_level
+                WHERE user_id = $1
+                  AND level_id = $2
+                  AND status = 'completed'
+                """,
+                user_id,
+                level_id
+            )
+
+            # ==========================================
+            # 2. 同關卡玩家：通關所需嘗試次數中位數
+            # ==========================================
+
+            attempt_stats = await conn.fetchrow(
+                """
+                WITH first_pass AS (
+                    SELECT
+                        user_id,
+                        MIN(created_at) AS first_pass_at
+                    FROM submission_logs
+                    WHERE level_id = $1
+                      AND status = 'correct'
+                    GROUP BY user_id
+                ),
+                attempts_to_pass AS (
+                    SELECT
+                        fp.user_id,
+                        COUNT(s.submission_id) AS attempts
+                    FROM first_pass fp
+                    JOIN submission_logs s
+                      ON s.user_id = fp.user_id
+                     AND s.level_id = $1
+                     AND s.created_at <= fp.first_pass_at
+                    GROUP BY fp.user_id
+                )
+                SELECT
+                    COUNT(*) AS player_count,
+                    (
+                        PERCENTILE_CONT(0.5)
+                        WITHIN GROUP (ORDER BY attempts)
+                    )::DOUBLE PRECISION AS median_attempts
+                FROM attempts_to_pass
+                """,
+                level_id
+            )
+
+            # ==========================================
+            # 3. 同關卡玩家：最佳通關時間中位數
+            # ==========================================
+
+            time_stats = await conn.fetchrow(
+                """
+                SELECT
+                    COUNT(*) AS player_count,
+                    (
+                        PERCENTILE_CONT(0.5)
+                        WITHIN GROUP (ORDER BY time_spent)
+                    )::DOUBLE PRECISION AS median_time
+                FROM user_level
+                WHERE level_id = $1
+                  AND status = 'completed'
+                  AND time_spent IS NOT NULL
+                """,
+                level_id
+            )
+
+            # ==========================================
+            # 4. 玩家自己的錯誤類型
+            # ==========================================
+
+            user_errors = await conn.fetchrow(
+                """
+                SELECT
+                    COUNT(*) FILTER (
+                        WHERE result_type = 'compile_error'
+                    ) AS compile_error,
+
+                    COUNT(*) FILTER (
+                        WHERE result_type = 'wrong_answer'
+                    ) AS wrong_answer,
+
+                    COUNT(*) FILTER (
+                        WHERE result_type = 'runtime_error'
+                    ) AS runtime_error,
+
+                    COUNT(*) FILTER (
+                        WHERE result_type = 'time_limit_exceeded'
+                    ) AS time_limit_exceeded
+
+                FROM submission_logs
+                WHERE user_id = $1
+                  AND level_id = $2
+                """,
+                user_id,
+                level_id
+            )
+
+            # ==========================================
+            # 5. 同關卡玩家平均錯誤類型
+            #
+            # 先以「每位玩家」計算，再取平均。
+            # 沒發生某種錯誤的玩家會算 0，
+            # 不會只平均發生過該錯誤的人。
+            # ==========================================
+
+            group_errors = await conn.fetchrow(
+                """
+                WITH participants AS (
+                    SELECT DISTINCT user_id
+                    FROM submission_logs
+                    WHERE level_id = $1
+                ),
+                error_counts AS (
+                    SELECT
+                        p.user_id,
+
+                        COUNT(s.submission_id) FILTER (
+                            WHERE s.result_type = 'compile_error'
+                        ) AS compile_error,
+
+                        COUNT(s.submission_id) FILTER (
+                            WHERE s.result_type = 'wrong_answer'
+                        ) AS wrong_answer,
+
+                        COUNT(s.submission_id) FILTER (
+                            WHERE s.result_type = 'runtime_error'
+                        ) AS runtime_error,
+
+                        COUNT(s.submission_id) FILTER (
+                            WHERE s.result_type = 'time_limit_exceeded'
+                        ) AS time_limit_exceeded
+
+                    FROM participants p
+
+                    LEFT JOIN submission_logs s
+                      ON s.user_id = p.user_id
+                     AND s.level_id = $1
+
+                    GROUP BY p.user_id
+                )
+
+                SELECT
+                    COUNT(*) AS player_count,
+
+                    AVG(compile_error)::DOUBLE PRECISION
+                        AS avg_compile_error,
+
+                    AVG(wrong_answer)::DOUBLE PRECISION
+                        AS avg_wrong_answer,
+
+                    AVG(runtime_error)::DOUBLE PRECISION
+                        AS avg_runtime_error,
+
+                    AVG(time_limit_exceeded)::DOUBLE PRECISION
+                        AS avg_time_limit_exceeded
+
+                FROM error_counts
+                """,
+                level_id
+            )
+
+        completed_players = int(attempt_stats["player_count"] or 0)
+        timed_players = int(time_stats["player_count"] or 0)
+        participants = int(group_errors["player_count"] or 0)
+
+
+        performance_available = True
+        errors_available = True
+
+        return {
+            "passed": first_pass_at is not None,
+
+            "performance": {
+                "available": performance_available,
+                "player_count": completed_players,
+                "user_attempts": int(user_attempts or 0),
+                "median_attempts": (
+                    round(attempt_stats["median_attempts"], 1)
+                    if performance_available
+                    and attempt_stats["median_attempts"] is not None
+                    else None
+                ),
+                "user_best_time": user_best_time,
+                "median_best_time": (
+                    round(time_stats["median_time"])
+                    if performance_available
+                    and time_stats["median_time"] is not None
+                    else None
+                )
+            },
+
+            "errors": {
+                "available": errors_available,
+                "player_count": participants,
+
+                "user": {
+                    "compile_error": int(
+                        user_errors["compile_error"] or 0
+                    ),
+                    "wrong_answer": int(
+                        user_errors["wrong_answer"] or 0
+                    ),
+                    "runtime_error": int(
+                        user_errors["runtime_error"] or 0
+                    ),
+                    "time_limit_exceeded": int(
+                        user_errors["time_limit_exceeded"] or 0
+                    )
+                },
+
+                "average": {
+                    "compile_error": round(
+                        group_errors["avg_compile_error"] or 0,
+                        1
+                    ),
+                    "wrong_answer": round(
+                        group_errors["avg_wrong_answer"] or 0,
+                        1
+                    ),
+                    "runtime_error": round(
+                        group_errors["avg_runtime_error"] or 0,
+                        1
+                    ),
+                    "time_limit_exceeded": round(
+                        group_errors["avg_time_limit_exceeded"] or 0,
+                        1
+                    )
+                }
+            }
+        }
+
+    except Exception as e:
+        print(f"玩家比較資料取得失敗: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail="比較資料暫時無法取得"
+        )

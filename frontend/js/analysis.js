@@ -6,13 +6,231 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     let summaryRequestId = 0;
 
+    function formatSeconds(seconds) {
+        if (seconds === null || seconds === undefined) {
+            return '尚未通關';
+        }
+
+        const total = Math.round(Number(seconds));
+
+        const minutes = Math.floor(total / 60);
+        const secs = total % 60;
+
+        return `${minutes}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function createComparisonBars(container, title, userValue, groupValue, formatter) {
+        const section = document.createElement('div');
+        section.className = 'comparison-metric';
+
+        const metricTitle = document.createElement('div');
+        metricTitle.className = 'comparison-metric-title';
+        metricTitle.textContent = title;
+
+        section.appendChild(metricTitle);
+
+        const numericUser = Number(userValue) || 0;
+        const numericGroup = Number(groupValue) || 0;
+
+        const maxValue = Math.max(
+            numericUser,
+            numericGroup,
+            1
+        );
+
+        const rows = [
+            {
+                label: '你',
+                value: numericUser,
+                display: formatter(userValue),
+                type: 'user'
+            },
+            {
+                label: '同關中位數',
+                value: numericGroup,
+                display: formatter(groupValue),
+                type: 'group'
+            }
+        ];
+
+        rows.forEach(row => {
+            const barRow = document.createElement('div');
+            barRow.className = 'comparison-bar-row';
+
+            const label = document.createElement('span');
+            label.className = 'comparison-bar-label';
+            label.textContent = row.label;
+
+            const track = document.createElement('div');
+            track.className = 'comparison-bar-track';
+
+            const fill = document.createElement('div');
+            fill.className = `comparison-bar-fill ${row.type}`;
+
+            fill.style.width = `${(row.value / maxValue) * 100}%`;
+
+            track.appendChild(fill);
+
+            const value = document.createElement('span');
+            value.className = 'comparison-bar-value';
+            value.textContent = row.display;
+
+            barRow.append(label, track, value);
+            section.appendChild(barRow);
+        });
+
+        container.appendChild(section);
+    }
+
+    function createErrorComparison(
+        container,
+        title,
+        userValue,
+        averageValue
+    ) {
+        const section = document.createElement('div');
+        section.className = 'comparison-metric';
+
+        const metricTitle = document.createElement('div');
+        metricTitle.className = 'comparison-metric-title';
+        metricTitle.textContent = title;
+
+        section.appendChild(metricTitle);
+
+        const maxValue = Math.max(
+            Number(userValue) || 0,
+            Number(averageValue) || 0,
+            1
+        );
+
+        const rows = [
+            {
+                label: '你',
+                value: Number(userValue) || 0,
+                display: `${userValue} 次`,
+                type: 'user'
+            },
+            {
+                label: '同關平均',
+                value: Number(averageValue) || 0,
+                display: `${averageValue} 次`,
+                type: 'group'
+            }
+        ];
+
+        rows.forEach(row => {
+            const barRow = document.createElement('div');
+            barRow.className = 'comparison-bar-row';
+
+            const label = document.createElement('span');
+            label.className = 'comparison-bar-label';
+            label.textContent = row.label;
+
+            const track = document.createElement('div');
+            track.className = 'comparison-bar-track';
+
+            const fill = document.createElement('div');
+            fill.className = `comparison-bar-fill ${row.type}`;
+            fill.style.width = `${(row.value / maxValue) * 100}%`;
+
+            track.appendChild(fill);
+
+            const value = document.createElement('span');
+            value.className = 'comparison-bar-value';
+            value.textContent = row.display;
+
+            barRow.append(label, track, value);
+            section.appendChild(barRow);
+        });
+
+        container.appendChild(section);
+    }
+
+    async function fetchAndRenderComparison(levelId) {
+        const performanceEl = document.getElementById('performance-chart');
+        const errorEl = document.getElementById('error-comparison-chart');
+
+        if (!performanceEl || !errorEl) return;
+
+        performanceEl.textContent = '統計資料載入中...';
+        errorEl.textContent = '統計資料載入中...';
+
+        try {
+            const res = await fetch(`/api/user/comparison/${levelId}`, {
+                credentials: 'include'
+            });
+
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
+
+            const data = await res.json();
+
+            performanceEl.replaceChildren();
+            errorEl.replaceChildren();
+
+            // =========================================
+            // 本關表現
+            // =========================================
+            createComparisonBars(
+                performanceEl,
+                data.passed
+                    ? '通關前嘗試次數'
+                    : '目前嘗試次數',
+                data.performance.user_attempts,
+                data.performance.median_attempts,
+                value => `${value} 次`
+            );
+
+            if (data.passed) {
+                createComparisonBars(
+                    performanceEl,
+                    '最佳通關時間',
+                    data.performance.user_best_time,
+                    data.performance.median_best_time,
+                    formatSeconds
+                );
+            } else {
+                const message = document.createElement('div');
+                message.className = 'comparison-note';
+                message.textContent = '通關後即可查看最佳時間比較。';
+
+                performanceEl.appendChild(message);
+            }
+
+            // =========================================
+            // 錯誤類型
+            // =========================================
+            const errorTypes = [
+                ['編譯錯誤', 'compile_error'],
+                ['答案錯誤', 'wrong_answer'],
+                ['執行期錯誤', 'runtime_error'],
+                ['執行逾時', 'time_limit_exceeded']
+            ];
+
+            errorTypes.forEach(([label, key]) => {
+                createErrorComparison(
+                    errorEl,
+                    label,
+                    data.errors.user[key],
+                    data.errors.average[key]
+                );
+            });
+
+                    } catch (error) {
+                        console.error('比較資料載入失敗:', error);
+                        performanceEl.textContent = '暫時無法載入比較資料。';
+                        errorEl.textContent = '暫時無法載入比較資料。';
+                    }
+                }
+
     // =========================================
-    //  1. 初始化下拉選單 (修正認證)
+    //  1. 初始化下拉選單
     // =========================================
     async function initDropdown() {
         try {
             const res = await fetch('/api/levels', {
-                credentials: 'include' // 🔑 必須加上身分驗證
+                credentials: 'include' // 必須加上身分驗證
             });
 
             if (res.status === 401) {
@@ -39,7 +257,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             // 同步載入：溫馨建議 + 錯誤時光機
             fetchAndRenderAnalysis(initialLevel);
-            fetchAndRenderTimeline(initialLevel); 
+            fetchAndRenderComparison(initialLevel);
+            fetchAndRenderTimeline(initialLevel);
         } catch (error) {
             console.error("載入關卡列表失敗", error);
             levelSelect.innerHTML = '<option value="">關卡讀取失敗</option>';
@@ -50,6 +269,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const selectedLevel = e.target.value;
         window.history.pushState({}, '', `?level=${selectedLevel}`);
         fetchAndRenderAnalysis(selectedLevel);
+        fetchAndRenderComparison(selectedLevel);
         fetchAndRenderTimeline(selectedLevel);
     });
 

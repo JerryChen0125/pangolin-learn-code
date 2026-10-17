@@ -204,3 +204,103 @@ body {
     padding: 4px 10px; border-radius: 6px;
     font-size: 0.9rem; font-weight: bold;
 }
+
+/* =========================================
+   玩家比較
+   ========================================= */
+
+.comparison-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.comparison-panel {
+    background: rgba(255, 255, 255, 0.75);
+    border-radius: 18px;
+    padding: 20px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.comparison-panel h3 {
+    margin-top: 0;
+    margin-bottom: 20px;
+    color: var(--dark-brown);
+    text-align: center;
+}
+
+.comparison-metric {
+    margin-bottom: 24px;
+}
+
+.comparison-metric:last-child {
+    margin-bottom: 0;
+}
+
+.comparison-metric-title {
+    font-weight: 800;
+    margin-bottom: 10px;
+    color: var(--dark-brown);
+}
+
+.comparison-bar-row {
+    display: grid;
+    grid-template-columns: 85px 1fr 65px;
+    gap: 10px;
+    align-items: center;
+    margin: 8px 0;
+}
+
+.comparison-bar-label {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--light-brown);
+}
+
+.comparison-bar-track {
+    height: 14px;
+    background: rgba(139, 109, 81, 0.12);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.comparison-bar-fill {
+    height: 100%;
+    min-width: 3px;
+    border-radius: 999px;
+    transition: width 0.5s ease;
+}
+
+.comparison-bar-fill.user {
+    background: var(--accent-pink);
+}
+
+.comparison-bar-fill.group {
+    background: #d6b98c;
+}
+
+.comparison-bar-value {
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.comparison-empty,
+.comparison-loading,
+.comparison-note {
+    padding: 18px;
+    text-align: center;
+    color: var(--light-brown);
+    line-height: 1.6;
+}
+
+@media (max-width: 760px) {
+    .comparison-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .comparison-bar-row {
+        grid-template-columns: 75px 1fr 60px;
+    }
+}
