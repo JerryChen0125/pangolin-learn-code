@@ -82,53 +82,105 @@ document.addEventListener("DOMContentLoaded", async () => {
                 viewerStatusTag.innerText = '無紀錄';
                 viewerStatusTag.style.background = '#f3f4f6';
                 viewerStatusTag.style.color = '#9ca3af';
-                viewerError.innerHTML = '此關卡尚未有任何提交嘗試。';
+                viewerError.textContent = '此關卡尚未有任何提交嘗試。';
                 viewerError.style.display = 'block';
                 return;
             }
-            data.timeline.forEach((item, index) => {
+            // 後端為「最新 → 最舊」，前端反轉成「最舊 → 最新」方便閱讀闖關歷程。
+            const timeline = [...data.timeline].reverse();
+
+            timeline.forEach((item, index) => {
                 const div = document.createElement('div');
                 div.className = `timeline-item ${item.status}`;
-                div.innerHTML = `<strong>#${index + 1} 提交</strong><br><small>${item.time}</small>`;
+
+                const title = document.createElement('strong');
+                title.textContent = `#${index + 1} 提交`;
+
+                const br = document.createElement('br');
+
+                const time = document.createElement('small');
+                time.textContent = item.time;
+
+                div.append(title, br, time);
 
                 div.onclick = () => {
-                    document.querySelectorAll('.timeline-item').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.timeline-item').forEach(el => {
+                        el.classList.remove('active');
+                    });
+
                     div.classList.add('active');
 
-                    viewerTime.innerText = item.time;
-                    viewerCode.innerText = item.code || '// 無程式碼紀錄';
+                    viewerTime.textContent = item.time;
+                    viewerCode.textContent = item.code || '// 無程式碼紀錄';
 
                     if (item.status === 'correct') {
-                        viewerStatusTag.innerText = '✅ 通關成功';
+                        viewerStatusTag.textContent = '✅ 通關成功';
                         viewerStatusTag.style.color = '#388e3c';
                         viewerStatusTag.style.background = '#e8f5e9';
+
+                        viewerError.replaceChildren();
                         viewerError.style.display = 'none';
                     } else {
-                        viewerStatusTag.innerHTML = `<span class="badge error">❌ 挑戰受挫</span>`;
-        
-                        //  核心：展示精緻化的錯誤資訊
+                        // 狀態標籤改用 DOM 建立，不把資料塞進 innerHTML。
+                        viewerStatusTag.replaceChildren();
+
+                        const badge = document.createElement('span');
+                        badge.className = 'badge error';
+                        badge.textContent = '❌ 挑戰受挫';
+
+                        viewerStatusTag.appendChild(badge);
+
                         const ref = item.refined || {};
-                        viewerError.innerHTML = `
-                            <div class="diagnostic-card">
-                                <div class="diag-header">
-                                    <span class="diag-label">${ref.category || '錯誤'}</span>
-                                    <strong>${ref.simplified || '程式碼編譯失敗'}</strong>
-                                </div>
-                                <div class="diag-body">
-                                    <p>💡 <strong>修正建議：</strong>${ref.hint || '請檢查語句結束符號或語法規範。'}</p>
-                                </div>
-                                </div>
-                        `;
+
+                        // AI 回傳內容全部使用 textContent，避免 HTML 被當成程式碼執行。
+                        const card = document.createElement('div');
+                        card.className = 'diagnostic-card';
+
+                        const header = document.createElement('div');
+                        header.className = 'diag-header';
+
+                        const label = document.createElement('span');
+                        label.className = 'diag-label';
+                        label.textContent = ref.category || '錯誤';
+
+                        const simplified = document.createElement('strong');
+                        simplified.textContent = ref.simplified || '程式執行發生錯誤';
+
+                        header.append(label, simplified);
+
+                        const body = document.createElement('div');
+                        body.className = 'diag-body';
+
+                        const hintText = document.createElement('p');
+                        hintText.append('💡 ');
+
+                        const hintTitle = document.createElement('strong');
+                        hintTitle.textContent = '修正建議：';
+
+                        hintText.append(
+                            hintTitle,
+                            ref.hint || '請依照判題訊息逐步檢查程式。'
+                        );
+
+                        body.appendChild(hintText);
+                        card.append(header, body);
+
+                        viewerError.replaceChildren(card);
                         viewerError.style.display = 'block';
                     }
                 };
+
                 listEl.appendChild(div);
             });
 
-            // 預設選中最後一筆最新紀錄
+            // 反轉後最後一筆就是最新紀錄。
             if (listEl.lastChild) {
                 listEl.lastChild.click();
-                setTimeout(() => { listEl.scrollTop = listEl.scrollHeight; }, 100);
+
+                // timeline 是橫向捲動，因此使用 scrollLeft / scrollWidth。
+                setTimeout(() => {
+                    listEl.scrollLeft = listEl.scrollWidth;
+                }, 100);
             }
         } catch (error) {
             console.error("時光機載入失敗", error);
@@ -162,22 +214,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    //  4. 更新文字建議，沒有新失敗紀錄時沿用後端快取
-    const forceAnalyzeBtn = document.getElementById('force-analyze-btn');
-    if (forceAnalyzeBtn) {
-        forceAnalyzeBtn.addEventListener('click', async () => {
-            const selectedLevel = levelSelect.value;
-            if (!selectedLevel) return;
-            forceAnalyzeBtn.disabled = true;
-            forceAnalyzeBtn.innerText = '載入中...';
-            try {
-                await fetchAndRenderAnalysis(selectedLevel);
-            } finally {
-                forceAnalyzeBtn.disabled = false;
-                forceAnalyzeBtn.innerText = '更新建議';
-            }
-        });
-    }
 
     initDropdown();
 });

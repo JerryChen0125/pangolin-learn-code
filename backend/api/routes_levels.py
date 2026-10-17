@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Cookie, BackgroundTasks, Depends
 from typing import Optional
 import asyncio  # 引入 asyncio 來使用背景執行緒
-
+import json
 import core.database as db
 from models.schemas import JudgeRequest
 from judge import run_c_code_with_testcases
@@ -171,15 +171,56 @@ async def judge_specific_level(level_id: int, req: JudgeRequest, background_task
         )
 
         status = 'correct' if results["status"] == "success" else 'error'
-        error_msg = results.get("output", results.get("raw_error", ""))[:1000]
+
+        result_type = results.get(
+            "result_type",
+            "accepted" if results["status"] == "success" else "system_error"
+        )
+
+        error_msg = results.get(
+            "output",
+            results.get("raw_error", "")
+        )[:1000]
+
+        # 保存 Judge 已經知道的結構化資訊，
+        # 避免之後 AI 再從 error_message 重新解析。
+        judge_data = {
+            key: results.get(key)
+            for key in (
+                "failed_case",
+                "input_data",
+                "expected_output",
+                "actual_output",
+                "exit_code",
+                "time"
+            )
+            if results.get(key) is not None
+        }
 
         # ==========================================
         # 3. 紀錄提交
         # ==========================================
         async with pool.acquire() as conn:
             await conn.execute(
-                "INSERT INTO submission_logs (user_id, level_id, status, error_message, code) VALUES ($1, $2, $3, $4, $5)",
-                uid, level_id, status, error_msg, req.code
+                """
+                INSERT INTO submission_logs (
+                    user_id,
+                    level_id,
+                    status,
+                    result_type,
+                    error_message,
+                    code,
+                    judge_data
+                )
+                VALUES ($1, $2, $3, $4, $5, $6, $7)
+                """,
+                uid,
+                level_id,
+                status,
+                result_type,
+                error_msg,
+                req.code,
+                json.dumps(judge_data, ensure_ascii=False)
             )
 
             # WebSocket 動態牆需要 username

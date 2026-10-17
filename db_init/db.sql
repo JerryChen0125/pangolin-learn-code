@@ -140,9 +140,13 @@ CREATE TABLE IF NOT EXISTS submission_logs (
     submission_id BIGSERIAL PRIMARY KEY, --  修正：從 log_id 改為 submission_id
     user_id BIGINT REFERENCES users(user_id) ON DELETE CASCADE,
     level_id BIGINT REFERENCES level(level_id) ON DELETE CASCADE,
-    status VARCHAR(20) NOT NULL, -- 'success' 或 'error'
+    status VARCHAR(20) NOT NULL, -- 'correct' 或 'error'
+    result_type VARCHAR(32),     -- Judge 客觀判定：accepted / compile_error / runtime_error / wrong_answer / time_limit_exceeded...
     error_message TEXT,          --  修正：建議與 program_submit 統一命名
     code TEXT,                   -- 儲存學生送出的程式碼
+    judge_data JSONB,            -- Judge 結構化資訊，例如失敗測資、輸入、預期輸出、實際輸出
+    error_analysis JSONB,        -- AI 對該次錯誤產生的教學診斷
+    analyzed_at TIMESTAMPTZ,     -- 該次 AI 診斷完成時間
     is_handled BOOLEAN DEFAULT FALSE, --  判斷該筆提交是否已被主動介入處理過，避免被刪除
     created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
 );

@@ -294,7 +294,11 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
     會將 input_data 餵給 stdin，並將 stdout 與 output_data 進行比對。
     """
     sec_check = check_code_security(code)
-    if sec_check["status"] != "safe": return sec_check
+    if sec_check["status"] != "safe":
+        return {
+            **sec_check,
+            "result_type": "security_violation"
+        }
 
     with tempfile.TemporaryDirectory() as temp_dir:
         source_file = os.path.join(temp_dir, 'main.c')
@@ -313,11 +317,17 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 preexec_fn=set_compile_limits
             )
         except subprocess.TimeoutExpired:
-            return {"status": "error", "output": "編譯超時：系統判定為惡意編譯攻擊", "time": "0.00s"}
+            return {
+                "status": "error",
+                "result_type": "compile_timeout",
+                "output": "編譯超時：系統判定為惡意編譯攻擊",
+                "time": "0.00s"
+            }
 
         if compile_process.returncode != 0:
             return {
                 "status": "error",
+                "result_type": "compile_error",
                 "output": f"【編譯錯誤 (Compile Error)】\n{compile_process.stderr}",
                 "time": "0.00s"
             }
@@ -353,10 +363,14 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 # 檢查執行時期錯誤 (例如存取違規 Segmentation fault)
                 if run_process.returncode != 0:
                     return {
-                        "status": "error",
-                        "output": f"【執行時期錯誤 (Runtime Error) - 測資 {i+1}】\n{run_process.stderr}",
-                        "time": f"{total_time:.3f}s"
-                    }
+                            "status": "error",
+                            "result_type": "runtime_error",
+                            "output": f"【執行時期錯誤 (Runtime Error) - 測資 {i+1}】\n{run_process.stderr}",
+                            "failed_case": i + 1,
+                            "input_data": input_data,
+                            "exit_code": run_process.returncode,
+                            "time": f"{total_time:.3f}s"
+                        }
 
                 #  最關鍵的步驟：比對答案 (AC / WA)。  修正：改為逐行使用 rstrip() 清除「右側」多餘空白，完美保留左側的排版空白！
                 actual_output = "\n".join(line.rstrip() for line in run_process.stdout.splitlines()).rstrip()
@@ -365,20 +379,29 @@ def run_c_code_with_testcases(code, testcases, timeout_seconds=2):
                 if actual_output != expected_clean:
                     return {
                         "status": "error",
+                        "result_type": "wrong_answer",
                         "output": f"【答案錯誤 (Wrong Answer) - 測資 {i+1}】\n\n[你的輸入]\n{input_data}\n\n[預期輸出]\n{expected_clean}\n\n[你的輸出]\n{actual_output}",
+                        "failed_case": i + 1,
+                        "input_data": input_data,
+                        "expected_output": expected_clean,
+                        "actual_output": actual_output,
                         "time": f"{total_time:.3f}s"
                     }
 
             except subprocess.TimeoutExpired:
                 return {
                     "status": "error",
-                    "output": f"【執行逾時 (Time Limit Exceeded) - 測資 {i+1}】\n程式陷入死迴圈，執行超過限制時間！",
+                    "result_type": "time_limit_exceeded",
+                    "output": f"【執行逾時 (Time Limit Exceeded) - 測資 {i+1}】\n程式執行超過限制時間。",
+                    "failed_case": i + 1,
+                    "input_data": input_data,
                     "time": f">{timeout_seconds}s"
                 }
 
         # 3. 全部測資都通過了！
         return {
             "status": "success",
+            "result_type": "accepted",
             "output": f"【All Passed! (AC)】\n太棒了！你完美通過了全部 {total_cases} 筆測試資料！\n恭喜獲得 10 片櫻花花瓣 🌸",
             "time": f"{total_time:.3f}s"
         }

@@ -1,6 +1,7 @@
 # backend/api/routes_analysis.py
 import os
 import json
+import asyncio
 from fastapi import APIRouter, HTTPException, Depends
 from api.dependencies import get_current_user
 from openai import AsyncOpenAI
@@ -164,78 +165,466 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
         )
 
 # ==========================================
-# 2. 錯誤時光機 API (升級 CoT 思維鏈)
+# 2. 錯誤時光機 API
+# 每一筆 submission 的 AI 診斷只產生一次並寫入 DB。
 # ==========================================
-ERROR_TRANSLATOR_PROMPT = """
-你是一位資深的 C 語言助教。請將下方的 GCC 編譯錯誤資訊轉化為結構化的 JSON 診斷報告。
-請務必採用「思維鏈 (Chain-of-Thought)」技巧，先一步步推導錯誤原因，再給出結論。
-請注意：
-1. 分類必須為：語法錯誤、連結錯誤、語意錯誤、或執行期錯誤。
-2. 'reasoning_steps' 請寫下你的推論過程（例如：看到 expected ';'，推測是上一行漏掉分號）。
-3. 'simplified' 欄位請用白話文描述最終結論。
-4. 'hint' 提供一個具體的修正方向。
 
-輸出格式範例：
-{{
-  "reasoning_steps": "編譯器在第 10 行報錯，提示 expected ';' before 'return'。通常這代表第 9 行的敘述結束時忘記加上分號。",
-  "category": "語法錯誤",
-  "simplified": "漏掉分號",
-  "hint": "請檢查第 9 行結尾是否忘記加上分號 ';'"
-}}
+
+# 最多同時跑 3 個錯誤分析，避免第一次開啟舊關卡時瞬間送出過多 API 請求。
+_error_analysis_semaphore = asyncio.Semaphore(3)
+
+RESULT_TYPE_LABELS = {
+    "accepted": "通關成功",
+    "compile_error": "編譯錯誤",
+    "compile_timeout": "編譯逾時",
+    "runtime_error": "執行期錯誤",
+    "wrong_answer": "答案錯誤",
+    "time_limit_exceeded": "執行逾時",
+    "security_violation": "平台限制",
+    "system_error": "系統錯誤"
+}
+
+# 這些不是學生一般的程式觀念錯誤，不需要浪費 AI Token。
+NO_AI_RESULT_TYPES = {
+    "security_violation",
+    "compile_timeout",
+    "system_error"
+}
+
+
+def _decode_jsonb(value):
+    if value is None:
+        return None
+
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except json.JSONDecodeError:
+            return None
+
+    return value
+
+
+def _infer_legacy_result_type(status: str, error_message: str) -> str:
+    """
+    舊 submission 沒有 result_type。
+    第一次進 analysis 時，先依原本 Judge 訊息補回大分類。
+    """
+    if status == "correct":
+        return "accepted"
+
+    message = error_message or ""
+
+    if "安全攔截" in message or "Security Violation" in message:
+        return "security_violation"
+
+    if "編譯超時" in message:
+        return "compile_timeout"
+
+    if "編譯錯誤" in message or "Compile Error" in message:
+        return "compile_error"
+
+    if "執行時期錯誤" in message or "Runtime Error" in message:
+        return "runtime_error"
+
+    if "答案錯誤" in message or "Wrong Answer" in message:
+        return "wrong_answer"
+
+    if "執行逾時" in message or "Time Limit Exceeded" in message:
+        return "time_limit_exceeded"
+
+    return "system_error"
+
+
+def _build_static_analysis(result_type: str, error_message: str) -> dict:
+    """
+    不需要 AI 的錯誤直接由系統產生診斷。
+    """
+    category = RESULT_TYPE_LABELS.get(result_type, "未知錯誤")
+
+    if result_type == "security_violation":
+        return {
+            "category": category,
+            "subtype": "platform_restriction",
+            "simplified": "使用了平台禁止的系統功能",
+            "hint": error_message or "請改用本關允許的 C 語言功能。"
+        }
+
+    if result_type == "compile_timeout":
+        return {
+            "category": category,
+            "subtype": "compile_timeout",
+            "simplified": "程式編譯時間超過系統限制",
+            "hint": "請檢查程式是否包含會造成編譯器異常負載的內容。"
+        }
+
+    return {
+        "category": category,
+        "subtype": "system_error",
+        "simplified": "判題服務發生異常",
+        "hint": "這不一定是程式本身的問題，請稍後重新提交；若持續發生請回報管理員。"
+    }
+
+
+ERROR_ANALYSIS_PROMPT = """
+你是一位 C 語言程式教學助教。
+
+系統已經由 Judge 客觀判定此次提交的錯誤大類。
+你不能修改或重新判斷大類，只需要分析這個大類底下更具體的問題。
+
+你會收到：
+1. 關卡資訊
+2. 學生當次提交的程式碼
+3. Judge 判定的 result_type
+4. 原始錯誤訊息
+5. Judge 的結構化測資資訊（如果存在）
+
+【任務】
+根據實際證據找出學生最可能的具體錯誤，並提供教學提示。
+
+【嚴格規則】
+1. 不得提供完整正確程式碼。
+2. 不得修改 Judge 已確定的錯誤大類。
+3. 若證據不足，不可以猜測，subtype 請使用 "unknown"。
+4. Wrong Answer 時，要比較題目要求、程式碼、輸入、預期輸出與實際輸出。
+5. Runtime Error 時，不得因為沒有 stderr 就自行斷言一定是某種記憶體錯誤。
+6. Time Limit Exceeded 不代表一定是死迴圈，也可能是演算法或迴圈效率問題。
+7. hint 只能提供修正方向，不要直接把本題完整答案告訴學生。
+8. subtype 使用簡短的英文 snake_case，例如 missing_semicolon、undeclared_variable、incorrect_operator。
+9. simplified 使用簡短白話中文描述。
+10. 只能輸出純 JSON，不要加入 Markdown。
+
+輸出格式：
+{
+    "subtype": "missing_semicolon",
+    "simplified": "某個敘述結尾缺少分號",
+    "hint": "檢查編譯器指出位置的前一行，確認敘述是否正確結束。"
+}
 """
 
-@router.get("/api/user/timeline/{level_id}")
-async def get_level_timeline(level_id: int, user_id: int = Depends(get_current_user)):
-    pool = await db.get_async_db_connection()
-    try:
-        async with pool.acquire() as conn:
-            # 查詢 submission_logs 
-            query = """
-                SELECT submission_id, status, created_at AT TIME ZONE 'Asia/Taipei' as time, code, error_message 
-                FROM submission_logs 
-                WHERE user_id = $1 AND level_id = $2
-                ORDER BY created_at DESC LIMIT 10;
-            """
-            rows = await conn.fetch(query, user_id, level_id)
 
-            timeline = []
-            for row in rows:
-                item = {
-                    "id": row["submission_id"],
-                    "time": row["time"].strftime("%m/%d %H:%M"),
-                    "status": row["status"],
-                    "code": row["code"],
-                    "raw_error": row["error_message"] or ""
+async def _generate_error_analysis(row: dict, level_info: dict, result_type: str):
+    """
+    產生單一 submission 的 AI 教學診斷。
+    回傳 (analysis, token_count)
+    """
+    category = RESULT_TYPE_LABELS.get(result_type, "未知錯誤")
+
+    if result_type in NO_AI_RESULT_TYPES:
+        return _build_static_analysis(
+            result_type,
+            row.get("error_message") or ""
+        ), 0
+
+    judge_data = _decode_jsonb(row.get("judge_data")) or {}
+
+    payload = {
+        "level": {
+            "level_id": level_info.get("level_id"),
+            "title": level_info.get("title"),
+            "description": level_info.get("description"),
+            "input_description": level_info.get("input_description"),
+            "output_description": level_info.get("output_description")
+        },
+        "submission": {
+            "result_type": result_type,
+            "result_label": category,
+            "code": (row.get("code") or "")[:6000],
+            "error_message": (row.get("error_message") or "")[:2000],
+            "judge_data": judge_data
+        }
+    }
+
+    async with _error_analysis_semaphore:
+        response = await client.chat.completions.create(
+            model="gpt-5.4-mini",
+            messages=[
+                {
+                    "role": "system",
+                    "content": ERROR_ANALYSIS_PROMPT
+                },
+                {
+                    "role": "user",
+                    "content": json.dumps(
+                        payload,
+                        ensure_ascii=False
+                    )
                 }
+            ],
+            response_format={"type": "json_object"}
+        )
 
-                if row["status"] == 'error' and row["error_message"]:
-                    try:
-                        response = await client.chat.completions.create(
-                            model="gpt-5.4-mini",
-                            messages=[
-                                {"role": "system", "content": ERROR_TRANSLATOR_PROMPT},
-                                {"role": "user", "content": row["error_message"]}
-                            ],
-                            response_format={"type": "json_object"}
-                        )
-                        item["refined"] = json.loads(response.choices[0].message.content)
+    parsed = json.loads(response.choices[0].message.content)
 
-                        # ==========================================
-                        total_tokens = response.usage.total_tokens if response.usage else 0
+    analysis = {
+        # category 不給 AI 決定，避免模型把大分類改掉。
+        "category": category,
+        "subtype": parsed.get("subtype") or "unknown",
+        "simplified": parsed.get("simplified") or "目前無法確定具體原因",
+        "hint": parsed.get("hint") or "請依照判題訊息逐步檢查程式。"
+    }
+
+    total_tokens = (
+        response.usage.total_tokens
+        if response.usage
+        else 0
+    )
+
+    return analysis, total_tokens
+
+
+async def _process_timeline_row(row: dict, level_info: dict):
+    """
+    處理單一提交紀錄。
+
+    已經有 error_analysis：
+        直接使用 DB，不再呼叫 AI。
+
+    沒有 error_analysis：
+        第一次才分析，成功後寫回 DB。
+    """
+    result_type = (
+        row.get("result_type")
+        or _infer_legacy_result_type(
+            row.get("status"),
+            row.get("error_message") or ""
+        )
+    )
+
+    cached_analysis = _decode_jsonb(
+        row.get("error_analysis")
+    )
+
+    # 已經成功分析過，就永久沿用原本分析結果。
+    if (
+        row.get("status") == "error"
+        and cached_analysis
+    ):
+        return {
+            "result_type": result_type,
+            "analysis": cached_analysis,
+            "needs_save": False,
+            "tokens": 0
+        }
+
+    if row.get("status") != "error":
+        return {
+            "result_type": result_type,
+            "analysis": None,
+            "needs_save": False,
+            "tokens": 0
+        }
+
+    try:
+        analysis, tokens = await _generate_error_analysis(
+            row,
+            level_info,
+            result_type
+        )
+    except Exception as e:
+        print(
+            f"錯誤時光機 AI 分析失敗 "
+            f"(submission_id={row.get('submission_id')}): {e}"
+        )
+
+        analysis = {
+            "category": RESULT_TYPE_LABELS.get(
+                result_type,
+                "未知錯誤"
+            ),
+            "subtype": "unknown",
+            "simplified": "助教暫時無法解析這次錯誤",
+            "hint": "請先依照原始判題訊息檢查程式。"
+        }
+
+        # AI 呼叫失敗時不要標成完成版本，
+        # 讓之後重新進入頁面還有機會再分析。
+        return {
+            "result_type": result_type,
+            "analysis": analysis,
+            "needs_save": False,
+            "tokens": 0
+        }
+
+    return {
+        "result_type": result_type,
+        "analysis": analysis,
+        "needs_save": True,
+        "tokens": tokens
+    }
+
+
+@router.get("/api/user/timeline/{level_id}")
+async def get_level_timeline(
+    level_id: int,
+    user_id: int = Depends(get_current_user)
+):
+    pool = await db.get_async_db_connection()
+
+    try:
+        # ==========================================
+        # 1. 一次取得關卡資料與最近提交
+        # 查完立即釋放 DB connection
+        # ==========================================
+        async with pool.acquire() as conn:
+            level_row = await conn.fetchrow(
+                """
+                SELECT
+                    level_id,
+                    title,
+                    description,
+                    input_description,
+                    output_description
+                FROM level
+                WHERE level_id = $1
+                """,
+                level_id
+            )
+
+            rows = await conn.fetch(
+                """
+                SELECT
+                    submission_id,
+                    status,
+                    result_type,
+                    created_at AT TIME ZONE 'Asia/Taipei' AS time,
+                    code,
+                    error_message,
+                    judge_data,
+                    error_analysis
+                FROM submission_logs
+                WHERE user_id = $1
+                  AND level_id = $2
+                ORDER BY created_at DESC
+                LIMIT 10
+                """,
+                user_id,
+                level_id
+            )
+
+        level_info = (
+            dict(level_row)
+            if level_row
+            else {
+                "level_id": level_id,
+                "title": "",
+                "description": "",
+                "input_description": "",
+                "output_description": ""
+            }
+        )
+
+        row_dicts = [dict(row) for row in rows]
+
+        # ==========================================
+        # 2. DB connection 已釋放後，才執行 AI
+        # 最多同時分析 3 筆。
+        # ==========================================
+        processed = await asyncio.gather(*[
+            _process_timeline_row(
+                row,
+                level_info
+            )
+            for row in row_dicts
+        ])
+
+        # ==========================================
+        # 3. 只把新產生的分析寫回 DB
+        # ==========================================
+        async with pool.acquire() as conn:
+            for row, result in zip(row_dicts, processed):
+                if result["needs_save"]:
+                    await conn.execute(
+                        """
+                        UPDATE submission_logs
+                        SET
+                            result_type = $1,
+                            error_analysis = $2,
+                            analyzed_at = CURRENT_TIMESTAMP
+                        WHERE submission_id = $3
+                        AND user_id = $4
+                        """,
+                        result["result_type"],
+                        json.dumps(
+                            result["analysis"],
+                            ensure_ascii=False
+                        ),
+                        row["submission_id"],
+                        user_id
+                    )
+
+                    if result["tokens"] > 0:
                         try:
                             await conn.execute(
-                                "INSERT INTO api_token_logs (user_id, level_id, feature_name, model_used, total_tokens) VALUES ($1, $2, $3, $4, $5)",
-                                user_id, level_id, "error_timeline", "gpt-5.4-mini", total_tokens
+                                """
+                                INSERT INTO api_token_logs (
+                                    user_id,
+                                    level_id,
+                                    feature_name,
+                                    model_used,
+                                    total_tokens
+                                )
+                                VALUES ($1, $2, $3, $4, $5)
+                                """,
+                                user_id,
+                                level_id,
+                                "error_timeline",
+                                "gpt-5.4-mini",
+                                result["tokens"]
                             )
                         except Exception as db_err:
-                            print(f"⚠️ Token 紀錄寫入失敗 (Error Timeline): {db_err}")
-                        # ==========================================
-                    except:
-                        item["refined"] = {"category": "未知錯誤", "simplified": "助教正在努力解析中...", "hint": "請先檢查語法。"}
-                
-                timeline.append(item)
-                
-            return {"timeline": timeline}
+                            print(
+                                "Token 紀錄寫入失敗 "
+                                f"(Error Timeline): {db_err}"
+                            )
+
+                # 舊資料如果是成功紀錄，也順便補上 accepted。
+                elif (
+                    row.get("result_type") is None
+                    and result["result_type"] == "accepted"
+                ):
+                    await conn.execute(
+                        """
+                        UPDATE submission_logs
+                        SET result_type = 'accepted'
+                        WHERE submission_id = $1
+                          AND user_id = $2
+                        """,
+                        row["submission_id"],
+                        user_id
+                    )
+
+        # ==========================================
+        # 4. 封裝前端目前需要的格式
+        # analysis.js 不需要修改
+        # ==========================================
+        timeline = []
+
+        for row, result in zip(row_dicts, processed):
+            item = {
+                "id": row["submission_id"],
+                "time": row["time"].strftime("%m/%d %H:%M"),
+                "status": row["status"],
+                "result_type": result["result_type"],
+                "code": row["code"],
+                "raw_error": row["error_message"] or ""
+            }
+
+            if (
+                row["status"] == "error"
+                and result["analysis"]
+            ):
+                item["refined"] = result["analysis"]
+
+            timeline.append(item)
+
+        return {
+            "timeline": timeline
+        }
+
     except Exception as e:
         print(f"時間軸 API 錯誤: {e}")
-        raise HTTPException(status_code=500, detail="取得紀錄失敗")
+        raise HTTPException(
+            status_code=500,
+            detail="取得紀錄失敗"
+        )

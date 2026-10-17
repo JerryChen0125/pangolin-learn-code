@@ -1,4 +1,4 @@
-/* analysis.css - 穿山甲診斷中心 (櫻花毛玻璃版) */
+/* analysis.css - 穿山甲診斷中心 */
 
 @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap');
 
@@ -41,7 +41,7 @@ body {
 }
 
 /* =========================================
-    核心：毛玻璃卡片共用樣式 (Glassmorphism)
+    核心：毛玻璃卡片共用樣式 
    ========================================= */
 .glass-card {
     background: var(--glass-bg);
@@ -93,24 +93,7 @@ body {
 }
 
 /* =========================================
-   🕸️ 圖表區
-   ========================================= */
-.charts-wrapper { 
-    display: flex; 
-    gap: 25px; 
-    flex-wrap: wrap; 
-}
-.chart-card { 
-    flex: 1; 
-    min-width: 300px; 
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-}
-canvas { max-height: 280px; } /* 控制圖表高度 */
-
-/* =========================================
-   🚀 錯誤時光機 (改版為橫向捲動)
+   🚀 錯誤時光機 
    ========================================= */
 .time-machine-wrapper {
     display: flex;
@@ -198,7 +181,7 @@ canvas { max-height: 280px; } /* 控制圖表高度 */
 }
 
 /* =========================================
-   🩺 診斷報告卡片 (Diagnostic Card)
+   🩺 診斷報告卡片
    ========================================= */
 .diagnostic-card {
     background: rgba(255, 255, 255, 0.95);
@@ -220,29 +203,4 @@ canvas { max-height: 280px; } /* 控制圖表高度 */
     background: #ef4444; color: white;
     padding: 4px 10px; border-radius: 6px;
     font-size: 0.9rem; font-weight: bold;
-}
-
-/* =========================================
-   📖 補救推薦按鈕
-   ========================================= */
-.links-grid { display: flex; flex-wrap: wrap; gap: 15px; justify-content: center; }
-
-.trusted-link {
-    display: inline-flex; align-items: center; gap: 8px;
-    padding: 12px 24px;
-    background: white;
-    border: 2px solid var(--accent-pink);
-    border-radius: 50px;
-    text-decoration: none;
-    color: var(--accent-pink);
-    font-weight: 800;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 10px rgba(244, 114, 182, 0.1);
-}
-
-.trusted-link:hover {
-    background: var(--accent-pink);
-    color: white;
-    transform: translateY(-4px) scale(1.05);
-    box-shadow: 0 8px 20px rgba(244, 114, 182, 0.3);
 }
