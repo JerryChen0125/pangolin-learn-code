@@ -50,7 +50,8 @@ services:
       - JUDGE_URL=http://judge_worker:5001  # 告訴後端判題機在哪裡
       - TZ=Asia/Taipei  # 強制使用台北時區
       - HF_HOME=/root/.cache/huggingface  #  指定 HuggingFace 模型的快取路徑
-      - BACKUP_PASSWORD=${BACKUP_PASSWORD}  
+      - BACKUP_PASSWORD=${BACKUP_PASSWORD}
+      - COOKIE_SECURE=${COOKIE_SECURE:-false}  #Cookie是否僅允許透過 HTTPS 傳送；優先使用 .env 設定，未設定時預設為 false
       # 寄信環境變數
       - SMTP_HOST=${SMTP_HOST}
       - SMTP_PORT=${SMTP_PORT}
