@@ -699,68 +699,146 @@ body {
 }
 
 
+/* =========================================
+   進度條外框：保留原本大小與形狀
+========================================= */
 .hud-exp-track {
     position: relative;
-
     width: 100%;
     height: 25px;
-
     display: block;
-
     overflow: hidden;
 
     border-radius: 14px;
+    border: 1px solid rgba(175, 157, 129, 0.40);
 
-    border:
-        1px solid
-        rgba(175, 157, 129, 0.40);
-
-    background:
-        linear-gradient(
-            180deg,
-            rgba(255,255,255,0.84),
-            rgba(235,228,215,0.92)
-        );
+    background: linear-gradient(
+        180deg,
+        rgba(255,255,255,0.84),
+        rgba(235,228,215,0.92)
+    );
 
     box-shadow:
-        inset 0 2px 4px
-        rgba(112, 93, 68, 0.11);
+        inset 0 2px 4px rgba(112,93,68,0.11);
+
+    transition: box-shadow 0.3s ease;
 }
 
-
-/* 綠色進度 */
-
+/* =========================================
+   綠色進度條
+========================================= */
 .hud-exp-fill {
     position: absolute;
-
     left: 0;
     top: 0;
     bottom: 0;
-
     width: 0%;
 
-    background:
-        linear-gradient(
-            90deg,
-            #a8b98b 0%,
-            #879e69 50%,
-            #6f8754 100%
-        );
+    background: linear-gradient(
+        90deg,
+        #a8c98d 0%,
+        #8fb874 50%,
+        #79a861 100%
+    );
 
-    border-radius:
-        14px 0 0 14px;
+    border-radius: 14px 0 0 14px;
 
     box-shadow:
-        inset 0 1px 0
-        rgba(255,255,255,0.30),
+        inset 0 1px 0 rgba(255,255,255,0.35),
+        0 0 7px rgba(116,143,86,0.16);
 
-        0 0 7px
-        rgba(116, 143, 86, 0.16);
-
-    transition:
-        width 0.45s ease;
+    /* 平滑增加 */
+    transition: width 1s ease-in-out;
 }
 
+/* =========================================
+   亮光滑過效果
+========================================= */
+.hud-exp-fill::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -35%;
+    width: 35%;
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.85),
+        transparent
+    );
+
+    transform: skewX(-20deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* 施肥成功時觸發 */
+.hud-exp-fill.progress-shine::after {
+    animation: progressShine 1s ease-in-out;
+}
+
+@keyframes progressShine {
+    0% {
+        left: -35%;
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    100% {
+        left: 120%;
+        opacity: 0;
+    }
+}
+
+/* =========================================
+   柔和綠色發光
+========================================= */
+.hud-exp-track.progress-glow {
+    animation: progressGlow 1s ease-out;
+}
+
+@keyframes progressGlow {
+    0% {
+        box-shadow:
+            0 0 0 rgba(144,201,120,0);
+    }
+
+    40% {
+        box-shadow:
+            0 0 8px rgba(144,201,120,0.65),
+            0 0 16px rgba(180,225,145,0.40);
+    }
+
+    100% {
+        box-shadow:
+            0 0 0 rgba(144,201,120,0);
+    }
+}
+
+/* =========================================
+   進度數字短暫變綠
+========================================= */
+.hud-exp-text.progress-number-glow {
+    animation: progressNumberGlow 1s ease-out;
+}
+
+@keyframes progressNumberGlow {
+    0%, 100% {
+        color: #5d4d3c;
+        text-shadow: none;
+    }
+
+    45% {
+        color: #679b54;
+        text-shadow:
+            0 0 8px rgba(150,210,120,0.45);
+    }
+}
 
 /* 每格分隔線 */
 

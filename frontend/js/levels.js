@@ -343,37 +343,66 @@
     
     // 初始化呼叫
     fetchTreeData();
-
-    function updateProgressBar() {
+    
+    function updateProgressBar(animate = false) {
         if (!progressFill || !progressText) return;
-        
-        // 定義櫻花樹成長的各個里程碑
+
         const milestones = [0, 1, 3, 8, 15, 25, 45, 80, maxExp];
+
         let percentage = 0;
-        let currentStageIndex = 0; // 新增：用於記錄目前在第幾個階段
 
         if (currentExp >= maxExp) {
             percentage = 100;
-            currentStageIndex = 8; // 滿級為第 8 階段
         } else {
             for (let i = 0; i < milestones.length - 1; i++) {
-                if (currentExp >= milestones[i] && currentExp < milestones[i+1]) {
+
+                if (
+                    currentExp >= milestones[i] &&
+                    currentExp < milestones[i + 1]
+                ) {
                     const segmentStart = milestones[i];
-                    const segmentEnd = milestones[i+1];
-                    const segmentProgress = (currentExp - segmentStart) / (segmentEnd - segmentStart);
-                    
-                    const segmentWidth = 100 / 8; // 每個視覺區間佔 12.5%
-                    percentage = (i * segmentWidth) + (segmentProgress * segmentWidth);
-                    
-                    currentStageIndex = i; // 紀錄目前處於哪一個區間
+                    const segmentEnd = milestones[i + 1];
+
+                    const segmentProgress =
+                        (currentExp - segmentStart) /
+                        (segmentEnd - segmentStart);
+
+                    const segmentWidth = 100 / 8;
+
+                    percentage =
+                        (i * segmentWidth) +
+                        (segmentProgress * segmentWidth);
+
                     break;
                 }
             }
         }
 
+        // 保留原本的非線性里程碑進度
         progressFill.style.width = percentage + '%';
-        progressText.innerText = `${currentExp} / ${maxExp}`;
+
+        // 更新實際成長數值
+        progressText.innerText =
+            `${currentExp} / ${maxExp}`;
+
+        // 初次載入資料時不播放特效
+        if (!animate) return;
+
+        const progressTrack =
+            progressFill.closest('.hud-exp-track');
+
+        // 重新觸發動畫，支援連續施肥
+        progressFill.classList.remove('progress-shine');
+        progressTrack?.classList.remove('progress-glow');
+        progressText.classList.remove('progress-number-glow');
+
+        void progressFill.offsetWidth;
+
+        progressFill.classList.add('progress-shine');
+        progressTrack?.classList.add('progress-glow');
+        progressText.classList.add('progress-number-glow');
     }
+
     function updateFertilizerBtn() {
         if (!fertilizeBtn) return;
         fertilizeBtn.innerText = `💧 施肥（庫存：${fertilizerCount}）`;
@@ -417,18 +446,10 @@
             
             fertilizerCount -= 1;
             currentExp += 1;
-            
-            updateProgressBar();
+
+            // 施肥成功時播放進度條動畫
+            updateProgressBar(true);
             updateFertilizerBtn();
-            
-            // 觸發整條進度條的光暈與粒子爆發特效
-            const expTrack = progressFill.closest('.hud-exp-track');
-            if (expTrack) {
-                expTrack.classList.add('active-burst');
-                setTimeout(() => {
-                    expTrack.classList.remove('active-burst');
-                }, 500); // 0.5秒後恢復常駐特效
-            }
 
             // 核心同步更新：施肥後立即重新渲染樹苗動畫！
             renderTreeAnimation(currentExp);
