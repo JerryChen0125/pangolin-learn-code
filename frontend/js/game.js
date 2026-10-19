@@ -370,7 +370,7 @@ function triggerProactiveHelp(aiData) {
                 ? `第 ${displayLevelNumber} 關 - ${data.title}`
                 : data.title;
             if (titleEl) titleEl.textContent = levelTitle;
-            document.title = `${levelTitle} - 穿山甲 C 語言教學`;
+            document.title = `${levelTitle} - 學有所程`;
             
             // 2. 更新題目描述
             const descArea = document.getElementById('level-description');

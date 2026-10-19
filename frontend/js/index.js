@@ -58,37 +58,38 @@ window.addEventListener('pageshow', async () => {
 
 
 // =========================================
-// 自動輪播邏輯
+// 前後堆疊式自動輪播
 // =========================================
 document.addEventListener('DOMContentLoaded', () => {
-  const track = document.getElementById('carouselTrack');
   const slides = document.querySelectorAll('.carousel-slide');
 
-  if (!track || slides.length === 0) return;
+  if (slides.length === 0) return;
 
-  // 複製第一張投影片，並附加到軌道最後面，作為無縫循環的橋樑
-  const firstClone = slides[0].cloneNode(true);
-  track.appendChild(firstClone);
-
-  // 重新取得包含複製品在內的所有投影片
-  const allSlides = document.querySelectorAll('.carousel-slide');
   let currentIndex = 0;
 
+  // 第一張預設顯示
+  slides[currentIndex].classList.add('active');
+
   setInterval(() => {
-    currentIndex++;
+    const currentSlide = slides[currentIndex];
 
-    // 確保轉場動畫是開啟的（對應原本 css 中的 0.6s）
-    track.style.transition = 'transform 0.6s ease';
-    track.style.transform = `translateX(-${currentIndex * 100}%)`;
+    const nextIndex =
+      (currentIndex + 1) % slides.length;
 
-    // 如果當前播到了最後一張（也就是我們複製出來的第一張）
-    if (currentIndex === allSlides.length - 1) {
-      // 等待 0.6 秒動畫完整結束後，瞬間將位置偷天換日回到真正的第一張
-      setTimeout(() => {
-        track.style.transition = 'none';
-        currentIndex = 0;
-        track.style.transform = 'translateX(0)';
-      }, 500);
-    }
+    const nextSlide = slides[nextIndex];
+
+    // 前面的圖片離開
+    currentSlide.classList.remove('active');
+    currentSlide.classList.add('leaving');
+
+    // 後面的圖片浮到前面
+    nextSlide.classList.add('active');
+
+    setTimeout(() => {
+      currentSlide.classList.remove('leaving');
+    }, 450);
+
+    currentIndex = nextIndex;
+
   }, 3500);
 });
