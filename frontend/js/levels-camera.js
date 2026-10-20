@@ -161,7 +161,7 @@
 
     scene.addEventListener('pointermove', event => {
         if (!enabled || selected || reducedMotion.matches || !finePointer.matches ||
-            event.target.closest('.game-hud, .camera-controls, .camera-panel')) return;
+            event.target.closest('.game-hud, .camera-controls, .camera-panel, .tree-admin-panel')) return;
         cancelAnimationFrame(pointerFrame);
         pointerFrame = requestAnimationFrame(() => {
             const bounds = scene.getBoundingClientRect();

@@ -158,13 +158,24 @@
     // =========================================
         let currentTreeAnimInstance = null; // 儲存當前的動畫實例以便銷毀
         let currentTreePath = null;         // 記錄目前正在播放的動畫路徑
+        let treeRenderVersion = 0;
+        let treePreviewStage = null; // 僅管理員面板的本機預覽，不寫入成長值
 
         async function renderTreeAnimation(treePoints) {
             const saplingLottieContainer = document.getElementById('sapling-lottie-container');
             if (!saplingLottieContainer) return;
+            const renderVersion = ++treeRenderVersion;
 
         // 將所有階段與對應的動畫路徑定義為陣列 (分數由大到小排列)
         const stages = [
+            {
+                exp: 140,
+                path: 'assets/character/tree8.json',
+                width: 380,
+                height: 380,
+                offsetY: 51,
+                offsetX: 3
+            },
             // tree7：成熟大樹
             {
                 exp: 80,
@@ -250,7 +261,9 @@
 
         // 由最高階開始往下找，尋找第一個「分數達標」且「檔案存在」的動畫
         for (const stage of stages) {
-            if (treePoints >= stage.exp) {
+            if (treePreviewStage !== null
+                ? stage.path.endsWith(`/tree${treePreviewStage}.json`)
+                : treePoints >= stage.exp) {
                 try {
                     // 戳一下檔案看在不在
                     const checkRes = await fetch(stage.path, { method: 'HEAD' });
@@ -264,6 +277,11 @@
                     console.warn(`[防呆] 檢查 ${stage.path} 失敗，嘗試降級...`);
                 }
             }
+        }
+        // 快速切換階段時，舊請求不能覆蓋較新的選擇。
+        if (renderVersion !== treeRenderVersion) return;
+        if (treePreviewStage !== null && !targetStage.path.endsWith(`/tree${treePreviewStage}.json`)) {
+            throw new Error('找不到指定階段的樹木動畫');
         }
         const targetPath = targetStage.path;
         
@@ -343,6 +361,77 @@
     
     // 初始化呼叫
     fetchTreeData();
+
+    // 只向通過後端 admin 驗證的帳號提供外觀測試面板。
+    // 預覽狀態留在此頁，與施肥、庫存、通關及真實成長值分離。
+    async function initAdminTreePreview() {
+        try {
+            const response = await fetch('/api/admin/tree-preview', { credentials: 'include' });
+            if (!response.ok) return;
+            const config = await response.json();
+            if (!Array.isArray(config.stages) || config.stages.length !== 9) return;
+            const panel = document.createElement('details');
+            panel.className = 'tree-admin-panel';
+            panel.innerHTML = `
+                <summary>樹木外觀調整</summary>
+                <div class="tree-admin-body">
+                    <p>管理員預覽 · 不影響成長進度</p>
+                    <label for="tree-stage-select">成長階段</label>
+                    <select id="tree-stage-select">
+                        <option value="">跟隨實際成長</option>
+                    </select>
+                    <label for="tree-scale-input">顯示大小 <output id="tree-scale-value">100%</output></label>
+                    <input id="tree-scale-input" type="range" min="50" max="160" value="100" step="5">
+                    <button type="button" id="tree-preview-reset">恢復實際狀態</button>
+                    <span id="tree-preview-status" role="status"></span>
+                </div>`;
+            document.querySelector('.scene').append(panel);
+            const select = panel.querySelector('#tree-stage-select');
+            const scale = panel.querySelector('#tree-scale-input');
+            const status = panel.querySelector('#tree-preview-status');
+            const volume = document.querySelector('.tree-volume');
+            config.stages.forEach(stage => {
+                if (!Number.isInteger(stage) || stage < 0 || stage > 8) return;
+                const option = document.createElement('option');
+                option.value = String(stage);
+                option.textContent = `階段 ${stage} · tree${stage}`;
+                select.append(option);
+            });
+            select.addEventListener('change', async () => {
+                treePreviewStage = select.value === '' ? null : Number(select.value);
+                status.textContent = '載入中…';
+                try {
+                    await renderTreeAnimation(currentExp);
+                    status.textContent = treePreviewStage === null ? '已跟隨實際成長' : `預覽階段 ${treePreviewStage}`;
+                } catch (error) {
+                    status.textContent = '動畫載入失敗，請重試。';
+                    console.error(error);
+                }
+            });
+            scale.addEventListener('input', () => {
+                const value = Math.max(50, Math.min(160, Number(scale.value)));
+                volume.style.setProperty('--tree-scale', String(value / 100));
+                panel.querySelector('#tree-scale-value').textContent = `${value}%`;
+            });
+            panel.querySelector('#tree-preview-reset').addEventListener('click', async () => {
+                select.value = '';
+                treePreviewStage = null;
+                scale.value = '100';
+                volume.style.setProperty('--tree-scale', '1');
+                panel.querySelector('#tree-scale-value').textContent = '100%';
+                try {
+                    await renderTreeAnimation(currentExp);
+                    status.textContent = '已恢復實際狀態';
+                } catch (error) {
+                    status.textContent = '動畫載入失敗，請重試。';
+                    console.error(error);
+                }
+            });
+        } catch (error) {
+            console.warn('管理員樹木預覽未啟用', error);
+        }
+    }
+    initAdminTreePreview();
     
     function updateProgressBar(animate = false) {
         if (!progressFill || !progressText) return;

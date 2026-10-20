@@ -26,6 +26,12 @@ async def get_current_admin(user_id: int = Depends(get_current_user)):
     return int(user_id)
 
 
+@router.get("/api/admin/tree-preview")
+async def get_tree_preview_controls(admin_id: int = Depends(get_current_admin)):
+    """Authorize the local visual preview. No progress or inventory is modified."""
+    return {"stages": list(range(9)), "min_scale": 50, "max_scale": 160}
+
+
 async def _calculate_summary_dashboard_data():
     """實際計算總覽摘要數據，供 Dashboard summary 共用"""
     pool = await db.get_async_db_connection()
