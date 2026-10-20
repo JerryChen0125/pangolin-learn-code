@@ -121,9 +121,9 @@
             
             if (saplingContainer) {
                 // 動態計算小樹苗在畫面中的確實座標
-                const rect = saplingContainer.getBoundingClientRect();
-                const saplingBottom = window.innerHeight - rect.bottom; 
-                const saplingCenterLeft = rect.left + rect.width / 2;
+                // 粒子與樹苗共用物件層座標，避免鏡頭縮放後再次套用螢幕座標。
+                const saplingBottom = objectsContainer.clientHeight - saplingContainer.offsetTop;
+                const saplingCenterLeft = saplingContainer.offsetLeft;
 
                 // 讓光點在小樹苗周圍產生 (調整 X 軸與 Y 軸的亂數擴散範圍)
                 particle.style.left = (saplingCenterLeft - 50 + Math.random() * 100) + 'px';
@@ -488,9 +488,8 @@
                 //  特效改為從小樹苗的周圍產生，而不是正中間
                 const saplingContainer = document.querySelector('.sapling-container');
                 if(saplingContainer) {
-                    const rect = saplingContainer.getBoundingClientRect();
-                    const saplingBottom = window.innerHeight - rect.bottom; 
-                    const saplingCenterLeft = rect.left + rect.width / 2;
+                    const saplingBottom = objectsContainer.clientHeight - saplingContainer.offsetTop;
+                    const saplingCenterLeft = saplingContainer.offsetLeft;
                     particle.style.left = (saplingCenterLeft - 40 + Math.random() * 80) + 'px';
                     particle.style.bottom = (saplingBottom + 20 + Math.random() * 80) + 'px'; 
                 }
