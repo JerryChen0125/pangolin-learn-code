@@ -5,11 +5,11 @@
     if (!scene || !objects) return;
 
     const hotspots = [
-        ['hole-1', '開始挑戰', '走進櫻花地洞，繼續你的程式冒險。', '進入關卡'],
-        ['fertilizer-shop-entry', '櫻花商店', '準備下一趟旅程所需的養分。', '前往商店'],
-        ['notice-scroll-entry', '排行榜', '看看大家累積的學習成果。', '查看排行'],
-        ['pangolin-lottie', '個人資料', '和穿山甲一起回顧你的成長。', '查看資料'],
-        ['sapling-trigger', '我的樹苗', '每一次練習，都讓這株樹苗更茁壯。', '返回全景'],
+        ['hole-1', '開始挑戰', '進入地洞，開始闖關!', '進入關卡'],
+        ['fertilizer-shop-entry', '櫻花商店', '買肥料施肥囉!', '前往商店'],
+        ['notice-scroll-entry', '排行榜', '看看其他人的花瓣數量。', '查看排行'],
+        ['pangolin-lottie', '個人資料', '和穿山甲一起檢視自己。', '查看資料'],
+        ['sapling-trigger', '我的樹苗', '施肥會讓樹苗更茁壯，外觀也會變化!', '返回全景'],
         ['logout-sign-entry', '離開大廳', '準備離開了嗎？下次再一起繼續。', '登出'],
     ].map(([id, title, description, action]) => ({
         element: document.getElementById(id), title, description, action,
