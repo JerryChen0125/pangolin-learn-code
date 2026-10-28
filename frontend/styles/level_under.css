@@ -126,92 +126,185 @@ body::before {
     box-shadow: 0 2px 5px rgba(5, 2, 1, 0.4) !important;
 }
 
+
 /* =========================================
-    2.1. 主題分類導覽列 
+   2.1 左側關卡選擇 — 樹苗進度卡片風格
 ========================================= */
+
+/* 外層毛玻璃卡片 */
 .label-filter-wrapper {
     position: fixed;
     top: 75px;
     left: 20px;
     z-index: 100;
-    max-height: calc(100vh - 95px);
-    width: 210px;
+
+    width: 270px;
+    max-width: calc(100vw - 40px);
+    box-sizing: border-box;
+    padding: 14px 16px;
+
+    background: rgba(245, 235, 217, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    border: 1px solid rgba(181, 150, 111, 0.45);
+    border-radius: 20px;
+
+    box-shadow:
+        0 8px 24px rgba(72, 49, 30, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.65);
+
+    color: #6b5845;
 }
 
+/* 上方標題列 */
+.label-panel-header {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+}
+
+/* 關卡選擇標題 */
+.label-panel-title {
+    font-size: 19px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #75614d;
+}
+
+/* 左上角圓形收合按鈕 */
+.label-toggle-btn {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 44px;
+    height: 44px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: rgba(255, 251, 242, 0.75);
+    border: 1px solid #ccb89b;
+    border-radius: 50%;
+
+    color: #8b745a;
+    font-size: 19px;
+    cursor: pointer;
+
+    box-shadow: 0 3px 8px rgba(95, 69, 41, 0.12);
+    transition: all 0.25s ease;
+}
+
+.label-toggle-btn:hover {
+    background: #fffaf0;
+    box-shadow: 0 4px 12px rgba(95, 69, 41, 0.2);
+}
+
+/* 標題下方分隔線 */
+.label-panel-divider {
+    width: 100%;
+    height: 1px;
+    margin: 15px 0;
+
+}
+
+/* 分類選單容器 */
 .label-filter-bar {
     display: flex;
     flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 10px;
-    background: rgba(28, 12, 6, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 190, 150, 0.35);
-    border-radius: 20px;
-    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6), inset 0 0 10px rgba(255, 158, 128, 0.15);
+    gap: 6px;
+
+    max-height: calc(100vh - 220px);
     overflow-y: auto;
     overflow-x: hidden;
-    max-height: calc(100vh - 95px);
+
+    padding: 3px 5px 3px 0;
+
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 183, 197, 0.4) transparent;
+    scrollbar-color: #c7ae8f transparent;
 }
 
-.label-filter-bar::-webkit-scrollbar {
-    width: 4px;
-}
-.label-filter-bar::-webkit-scrollbar-thumb {
-    background: rgba(255, 183, 197, 0.4);
-    border-radius: 4px;
-}
-
+/* 各個關卡分類按鈕 */
 .label-tab {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 8px 14px;
-    border-radius: 16px;
-    font-size: 14px;
-    font-weight: 700;
-    color: #e0d0c5;
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid transparent;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    user-select: none;
+    gap: 10px;
+
     width: 100%;
     box-sizing: border-box;
-}
+    padding: 12px 16px;
 
-.label-tab:hover {
-    background: rgba(255, 183, 197, 0.25);
-    color: #ffffff;
-    border-color: rgba(255, 183, 197, 0.4);
-    transform: translateX(4px);
-}
+    background: rgba(255, 251, 242, 0.65);
+    border: 1px solid rgba(194, 165, 129, 0.38);
+    border-radius: 13px;
 
-.label-tab.active {
-    background: linear-gradient(135deg, #ff8fa3 0%, #d81b60 100%);
-    color: #ffffff;
-    border-color: rgba(255, 255, 255, 0.6);
-    box-shadow: 0 4px 14px rgba(216, 27, 96, 0.45), inset 0 0 6px rgba(255, 255, 255, 0.3);
-    transform: translateX(4px) scale(1.02);
-}
-
-.label-badge {
-    font-size: 11px;
-    padding: 2px 7px;
-    border-radius: 10px;
-    background: rgba(0, 0, 0, 0.35);
-    color: #ffd54f;
+    color: #735d48;
+    font-family: inherit;
+    font-size: 15px;
     font-weight: 800;
+
+    text-align: left;
+    cursor: pointer;
+
+    transition: all 0.25s ease;
 }
 
+/* 滑鼠移入 */
+.label-tab:hover {
+    background: rgba(238, 218, 188, 0.85);
+    border-color: #ccb08a;
+    transform: translateX(3px);
+}
+
+/* 目前選中的分類 */
+.label-tab.active {
+    background: linear-gradient(
+        180deg,
+        #dfc49e 0%,
+        #c9a478 100%
+    );
+
+    color: #fffaf2;
+    border: 1px solid #c39d6e;
+
+    box-shadow:
+        0 4px 10px rgba(139, 98, 55, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* 顯示通關數量 */
+.label-badge {
+    flex-shrink: 0;
+    padding: 4px 10px;
+
+    background: rgba(128, 99, 69, 0.1);
+    border-radius: 20px;
+
+    color: #846c52;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+/* 選中分類的通關數量 */
 .label-tab.active .label-badge {
     background: rgba(255, 255, 255, 0.25);
     color: #ffffff;
+}
+
+/* 收合後只保留標題 */
+.label-filter-wrapper.collapsed .label-filter-bar,
+.label-filter-wrapper.collapsed .label-panel-divider {
+    display: none;
+}
+
+.label-filter-wrapper.collapsed {
+    padding-bottom: 18px;
 }
 
 /* =========================================
