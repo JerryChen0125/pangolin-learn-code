@@ -103,9 +103,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     // 取得當前網址標籤參數
     const urlParams = new URLSearchParams(window.location.search);
     let activeLabel = urlParams.get('label') || '';
+    let labelSwitchVersion = 0;
 
     // 取得主題分類選單
     async function fetchAndRenderLabels() {
+        const version = labelSwitchVersion;
         const labelBar = document.getElementById('label-filter-bar');
         if (!labelBar) return;
         labelBar.innerHTML = '';
@@ -114,6 +116,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const res = await fetch('/api/levels/labels', { credentials: 'include' });
             if (res.ok) {
                 const data = await res.json();
+                if (version !== labelSwitchVersion) return;
                 const rawLabels = (data.labels || []).filter(item =>
                     typeof item.label === 'string' && item.label.trim() &&
                     item.label.trim().toLowerCase() !== 'all'
@@ -144,22 +147,44 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
             else throw new Error('無法載入主題分類');
         } catch (e) {
+            if (version !== labelSwitchVersion) return;
             activeLabel = '';
             console.error("載入主題分類失敗", e);
         }
     }
 
     async function switchLabel(label) {
+        const version = ++labelSwitchVersion;
+        hideMascot();
         activeLabel = label;
         const newUrl = `${window.location.pathname}?label=${encodeURIComponent(label)}`;
         window.history.pushState({ path: newUrl }, '', newUrl);
         await fetchAndRenderLabels();
+        if (version !== labelSwitchVersion) return;
         await loadAndRenderLevels();
     }
 
     let levelsData = [];
+    let mascot = null;
+    let mascotReady = false;
+    let mascotTarget = null;
+    let mascotScrollTimer = null;
+    let levelRequestVersion = 0;
+
+    function hideMascot() {
+        clearTimeout(mascotScrollTimer);
+        mascotTarget = null;
+        if (mascot) mascot.hidden = true;
+    }
+
+    function revealMascot() {
+        if (mascotReady && mascotTarget?.isConnected) mascot.hidden = false;
+    }
 
     async function loadAndRenderLevels() {
+        const requestVersion = ++levelRequestVersion;
+        const switchVersion = labelSwitchVersion;
+        hideMascot();
         const mapContainer = document.getElementById('map-container');
         if (mapContainer) mapContainer.innerHTML = '';
 
@@ -180,8 +205,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             if (!response.ok) throw new Error("無法連接後端伺服器");
             const data = await response.json();
+            if (requestVersion !== levelRequestVersion || switchVersion !== labelSwitchVersion) return;
             levelsData = data.levels || data; 
         } catch (error) {
+            if (requestVersion !== levelRequestVersion || switchVersion !== labelSwitchVersion) return;
             console.warn("獲取關卡資料失敗", error);
             levelsData = [];
         }
@@ -196,6 +223,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const world = document.getElementById('underground-world');
         if (!mapContainer) return;
 
+        hideMascot();
         mapContainer.innerHTML = '';
 
         const VERTICAL_SPACING = window.innerHeight * 0.35; 
@@ -229,6 +257,16 @@ document.addEventListener("DOMContentLoaded", async () => {
             stone.style.left = `${xPos}px`;
             stone.style.top = `${yPos}px`;
             stone.innerText = displayIndex; // 石頭刻字顯示從 1 開始
+            stone.setAttribute('role', 'button');
+            stone.setAttribute('aria-label', `第 ${displayIndex} 關：${level.title}`);
+            stone.setAttribute('aria-disabled', String(level.status === 'locked'));
+            stone.tabIndex = level.status === 'locked' ? -1 : 0;
+            stone.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    stone.click();
+                }
+            });
             
             if (level.status === 'unlocked' && currentUnlockedId === null) {
                 currentUnlockedId = realLevelId;
@@ -238,10 +276,14 @@ document.addEventListener("DOMContentLoaded", async () => {
                 // 如果關卡已鎖住，點擊後不會有任何反應或提示
                 if (level.status === 'locked') return;
 
-                // 只有解鎖的關卡才會有縮放動畫與開啟資訊卡的行為
-                stone.style.transform = `translate(-50%, -50%) scale(0.9)`;
-                setTimeout(() => stone.style.transform = `translate(-50%, -50%) scale(1.15)`, 150);
-                setTimeout(() => openInfoCard(level, stone), 150);
+                // 短暫按壓後回到原尺寸，不留下永久放大的 inline transform。
+                if (stone.classList.contains('is-pressing')) return;
+                stone.classList.add('is-pressing');
+                const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
+                setTimeout(() => {
+                    stone.classList.remove('is-pressing');
+                    if (stone.isConnected) openInfoCard(level, stone);
+                }, delay);
             });
 
             mapContainer.appendChild(stone);
@@ -260,38 +302,48 @@ document.addEventListener("DOMContentLoaded", async () => {
             return;
         }
 
-        // 吉祥物動畫
-        const pangolin = document.createElement('div');
-        pangolin.className = 'pangolin';
-        pangolin.id = 'pangolin-mascot';
-        mapContainer.appendChild(pangolin);
+        const targetId = currentUnlockedId || (levelsData.length > 0 ? (levelsData[0].id || levelsData[0].level_id) : null);
+        const targetStone = targetId !== null ? document.getElementById(`stone-${targetId}`) : null;
+        if (!targetStone) return;
 
-        if (window.lottie) {
-            lottie.loadAnimation({
-                container: pangolin,
+        // 吉祥物獨立於會重建的 map-container，只載入一次動畫。
+        // 首次插入前先定位，等 SVG 就緒才顯示，避免從左上角滑入。
+        const firstMount = !mascot;
+        if (firstMount) {
+            mascot = document.createElement('div');
+            mascot.className = 'pangolin';
+            mascot.id = 'pangolin-mascot';
+            mascot.hidden = true;
+        }
+        mascotTarget = targetStone;
+        mascot.style.left = targetStone.style.left;
+        mascot.style.top = targetStone.style.top;
+        const xPos = parseFloat(targetStone.style.left);
+        mascot.style.transform = xPos > window.innerWidth / 2
+            ? 'translate(-130px, -40px) scaleX(-1)' : 'translate(50px, -40px) scaleX(1)';
+
+        if (firstMount) world.appendChild(mascot);
+        if (firstMount && window.lottie) {
+            const animation = lottie.loadAnimation({
+                container: mascot,
                 renderer: 'svg',
                 loop: true,
                 autoplay: true,
                 path: './assets/character/揮手.json'
             });
+            animation.addEventListener('DOMLoaded', () => {
+                mascotReady = true;
+                revealMascot();
+            });
         }
-
-        function moveMascotTo(levelId) {
-            const targetStone = document.getElementById(`stone-${levelId}`);
-            if (targetStone) {
-                pangolin.style.left = targetStone.style.left;
-                pangolin.style.top = targetStone.style.top;
-                const xPos = parseFloat(targetStone.style.left);
-                pangolin.style.transform = xPos > window.innerWidth / 2 ? 'translate(-130px, -40px) scaleX(-1)' : 'translate(50px, -40px) scaleX(1)';
-                
-                setTimeout(() => {
-                    window.scrollTo({ top: parseFloat(targetStone.style.top) - window.innerHeight / 2, behavior: 'smooth' });
-                }, 500);
-            }
-        }
-        
-        const targetId = currentUnlockedId || (levelsData.length > 0 ? (levelsData[0].id || levelsData[0].level_id) : null);
-        if (targetId) setTimeout(() => moveMascotTo(targetId), 300);
+        revealMascot();
+        mascotScrollTimer = setTimeout(() => {
+            if (mascotTarget !== targetStone || !targetStone.isConnected) return;
+            window.scrollTo({
+                top: parseFloat(targetStone.style.top) - window.innerHeight / 2,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+            });
+        }, 500);
     }
 
     // Modal 與跳轉

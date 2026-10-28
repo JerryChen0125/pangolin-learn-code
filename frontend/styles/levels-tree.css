@@ -1,0 +1,38 @@
+/* Local admin size preview; preserve the original tree animation. */
+.tree-volume {
+    position: relative;
+    transform-origin: center bottom;
+    transform: scale(var(--tree-scale, 1));
+    transition: transform 180ms ease;
+}
+.tree-admin-panel {
+    position: absolute;
+    left: 16px;
+    bottom: 18px;
+    z-index: 125;
+    width: min(270px, calc(100vw - 32px));
+    box-sizing: border-box;
+    color: #354b35;
+    background: rgba(255, 250, 236, .97);
+    border: 1px solid #e0d4b2;
+    border-radius: 15px;
+    box-shadow: 0 8px 25px #20332130;
+    font-size: 14px;
+}
+.tree-admin-panel summary { padding: 12px 16px; cursor: pointer; font-weight: bold; }
+.tree-admin-body { display: grid; gap: 10px; padding: 0 16px 16px; }
+.tree-admin-body p { margin: 0 0 4px; font-size: 12px; color: #78705c; }
+.tree-admin-body select,
+.tree-admin-body button { font: inherit; padding: 8px; border: 1px solid #b5bda3; border-radius: 8px; }
+.tree-admin-body button { cursor: pointer; background: #425e45; color: #fff8e3; }
+.tree-admin-body input { width: 100%; accent-color: #425e45; }
+.tree-admin-body label { display: flex; justify-content: space-between; }
+.tree-admin-body [role="status"] { font-size: 12px; }
+.tree-admin-panel[open] { max-height: 55vh; overflow-y: auto; }
+@media (max-width: 600px) {
+    .tree-admin-panel { bottom: 58px; }
+    .scene.camera-focused .tree-admin-panel { bottom: 176px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .tree-volume { transition: none; }
+}

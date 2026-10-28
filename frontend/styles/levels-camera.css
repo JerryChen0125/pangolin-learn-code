@@ -1,0 +1,133 @@
+/* Camera transforms sit above the existing layout; hotspot coordinates stay in levels.css. */
+.camera-world {
+    position: absolute;
+    inset: 0;
+    background: url('../assets/levels.png') center / 100% 100% no-repeat;
+    transform-origin: center;
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform 850ms cubic-bezier(.22, .75, .2, 1);
+}
+
+.camera-world.is-tracking {
+    transition-duration: 220ms;
+    transition-timing-function: ease-out;
+}
+
+.camera-world #objects {
+    transform: translateZ(var(--camera-depth, 0px));
+    transition: transform 850ms ease;
+}
+
+.scene.camera-ready > .game-hud { z-index: 100; }
+
+.camera-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(ellipse at var(--focus-x, 50%) var(--focus-y, 50%),
+        transparent 16%, rgba(28, 39, 29, .23) 80%);
+    transition: opacity 650ms ease;
+}
+
+.scene.camera-focused .camera-vignette { opacity: 1; }
+.scene.camera-focused .camera-world #objects > * {
+    transition: opacity 450ms ease;
+}
+.scene.camera-focused .camera-world #objects > :not(.camera-selected) {
+    opacity: .5;
+}
+.camera-selected { isolation: isolate; }
+.camera-selected:focus-visible {
+    outline: 3px solid #fff3bd;
+    outline-offset: 8px;
+    border-radius: 18px;
+}
+
+.camera-controls {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    z-index: 120;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 45vw;
+}
+.camera-controls button,
+.camera-panel button {
+    font: inherit;
+    cursor: pointer;
+}
+.camera-controls button {
+    border: 1px solid rgba(248, 239, 211, .6);
+    border-radius: 999px;
+    padding: 9px 14px;
+    color: #fff9e7;
+    background: rgba(45, 65, 46, .85);
+    box-shadow: 0 4px 14px #26382430;
+    backdrop-filter: blur(12px);
+}
+.camera-controls button:focus-visible,
+.camera-panel button:focus-visible {
+    outline: 3px solid #e9bb56;
+    outline-offset: 3px;
+}
+.camera-panel {
+    position: absolute;
+    z-index: 120;
+    bottom: max(22px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 32px));
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 20px;
+    border: 1px solid #f3e5c3;
+    border-radius: 20px;
+    color: #4e4937;
+    background: rgba(255, 250, 236, .96);
+    box-shadow: 0 14px 44px #192b3550;
+    backdrop-filter: blur(16px);
+    animation: cameraPanelIn 350ms ease both;
+}
+.camera-panel[hidden],
+.camera-controls [hidden] { display: none; }
+.camera-panel-copy { flex: 1; min-width: 0; }
+.camera-panel h2 { margin: 0 0 5px; font-size: 20px; }
+.camera-panel p { margin: 0; font-size: 14px; line-height: 1.6; }
+.camera-panel button {
+    flex-shrink: 0;
+    border: 0;
+    border-radius: 14px;
+    padding: 13px 18px;
+    background: #425e45;
+    color: #fff8e3;
+    font-weight: bold;
+}
+@keyframes cameraPanelIn {
+    from { opacity: 0; translate: 0 12px; }
+    to { opacity: 1; translate: 0 0; }
+}
+@media (max-width: 600px) {
+    .camera-controls { top: auto; bottom: 12px; right: 10px; max-width: 80vw; }
+    .scene.camera-focused .camera-controls { bottom: 130px; }
+    .camera-controls button { font-size: 12px; padding: 8px 10px; }
+    .camera-panel { padding: 14px 16px; gap: 12px; }
+    .camera-panel h2 { font-size: 18px; }
+    .camera-panel button { padding: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .camera-world,
+    .camera-world #objects,
+    .camera-vignette,
+    .scene.camera-focused .camera-world #objects > * {
+        transition: none;
+    }
+    .camera-panel { animation: none; }
+}
