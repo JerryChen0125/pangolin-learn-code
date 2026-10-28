@@ -138,7 +138,7 @@ body::before {
     left: 20px;
     z-index: 100;
 
-    width: 290px;
+    width: 270px;
     max-width: calc(100vw - 40px);
     box-sizing: border-box;
     padding: 14px 16px;
