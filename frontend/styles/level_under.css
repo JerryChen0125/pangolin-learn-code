@@ -1186,3 +1186,97 @@ body::before {
     top: 50%;
     transform: translateY(-50%);
 }
+
+
+/* =========================================
+   AI 穿山甲助教｜奶油杏桃 × 暖棕色
+   僅修改顏色，不影響原本排版及動畫
+========================================= */
+
+/* 1. 助教彈出視窗背景、邊框及陰影 */
+#galgame-overlay .galgame-dialog {
+    background: linear-gradient(
+        135deg,
+        rgba(255, 251, 246, 0.97) 0%,
+        rgba(247, 233, 218, 0.97) 100%
+    );
+
+    border-color: #DFC5AF;
+
+    box-shadow:
+        0 20px 50px rgba(100, 76, 60, 0.18),
+        inset 0 0 20px rgba(255, 255, 255, 0.75);
+}
+
+/* 2. AI 穿山甲助教標題 */
+#galgame-overlay .dialog-name {
+    color: #A66F55;
+    background: rgba(243, 226, 211, 0.85);
+    text-shadow: 2px 2px 0 #FFF9F2;
+}
+
+/* 3. 對話內容文字 */
+#galgame-overlay .dialog-text {
+    color: #634E43;
+}
+
+/* 4. 右上角關閉按鈕 */
+#galgame-overlay .close-dialog-btn {
+    color: #B99A87;
+}
+
+#galgame-overlay .close-dialog-btn:hover {
+    color: #A66F55;
+}
+
+/* 5. 選項按鈕原始顏色 */
+#galgame-overlay .choice-btn.unified-btn {
+    background: linear-gradient(
+        180deg,
+        #FFFDF9 0%,
+        #F3E2D3 100%
+    );
+
+    color: #8C604A;
+    border-color: #D4AB91;
+
+    box-shadow:
+        0 6px 0 #C8A58C,
+        0 10px 15px rgba(140, 96, 74, 0.12);
+}
+
+/* 6. 滑鼠移入按鈕 */
+#galgame-overlay .choice-btn.unified-btn:hover {
+    background: linear-gradient(
+        180deg,
+        #D7A78A 0%,
+        #B97F61 100%
+    );
+
+    color: #FFFFFF;
+    border-color: #A66F55;
+
+    box-shadow:
+        0 9px 0 #92634D,
+        0 15px 20px rgba(140, 96, 74, 0.22);
+}
+
+/* 7. 按下按鈕 */
+#galgame-overlay .choice-btn.unified-btn:active {
+    box-shadow:
+        0 0 0 transparent,
+        0 5px 10px rgba(140, 96, 74, 0.15);
+}
+
+/* 8. AI 分析進度條配色 */
+#galgame-overlay #ai-progress-fill {
+    background: linear-gradient(
+        90deg,
+        #E6B99A 0%,
+        #B97F61 100%
+    ) !important;
+}
+
+#galgame-overlay #ai-progress-text {
+    color: #A66F55 !important;
+}

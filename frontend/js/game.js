@@ -548,10 +548,10 @@ function triggerProactiveHelp(aiData) {
     function startAIAnalysisWithProgress() {
         dialogText.innerHTML = `
             穿山甲正在努力分析原因... <br>
-            <div style="margin-top: 15px; background: #ffd1dc; border-radius: 10px; height: 14px; overflow: hidden; border: 1px solid #ffb7c5; box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);">
-                <div id="ai-progress-fill" style="background: linear-gradient(90deg, #ff9a9e 0%, #ff69b4 100%); width: 0%; height: 100%; transition: width 0.5s ease; border-radius: 10px;"></div>
+            <div style="margin-top: 15px; background: #F4E3E1; border-radius: 10px; height: 14px; overflow: hidden; border: 1px solid #E6C4C0; box-shadow: inset 0 1px 3px rgba(100,70,65,0.06);">
+                <div id="ai-progress-fill" style="background: linear-gradient(90deg, #DDA8A5 0%, #C98791 100%); width: 0%; height: 100%; transition: width 0.5s ease; border-radius: 10px;"></div>
             </div>
-            <p id="ai-progress-text" style="font-size: 0.9em; color: #ff69b4; margin-top: 8px; text-align: center; font-weight: bold;">連線中... 0%</p>
+            <p id="ai-progress-text" style="font-size: 0.9em; color: #B97982; margin-top: 8px; text-align: center; font-weight: bold;">連線中... 0%</p>
         `;
         dialogChoices.innerHTML = '';
 
