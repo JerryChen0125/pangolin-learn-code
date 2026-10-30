@@ -134,7 +134,7 @@ body::before {
 /* 外層毛玻璃卡片 */
 .label-filter-wrapper {
     position: fixed;
-    top: 75px;
+    top: 20px;
     left: 20px;
     z-index: 100;
 
@@ -1108,4 +1108,81 @@ body::before {
     .stone, .info-card, .info-modal-overlay, .pangolin,
     .label-tab, .start-btn { transition: none !important; }
     .info-card { transform: none; }
+}
+
+/* 返回地面按鈕放進關卡卡片內 */
+.integrated-home-btn {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 2px;
+
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* 返回按鈕和標題中間的分隔線 */
+.top-action-divider {
+    margin: 12px 0 14px;
+}
+
+/* =========================================
+   修正返回地面與關卡標題重疊
+========================================= */
+
+/* 保留原本關卡選擇卡片外觀 */
+.label-filter-wrapper {
+    top: 20px;
+}
+
+/* 返回地面按鈕正常排列在卡片內 */
+.label-filter-wrapper .integrated-home-btn {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    height: auto !important;
+    box-sizing: border-box;
+
+    margin: 0 0 12px 0 !important;
+    padding: 10px 16px !important;
+
+    transform: none;
+    border-radius: 13px !important;
+}
+
+/* 返回按鈕與關卡標題之間的分隔線 */
+.label-filter-wrapper .top-action-divider {
+    width: 100%;
+    height: 1px;
+    margin: 0 0 14px;
+    background: rgba(181, 150, 111, 0.25);
+}
+
+/* 保留原本標題列的排列方式 */
+.label-filter-wrapper .label-panel-header {
+    position: relative;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 收合按鈕維持左側 */
+.label-filter-wrapper .label-toggle-btn {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
 }
