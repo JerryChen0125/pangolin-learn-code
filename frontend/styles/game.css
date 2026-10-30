@@ -2831,11 +2831,11 @@ body.theme-dark .play-btn {
     pointer-events: none;
     opacity: 1;
     visibility: visible;
-    animation: none;
+    animation: mascot-hint-hide 5s ease forwards;
 }
 
 @keyframes mascot-hint-hide {
-    0%, 90% {
+    0%, 85% {
         opacity: 1;
         visibility: visible;
     }
