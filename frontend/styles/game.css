@@ -2821,16 +2821,17 @@ body.theme-dark .play-btn {
 .mascot-container .speech-bubble {
     position: absolute;
     bottom: calc(100% + 12px);
-    right: 0;
+    right: 90%;
+    transform: translateX(50%);
 
     width: max-content;
     margin: 0;
 
     white-space: nowrap;
     pointer-events: none;
-
-    /* 前 4.5 秒顯示，最後 0.5 秒淡出 */
-    animation: mascot-hint-hide 5s linear forwards;
+    opacity: 1;
+    visibility: visible;
+    animation: none;
 }
 
 @keyframes mascot-hint-hide {
@@ -3303,3 +3304,4 @@ body.theme-dark .play-btn {
         0 9px 0 #55754B,
         0 15px 20px rgba(85, 117, 75, 0.25);
 }
+
