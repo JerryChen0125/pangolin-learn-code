@@ -790,7 +790,7 @@ body {
     width: 250px; 
     height: 250px; 
     /*  關鍵修改：用負的 margin-top 讓穿山甲往上浮出對話框外緣，形成破格的立體感 */
-    margin-top: -160px; 
+    margin-top: -160px;
     margin-bottom: 10px; 
     z-index: 2003; 
     transform: scale(0);
@@ -3105,7 +3105,7 @@ body.theme-dark .play-btn {
     width: 210px;
     height: 210px;
 
-    margin-top: -145px;
+    margin-top: -80px;
     margin-bottom: 4px;
 
     filter:
