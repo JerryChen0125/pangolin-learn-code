@@ -2,262 +2,147 @@
     box-sizing: border-box;
 }
 
-html,
-body {
+html, body {
     width: 100%;
     height: 100%;
 }
 
 body {
     margin: 0;
-    min-height: 100vh;
-
     display: flex;
     justify-content: center;
     align-items: center;
-
-    overflow: hidden;
-
-    background: #d9b37f;
-}
-
-
-/* =========================================================
-   商店主畫面
-   背景維持原本 shop_3.png
-========================================================= */
-.shop-box {
-    position: relative;
-
-    width: 100vw;
-    height: 100vh;
-
-    overflow: hidden;
-
+    min-height: 100vh;
+    overflow: hidden; 
+    
+    /* 背景圖移至 body 層 */
     background-image: url('../assets/shop.png');
-    background-size: 100% 100%;
+    background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
+    background-color: #d9b37f;
 }
 
+#page-back-btn {
+    position: absolute;
+    top: 25px;
+    left: 30px;
+    z-index: 100; 
+}
+
+/* 將 shop-box 改為置中的毛玻璃卡片 */
+.shop-box {
+    width: 900px;  /* 寬度從 750px 加大到 900px */
+    height: 640px; /* 高度從 560px 加大到 640px */
+    background: linear-gradient(135deg, rgba(237, 248, 253, 0.25), rgba(255, 244, 247, 0.2), rgba(249, 247, 225, 0.15));
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 28px;
+    box-shadow: 0 15px 40px rgba(75, 50, 35, 0.15);
+    backdrop-filter: blur(16px); /* 稍微增強毛玻璃模糊度 */
+    -webkit-backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 10;
+    overflow: hidden;
+}
 
 /* =========================================================
-   Header
+   頂部 Header (增加分隔線與留白)
 ========================================================= */
-
 .shop-header {
-    position: absolute;
-
-    left: 10%;
-    right: 10%;
-    top: 3%;
-
-    height: 72px;
-
-    z-index: 20;
-
-    background: transparent;
-    border: none;
-
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-
-    pointer-events: none;
-}
-
-/* 返回按鈕 */
-
-.shop-header .back-btn {
-    position: absolute;
-
-    left: 18px;
-    top: 50%;
-
-    transform: translateY(-50%);
-
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 25px 40px 20px 40px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.4); /* 加上底線讓標題區與內容區分明 */
     pointer-events: auto;
-
-    z-index: 30;
 }
-
-
-/* 上方額外的櫻花商店不要顯示 */
 
 .shop-title {
-    display: none !important;
+    color: #7a5555; 
+    font-size: 30px; /* 稍微放大標題 */
+    letter-spacing: 4px;
+    font-weight: 900; 
+    margin: 0;
+    text-shadow: -1px -1px 2px rgba(0, 0, 0, 0.15), 2px 2px 2px rgba(255, 255, 255, 1);
+    display: block !important;
 }
-
-
-/* =========================================================
-   右上角：持有礦石 / 擁有肥料
-========================================================= */
 
 .status-badges {
-    position: absolute;
-
-    right: 18px;
-    top: 50%;
-
-    transform: translateY(-50%);
-
     display: flex;
     align-items: center;
-
     gap: 12px;
-
-    pointer-events: auto;
-
-    z-index: 30;
 }
-
 
 .points-badge {
     display: flex;
     align-items: center;
-
     gap: 8px;
-
     min-height: 42px;
-
     padding: 8px 18px;
-
     color: #595552;
-
     font-size: clamp(12px, 1vw, 16px);
-
     font-weight: 800;
-
     white-space: nowrap;
-
-    background:
-        rgba(255, 255, 255, 0.72);
-
-    border:
-        1px solid rgba(240, 240, 240, 0.90);
-
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(240, 240, 240, 0.90);
     border-radius: 999px;
-
-    box-shadow:
-        0 4px 14px rgba(90, 80, 75, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
-
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 4px 14px rgba(90, 80, 75, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
+.coin-icon { font-size: 15px; }
+.points-value { color: #ff6d84; font-size: clamp(17px, 1.35vw, 22px); font-weight: 800; }
 
-.coin-icon {
-    font-size: 15px;
-}
-
-
-.points-value {
-    color: #ff6d84;
-
-    font-size: clamp(17px, 1.35vw, 22px);
-
-    font-weight: 800;
-}
-
-
-/* =========================================================
-   主毛玻璃內容區
-========================================================= */
-
+/* 移除 shop-body 原本多餘的毛玻璃，交由外層 shop-box 統一控制 */
 .shop-body {
-    position: absolute;
-
-    left: 10%;
-    right: 10%;
-    top: 3%;
-    bottom: 8%;
-
-    z-index: 5;
-
+    flex: 1;
     display: flex;
-
     overflow: hidden;
-
-    background:
-        linear-gradient(
-            135deg,
-            rgba(237, 248, 253, 0.22),
-            rgba(255, 244, 247, 0.18),
-            rgba(249, 247, 225, 0.15)
-        );
-
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    border-radius: 28px;
-
-    box-shadow:
-        0 12px 35px rgba(75, 50, 35, 0.12);
-
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    backdrop-filter: none;
 }
 
-
-/* =========================================================
-   左側分類
-========================================================= */
-
+/* 修正內邊距，適應新的卡片容器尺寸 */
 .left-sidebar {
-    flex: 0 0 22%;
-
+    flex: 0 0 180px; /* 固定合適的寬度 */
     height: 100%;
-
     display: flex;
     flex-direction: column;
-
-    gap: 10px;
-
-    padding:
-        92px 0
-        20px 16px;
-
-    border-right:
-        1px solid rgba(255, 238, 243, 0.95);
-
-    background:
-        rgba(250, 252, 253, 0.08);
+    gap: 12px;
+    padding: 25px 20px;
+    border-right: 1px solid rgba(255, 255, 255, 0.4); /* 右側加上分隔線 */
+    background: rgba(250, 252, 253, 0.15); /* 讓側邊欄有一點極淡的底色 */
 }
 
+.right-content {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 5px 40px 16px 40px;
+}
 
 /* 肥料 / 裝飾 */
 
+/* 分類按鈕改為圓角置中風格，看起來更像精緻的標籤 */
 .category-item {
     position: relative;
-
     width: 100%;
-
-    min-height: 52px;
-
+    min-height: 50px;
     display: flex;
     align-items: center;
-
-    padding:
-        12px 18px
-        12px 24px;
-
+    justify-content: center; /* 文字置中 */
+    padding: 12px 15px;
     color: rgba(65, 65, 65, 0.80);
-
-    font-size:
-        clamp(15px, 1.2vw, 19px);
-
+    font-size: clamp(15px, 1.2vw, 17px);
     font-weight: 800;
-
-    border-radius:
-        16px 0 0 16px;
-
+    border-radius: 12px; /* 改為全圓角 */
     cursor: pointer;
-
-    transition:
-        background 0.2s ease,
-        color 0.2s ease;
+    transition: all 0.2s ease;
 }
 
 
@@ -297,8 +182,8 @@ body {
 }
 
 
-.category-item.active .active-indicator {
-    display: block;
+.category-item .active-indicator {
+    display: none !important; 
 }
 
 
@@ -308,16 +193,11 @@ body {
 
 .right-content {
     flex: 1;
-
     min-width: 0;
     height: 100%;
-
     display: flex;
     flex-direction: column;
-
-    padding:
-        92px 40px
-        16px 40px;
+    padding: 25px 40px 25px 30px; /* 上右下左留白 */
 }
 
 
@@ -326,27 +206,15 @@ body {
 ========================================================= */
 .list-header {
     display: grid;
-
-    grid-template-columns:
-        minmax(0, 1fr)
-        100px
-        120px;
-
+    grid-template-columns: minmax(0, 1fr) 100px 120px;
     align-items: center;
-
-    min-height: 32px;
-
-    padding: 0 16px;
-
-    margin-bottom: 10px;
-
+    padding: 0 16px 15px 16px;
+    margin-bottom: 15px;
     color: #6f5a45;
-
-    font-size: clamp(14px, 1.1vw, 18px);
-
+    font-size: clamp(14px, 1.1vw, 16px);
     font-weight: 800;
-
     text-align: center;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.55); /* 加上分隔底線 */
 }
 
 .header-name {
@@ -647,17 +515,11 @@ body {
 
 .buy-action-container {
     flex: 0 0 auto;
-
     display: flex;
-
     justify-content: center;
-
-    margin-top: 12px;
-
-    padding-top: 15px;
-
-    border-top:
-        2px solid rgba(255, 252, 252, 0.88);
+    margin-top: auto; /* 魔法：將購買按鈕區塊永遠推到最下方 */
+    padding-top: 20px;
+    border-top: 2px solid rgba(255, 255, 255, 0.55); /* 加上分隔頂線 */
 }
 
 

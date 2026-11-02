@@ -3,7 +3,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!--  前端路由守衛：在畫面渲染前優先攔截 -->
     <script src="./js/guard.js"></script>
     <title>學有所程 - 櫻花商店</title>
     <link rel="icon" href="./assets/icon.png" type="image/jpeg">
@@ -12,9 +11,14 @@
     <link rel="stylesheet" href="./styles/shop.css">
 </head>
 <body>
+    <!-- 獨立的返回按鈕 (仿 leaderboard) -->
+    <a href="levels.html" class="back-btn" id="page-back-btn">❮</a>
+
     <div class="shop-box">
         <header class="shop-header">
-            <a href="levels.html" class="back-btn">❮</a>
+            <!-- 加上與排行榜同風格的標題 -->
+            <h1 class="shop-title">櫻花商店</h1>
+            
             <div class="status-badges">
                 <div class="points-badge">
                     持有礦石 <span class="coin-icon">💎</span> <span id="current-ores" class="points-value">0</span>
@@ -41,7 +45,7 @@
                 </div>
 
                 <div id="shop-items-list" class="items-list">
-                    </div>
+                </div>
                 
                 <div class="buy-action-container">
                     <button id="buy-btn" class="buy-btn">確認購買</button>
@@ -50,7 +54,6 @@
         </div>
     </div>
 
-    
     <script src="./js/shop.js"></script>
 </body>
 </html>
