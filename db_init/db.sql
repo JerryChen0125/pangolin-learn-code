@@ -505,7 +505,7 @@ INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES
 -- 陣列
 -- # 商店表資料
 INSERT INTO shop (good_name, goods_price, goods_info) VALUES 
-('普通肥料', 10, '單價為10花瓣，可以增加培育值。');
+('普通肥料', 10, '單價為10礦石，可以增加樹苗的培養進度。');
 
 
 -- 前測的10題

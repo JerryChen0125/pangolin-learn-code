@@ -29,6 +29,16 @@ body {
     left: 30px;
     z-index: 100; 
 }
+#global-status-badges {
+    position: absolute;
+    top: 25px;
+    right: 30px; 
+    display: flex;
+    flex-direction: column; /* 改為上下排 */
+    align-items: flex-end;  /* 讓兩個標籤整齊靠右對齊 */
+    gap: 12px;
+    z-index: 100; 
+}
 
 /* 將 shop-box 改為置中的毛玻璃卡片 */
 .shop-box {
@@ -52,10 +62,10 @@ body {
 ========================================================= */
 .shop-header {
     display: flex;
-    justify-content: space-between;
+    justify-content: center; /* 改為置中對齊 */
     align-items: center;
     padding: 25px 40px 20px 40px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.4); /* 加上底線讓標題區與內容區分明 */
+    border-bottom: 1px solid rgba(255, 255, 255, 0.4); 
     pointer-events: auto;
 }
 
@@ -105,17 +115,6 @@ body {
     backdrop-filter: none;
 }
 
-/* 修正內邊距，適應新的卡片容器尺寸 */
-.left-sidebar {
-    flex: 0 0 180px; /* 固定合適的寬度 */
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 25px 20px;
-    border-right: 1px solid rgba(255, 255, 255, 0.4); /* 右側加上分隔線 */
-    background: rgba(250, 252, 253, 0.15); /* 讓側邊欄有一點極淡的底色 */
-}
 
 .right-content {
     flex: 1;
@@ -123,41 +122,10 @@ body {
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 5px 40px 16px 40px;
+    padding: 25px 40px; /* 將左右留白設為一致的 40px */
 }
 
 /* 肥料 / 裝飾 */
-
-/* 分類按鈕改為圓角置中風格，看起來更像精緻的標籤 */
-.category-item {
-    position: relative;
-    width: 100%;
-    min-height: 50px;
-    display: flex;
-    align-items: center;
-    justify-content: center; /* 文字置中 */
-    padding: 12px 15px;
-    color: rgba(65, 65, 65, 0.80);
-    font-size: clamp(15px, 1.2vw, 17px);
-    font-weight: 800;
-    border-radius: 12px; /* 改為全圓角 */
-    cursor: pointer;
-    transition: all 0.2s ease;
-}
-
-
-.category-item:hover {
-    background:
-        rgba(255, 242, 246, 0.50);
-}
-
-
-.category-item.active {
-    color: #333333;
-
-    background:
-        rgba(255, 238, 243, 0.82);
-}
 
 
 /* 左側粉紅色 active 線 */
@@ -633,52 +601,5 @@ body {
 
         transform:
             translateY(0);
-    }
-}
-
-
-/* =========================================================
-   較小畫面
-========================================================= */
-
-@media (max-width: 900px) {
-
-    .left-sidebar {
-        flex-basis: 21%;
-
-        padding-left: 8px;
-    }
-
-
-    .right-content {
-        padding-left: 24px;
-        padding-right: 24px;
-    }
-
-
-    .list-header,
-    .item-card {
-        grid-template-columns:
-            minmax(0, 1fr)
-            75px
-            105px;
-    }
-
-
-    .category-item {
-        font-size: 15px;
-    }
-
-
-    .status-badges {
-        gap: 7px;
-
-        right: 2%;
-    }
-
-
-    .points-badge {
-        padding:
-            7px 12px;
     }
 }
