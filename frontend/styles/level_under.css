@@ -134,7 +134,7 @@ body::before {
 /* 外層毛玻璃卡片 */
 .label-filter-wrapper {
     position: fixed;
-    top: 75px;
+    top: 20px;
     left: 20px;
     z-index: 100;
 
@@ -1108,4 +1108,175 @@ body::before {
     .stone, .info-card, .info-modal-overlay, .pangolin,
     .label-tab, .start-btn { transition: none !important; }
     .info-card { transform: none; }
+}
+
+/* 返回地面按鈕放進關卡卡片內 */
+.integrated-home-btn {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+
+    width: 100%;
+    box-sizing: border-box;
+    margin-bottom: 2px;
+
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+}
+
+/* 返回按鈕和標題中間的分隔線 */
+.top-action-divider {
+    margin: 12px 0 14px;
+}
+
+/* =========================================
+   修正返回地面與關卡標題重疊
+========================================= */
+
+/* 保留原本關卡選擇卡片外觀 */
+.label-filter-wrapper {
+    top: 20px;
+}
+
+/* 返回地面按鈕正常排列在卡片內 */
+.label-filter-wrapper .integrated-home-btn {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    height: auto !important;
+    box-sizing: border-box;
+
+    margin: 0 0 12px 0 !important;
+    padding: 10px 16px !important;
+
+    transform: none;
+    border-radius: 13px !important;
+}
+
+/* 返回按鈕與關卡標題之間的分隔線 */
+.label-filter-wrapper .top-action-divider {
+    width: 100%;
+    height: 1px;
+    margin: 0 0 14px;
+    background: rgba(181, 150, 111, 0.25);
+}
+
+/* 保留原本標題列的排列方式 */
+.label-filter-wrapper .label-panel-header {
+    position: relative;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* 收合按鈕維持左側 */
+.label-filter-wrapper .label-toggle-btn {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+
+/* =========================================
+   AI 穿山甲助教｜奶油杏桃 × 暖棕色
+   僅修改顏色，不影響原本排版及動畫
+========================================= */
+
+/* 1. 助教彈出視窗背景、邊框及陰影 */
+#galgame-overlay .galgame-dialog {
+    background: linear-gradient(
+        135deg,
+        rgba(255, 251, 246, 0.97) 0%,
+        rgba(247, 233, 218, 0.97) 100%
+    );
+
+    border-color: #DFC5AF;
+
+    box-shadow:
+        0 20px 50px rgba(100, 76, 60, 0.18),
+        inset 0 0 20px rgba(255, 255, 255, 0.75);
+}
+
+/* 2. AI 穿山甲助教標題 */
+#galgame-overlay .dialog-name {
+    color: #A66F55;
+    background: rgba(243, 226, 211, 0.85);
+    text-shadow: 2px 2px 0 #FFF9F2;
+}
+
+/* 3. 對話內容文字 */
+#galgame-overlay .dialog-text {
+    color: #634E43;
+}
+
+/* 4. 右上角關閉按鈕 */
+#galgame-overlay .close-dialog-btn {
+    color: #B99A87;
+}
+
+#galgame-overlay .close-dialog-btn:hover {
+    color: #A66F55;
+}
+
+/* 5. 選項按鈕原始顏色 */
+#galgame-overlay .choice-btn.unified-btn {
+    background: linear-gradient(
+        180deg,
+        #FFFDF9 0%,
+        #F3E2D3 100%
+    );
+
+    color: #8C604A;
+    border-color: #D4AB91;
+
+    box-shadow:
+        0 6px 0 #C8A58C,
+        0 10px 15px rgba(140, 96, 74, 0.12);
+}
+
+/* 6. 滑鼠移入按鈕 */
+#galgame-overlay .choice-btn.unified-btn:hover {
+    background: linear-gradient(
+        180deg,
+        #D7A78A 0%,
+        #B97F61 100%
+    );
+
+    color: #FFFFFF;
+    border-color: #A66F55;
+
+    box-shadow:
+        0 9px 0 #92634D,
+        0 15px 20px rgba(140, 96, 74, 0.22);
+}
+
+/* 7. 按下按鈕 */
+#galgame-overlay .choice-btn.unified-btn:active {
+    box-shadow:
+        0 0 0 transparent,
+        0 5px 10px rgba(140, 96, 74, 0.15);
+}
+
+/* 8. AI 分析進度條配色 */
+#galgame-overlay #ai-progress-fill {
+    background: linear-gradient(
+        90deg,
+        #E6B99A 0%,
+        #B97F61 100%
+    ) !important;
+}
+
+#galgame-overlay #ai-progress-text {
+    color: #A66F55 !important;
 }

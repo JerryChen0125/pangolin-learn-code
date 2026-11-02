@@ -63,26 +63,6 @@ function getDisplayName(labelStr) {
 
 document.addEventListener("DOMContentLoaded", async () => {
 
-    // 左側關卡選單收合功能
-    const labelWrapper = document.getElementById('label-filter-wrapper');
-    const labelToggleBtn = document.getElementById('label-toggle-btn');
-
-    if (labelWrapper && labelToggleBtn) {
-        labelToggleBtn.addEventListener('click', () => {
-            const isCollapsed = labelWrapper.classList.toggle('collapsed');
-
-            labelToggleBtn.textContent = isCollapsed ? '☷' : '☰';
-            labelToggleBtn.setAttribute(
-                'aria-expanded',
-                String(!isCollapsed)
-            );
-            labelToggleBtn.setAttribute(
-                'aria-label',
-                isCollapsed ? '展開關卡選單' : '收合關卡選單'
-            );
-        });
-    }
-
     // 檢查前測
     try {
         const checkRes = await fetch('/api/pretest/status', { credentials: 'include' });

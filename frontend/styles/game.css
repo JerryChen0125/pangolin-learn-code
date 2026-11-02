@@ -790,7 +790,7 @@ body {
     width: 250px; 
     height: 250px; 
     /*  關鍵修改：用負的 margin-top 讓穿山甲往上浮出對話框外緣，形成破格的立體感 */
-    margin-top: -160px; 
+    margin-top: -160px;
     margin-bottom: 10px; 
     z-index: 2003; 
     transform: scale(0);
@@ -2821,20 +2821,21 @@ body.theme-dark .play-btn {
 .mascot-container .speech-bubble {
     position: absolute;
     bottom: calc(100% + 12px);
-    right: 0;
+    right: 90%;
+    transform: translateX(50%);
 
     width: max-content;
     margin: 0;
 
     white-space: nowrap;
     pointer-events: none;
-
-    /* 前 4.5 秒顯示，最後 0.5 秒淡出 */
-    animation: mascot-hint-hide 5s linear forwards;
+    opacity: 1;
+    visibility: visible;
+    animation: mascot-hint-hide 5s ease forwards;
 }
 
 @keyframes mascot-hint-hide {
-    0%, 90% {
+    0%, 85% {
         opacity: 1;
         visibility: visible;
     }
@@ -3059,3 +3060,248 @@ body.theme-dark .play-btn {
     transform: translateX(1px);
     box-shadow: none;
 }
+
+/* =====================================================
+   AI 穿山甲助教彈窗
+   奶茶 × 毛玻璃 × 地道風格
+   ===================================================== */
+/* 背景遮罩 */
+#galgame-overlay.galgame-overlay {
+    background: rgba(67, 57, 49, 0.32);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+
+/* 整個穿山甲助教框 */
+#galgame-overlay .galgame-dialog {
+    width: 88%;
+    max-width: 680px;
+
+    padding: 42px 46px 38px;
+
+    background:
+        linear-gradient(
+            145deg,
+            rgba(255, 253, 250, 0.96) 0%,
+            rgba(248, 242, 235, 0.96) 100%
+        );
+
+    border: 1px solid rgba(211, 190, 168, 0.8);
+
+    border-radius: 24px;
+
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+
+    box-shadow:
+        0 18px 45px rgba(82, 65, 50, 0.18),
+        inset 0 1px 0 rgba(255,255,255,0.9);
+
+    text-align: center;
+}
+
+/* 穿山甲動畫 */
+#galgame-overlay .galgame-mascot {
+    width: 210px;
+    height: 210px;
+
+    margin-top: -80px;
+    margin-bottom: 4px;
+
+    filter:
+        drop-shadow(0 10px 10px rgba(91, 72, 55, 0.15));
+}
+
+/* AI穿山甲助教 標題 */
+#galgame-overlay .dialog-name {
+    margin-bottom: 18px;
+
+    padding: 7px 20px;
+
+    background: rgba(236, 224, 211, 0.72);
+
+    border: 1px solid rgba(213, 192, 170, 0.7);
+
+    border-radius: 999px;
+
+    color: #795f49;
+
+    font-size: 1.35rem;
+    font-weight: 900;
+
+    text-shadow: none;
+
+    box-shadow: none;
+}
+
+/* 對話文字 */
+#galgame-overlay .dialog-text {
+    width: 100%;
+
+    margin-bottom: 26px;
+
+    padding: 4px 12px;
+
+    color: #5f5148;
+
+    font-size: 1.08rem;
+    font-weight: 700;
+
+    line-height: 1.8;
+}
+
+/* 按鈕區 */
+#galgame-overlay .dialog-choices {
+    gap: 14px;
+
+    margin-top: 6px;
+}
+
+/* 選項按鈕 */
+#galgame-overlay .choice-btn.unified-btn {
+    min-width: 185px;
+
+    padding: 12px 24px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #faf7f3 0%,
+            #eee3d7 100%
+        );
+
+    color: #705b49;
+
+    border: 1px solid #d6c0a8;
+
+    border-radius: 14px;
+
+    font-size: 1rem;
+    font-weight: 800;
+
+    box-shadow:
+        0 4px 0 #c4a98d,
+        0 8px 14px rgba(104, 82, 62, 0.10);
+
+    transition:
+        transform 0.18s ease,
+        box-shadow 0.18s ease,
+        background 0.18s ease;
+}
+
+/* Hover */
+#galgame-overlay .choice-btn.unified-btn:hover {
+    background:
+        linear-gradient(
+            180deg,
+            #eadfd4 0%,
+            #dbc8b6 100%
+        );
+
+    color: #584538;
+
+    border-color: #c3a589;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 6px 0 #b79a7e,
+        0 10px 18px rgba(104, 82, 62, 0.14);
+}
+
+/* 點擊 */
+#galgame-overlay .choice-btn.unified-btn:active {
+    transform: translateY(4px);
+
+    box-shadow:
+        0 0 0 transparent,
+        0 3px 8px rgba(104, 82, 62, 0.12);
+}
+
+/* 右上角 X */
+#galgame-overlay .close-dialog-btn {
+    top: 18px;
+    right: 22px;
+
+    width: 34px;
+    height: 34px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(239, 231, 223, 0.78);
+
+    border-radius: 50%;
+
+    color: #9a806a;
+
+    font-size: 18px;
+
+    transition:
+        background 0.2s ease,
+        color 0.2s ease,
+        transform 0.2s ease;
+}
+
+#galgame-overlay .close-dialog-btn:hover {
+    background: #e5d6c8;
+
+    color: #6f5947;
+
+    transform: rotate(90deg);
+}
+
+/* 右下角穿山甲小對話框 */
+.speech-bubble {
+    background: rgba(255, 253, 250, 0.94);
+
+    border: 1px solid #d8c2aa;
+
+    border-radius: 14px;
+
+    color: #725c49;
+
+    box-shadow:
+        0 5px 14px rgba(88, 68, 52, 0.12);
+
+    padding: 10px 15px;
+}
+
+/* 小三角形 */
+.speech-bubble::after {
+    border-color: #d8c2aa transparent transparent transparent;
+}
+
+/* 一般狀態：奶茶色 */
+#galgame-overlay .choice-btn.unified-btn {
+    background: linear-gradient(
+        180deg,
+        #FAF7F3 0%,
+        #EAD7C5 100%
+    );
+
+    color: #705B49;
+    border-color: #C9AD91;
+
+    box-shadow:
+        0 6px 0 #B89B80,
+        0 10px 15px rgba(104, 82, 62, 0.12);
+}
+
+/* 滑鼠移過去：鼠尾草綠 */
+#galgame-overlay .choice-btn.unified-btn:hover {
+    background: linear-gradient(
+        180deg,
+        #A9C69B 0%,
+        #78996B 100%
+    );
+
+    color: #FFFFFF;
+    border-color: #638657;
+
+    box-shadow:
+        0 9px 0 #55754B,
+        0 15px 20px rgba(85, 117, 75, 0.25);
+}
+

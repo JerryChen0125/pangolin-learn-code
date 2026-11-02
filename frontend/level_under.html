@@ -17,27 +17,29 @@
 <body>
     <div class="particles" id="particles-container"></div>
 
-    <!--  加入 back-btn 類別，並保留「返回地面」文字 -->
-    <a href="levels.html" class="home-btn back-btn">返回地面</a>
-
     <!-- 左側主題分類選單 -->
     <div class="label-filter-wrapper" id="label-filter-wrapper">
+
         <div class="label-panel-header">
-            <button
-                class="label-toggle-btn"
-                id="label-toggle-btn"
-                type="button"
-                aria-label="收合關卡選單"
-                aria-expanded="true"
-            >
-                ☰
-            </button>
-            <span class="label-panel-title">關卡選擇</span>
+
+            <!-- 返回鍵 -->
+            <a href="levels.html"
+            class="label-toggle-btn"
+            aria-label="返回地面"
+            title="返回地面"
+            style="text-decoration: none;">
+                ←
+            </a>
+
+            <!-- 標題 -->
+            <span class="label-panel-title">主題分類</span>
+
         </div>
 
         <div class="label-panel-divider"></div>
 
         <div class="label-filter-bar" id="label-filter-bar"></div>
+
     </div>
 
     <!--  右上角資源儀表板 (一體成型遊戲面板) -->
