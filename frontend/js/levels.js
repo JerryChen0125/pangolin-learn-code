@@ -171,8 +171,8 @@
             {
                 exp: 140,
                 path: 'assets/character/tree8.json',
-                width: 380,
-                height: 380,
+                width: 400,
+                height: 400,
                 offsetY: 51,
                 offsetX: 3
             },
@@ -180,8 +180,8 @@
             {
                 exp: 80,
                 path: 'assets/character/tree7.json',
-                width: 380,
-                height: 380,
+                width: 300,
+                height: 300,
                 offsetY: 21,
                 offsetX: 3
             },
