@@ -31,13 +31,20 @@ body {
 }
 #global-status-badges {
     position: absolute;
-    top: 25px;
-    right: 30px; 
+    right: 24px;
+    top: 50%;
+    transform: translateY(-50%);
     display: flex;
-    flex-direction: column; /* 改為上下排 */
-    align-items: flex-end;  /* 讓兩個標籤整齊靠右對齊 */
-    gap: 12px;
-    z-index: 100; 
+    align-items: center;
+    gap: 8px;
+    padding: 2px 10px;
+    z-index: 2;
+
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(240, 240, 240, 0.90);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(90, 80, 75, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 
 /* 將 shop-box 改為置中的毛玻璃卡片 */
@@ -67,6 +74,7 @@ body {
     padding: 25px 40px 20px 40px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.4); 
     pointer-events: auto;
+    position: relative;
 }
 
 .shop-title {
@@ -89,16 +97,17 @@ body {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 42px;
-    padding: 8px 18px;
+    min-height: 30px;
+    padding: 0 8px;
     color: #595552;
     font-size: clamp(12px, 1vw, 16px);
     font-weight: 800;
     white-space: nowrap;
-    background: rgba(255, 255, 255, 0.72);
-    border: 1px solid rgba(240, 240, 240, 0.90);
-    border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(90, 80, 75, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
 }
 
 .coin-icon { font-size: 15px; }
@@ -177,12 +186,12 @@ body {
     grid-template-columns: minmax(0, 1fr) 100px 120px;
     align-items: center;
     padding: 0 16px 15px 16px;
-    margin-bottom: 15px;
+    margin-bottom: 5px;
     color: #6f5a45;
     font-size: clamp(14px, 1.1vw, 16px);
     font-weight: 800;
     text-align: center;
-    border-bottom: 2px solid rgba(255, 255, 255, 0.55); /* 加上分隔底線 */
+    border-bottom: none; /* 加上分隔底線 */
 }
 
 .header-name {

@@ -14,21 +14,20 @@
     <!-- 左上角：獨立的返回按鈕 -->
     <a href="levels.html" class="back-btn" id="page-back-btn">❮</a>
 
-    <!-- 右上角：持有礦石與擁有肥料 (移到毛玻璃外部) -->
-    <div class="status-badges" id="global-status-badges">
-        <div class="points-badge">
-            持有礦石 <span class="coin-icon">💎</span> <span id="current-ores" class="points-value">0</span>
-        </div>
-        <div class="points-badge">
-            擁有肥料 <span class="coin-icon">💧</span> <span id="current-fertilizer" class="points-value">0</span>
-        </div>
-    </div>
-
     <!-- 毛玻璃主體 -->
     <div class="shop-box">
         <header class="shop-header">
             <!-- 標題置中 -->
             <h1 class="shop-title">櫻花商店</h1>
+            <!-- 把狀態區塊移到 header 裡 -->
+            <div class="status-badges" id="global-status-badges">
+                <div class="points-badge">
+                    持有礦石 <span class="coin-icon">💎</span> <span id="current-ores" class="points-value">0</span>
+                </div>
+                <div class="points-badge">
+                    擁有肥料 <span class="coin-icon">💧</span> <span id="current-fertilizer" class="points-value">0</span>
+                </div>
+            </div>
         </header>
 
         <div class="shop-body">
