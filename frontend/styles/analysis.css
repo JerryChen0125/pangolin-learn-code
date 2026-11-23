@@ -10,6 +10,7 @@
     --glass-bg: rgba(255, 255, 255, 0.75);
     --glass-border: rgba(255, 255, 255, 0.6);
     --shadow-soft: 0 8px 32px rgba(139, 109, 81, 0.15);
+    --accent-gold: #fbbf24;
 }
 
 body {
@@ -23,17 +24,8 @@ body {
     font-family: 'Nunito', 'Noto Sans TC', 'Huninn', sans-serif;
 }
 
-/* 讓背景稍微暗一點點，凸顯前景卡片 */
-.bg-overlay {
-    position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: rgba(255, 255, 255, 0.3);
-    backdrop-filter: blur(5px);
-    z-index: -1;
-}
-
 .dashboard-container {
-    max-width: 1000px;
+    max-width: 1200px;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
@@ -53,10 +45,6 @@ body {
     box-shadow: var(--shadow-soft);
     position: relative;
     transition: transform 0.3s ease, box-shadow 0.3s ease;
-}
-
-.glass-card:hover {
-    box-shadow: 0 12px 40px rgba(244, 114, 182, 0.2);
 }
 
 /* 標題與文字統一風格 */
@@ -80,16 +68,99 @@ body {
 
 .subtitle { color: var(--light-brown); font-weight: 600; margin-top: 5px; }
 
-/* 下拉選單美化 */
-.level-dropdown {
-    padding: 8px 15px;
-    border-radius: 20px;
+/* 左上角獨立返回鍵：捲動時固定在畫面左上 */
+#page-back-btn {
+    position: fixed;
+    top: 25px;
+    left: 30px;
+    z-index: 100;
+}
+
+/* =========================================
+   頁首：標題置中，下方是關卡切換膠囊
+   ========================================= */
+.header-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding-top: 22px;
+    padding-bottom: 22px;
+    text-align: center;
+}
+
+/* ‹ 第 N 關：關卡名稱 ▾ › 合成一顆膠囊 */
+.level-switcher {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px;
+    background: rgba(255, 255, 255, 0.95);
     border: 2px solid var(--primary-pink);
-    background: rgba(255,255,255,0.9);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(244, 114, 182, 0.18);
+}
+
+.level-nav-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--accent-pink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0 3px; /* ‹ › 字形偏低，往上補正 */
+    font-size: 1.4rem;
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.level-nav-btn:hover:not(:disabled) {
+    background: var(--accent-pink);
+    color: #fff;
+}
+
+.level-nav-btn:disabled {
+    color: #e5c7cf;
+    cursor: not-allowed;
+}
+
+/* 下拉選單：去掉瀏覽器預設外觀，改用自訂箭頭 */
+.level-dropdown {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 240px;
+    margin: 0 4px;
+    padding: 6px 34px 6px 18px;
+    border: none;
+    border-left: 1px solid rgba(244, 114, 182, 0.3);
+    border-right: 1px solid rgba(244, 114, 182, 0.3);
+    background-color: transparent;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23f472b6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
     color: var(--dark-brown);
-    font-weight: bold;
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 800;
+    text-align: center;
+    text-align-last: center;
     outline: none;
     cursor: pointer;
+}
+
+.level-dropdown:hover,
+.level-dropdown:focus-visible {
+    background-color: #fff5f8;
+}
+
+.level-dropdown option {
+    font-weight: 600;
+    text-align: left;
 }
 
 /* =========================================
@@ -101,30 +172,41 @@ body {
     gap: 20px;
 }
 
-/* 橫向時間軸容器 */
+.tm-header .subtitle { margin-bottom: 0; }
+
+/* 左：提交列表（直式，可用滾輪捲動）；右：程式碼與診斷 */
+.tm-body {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+/* 直式提交列表 */
 .timeline-container {
     display: flex;
-    flex-direction: row;
-    overflow-x: auto;
-    gap: 15px;
-    padding: 10px 5px 20px 5px;
-    border-bottom: 2px dashed rgba(244, 114, 182, 0.4);
+    flex-direction: column;
+    overflow-y: auto;
+    max-height: 560px;
+    gap: 10px;
+    padding: 4px 10px 4px 4px;
+    border-right: 2px dashed rgba(244, 114, 182, 0.4);
 }
 
 /* 隱藏醜醜的滾動條，改用精緻的設定 */
-.timeline-container::-webkit-scrollbar { height: 8px; }
+.timeline-container::-webkit-scrollbar { width: 8px; }
 .timeline-container::-webkit-scrollbar-track { background: rgba(255,255,255,0.5); border-radius: 10px; }
 .timeline-container::-webkit-scrollbar-thumb { background: var(--primary-pink); border-radius: 10px; }
 
 /* 橫向節點 */
 .timeline-item {
-    min-width: 130px;
+    flex-shrink: 0;
     cursor: pointer;
-    padding: 15px;
-    border-radius: 20px;
+    padding: 10px 14px;
+    border-radius: 16px;
     background: white;
     border: 2px solid transparent;
-    text-align: center;
+    text-align: left;
     box-shadow: 0 4px 10px rgba(0,0,0,0.05);
     transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -132,11 +214,11 @@ body {
 .timeline-item.error { border-color: #fca5a5; color: #b91c1c; }
 .timeline-item.success, .timeline-item.correct { border-color: #6ee7b7; color: #047857; }
 
-.timeline-item:hover { transform: translateY(-5px); }
+/* 直式列表不做位移，避免被捲動區裁切；用底色與陰影表示狀態 */
+.timeline-item:hover { background: #fff7fa; }
 .timeline-item.active {
     background: linear-gradient(135deg, #fff0f5, #ffe4e1);
     border-color: var(--accent-pink);
-    transform: translateY(-8px);
     box-shadow: 0 10px 20px rgba(244, 114, 182, 0.3);
 }
 
@@ -166,6 +248,12 @@ body {
 
 .status-tag { padding: 5px 15px; border-radius: 20px; font-weight: bold; }
 
+/* 診斷建議／提示文字：放在程式碼下方（通關時沒有回饋，程式碼位置才會一致） */
+.viewer-error-box {
+    margin-top: 15px;
+    color: var(--light-brown);
+}
+
 /* 程式碼呈現 - 柔和深色調 */
 .viewer-code-box {
     background: #2d3748; 
@@ -189,7 +277,7 @@ body {
     border-left: 8px solid #ef4444;
     padding: 20px;
     border-radius: 16px;
-    margin-top: 20px;
+    margin: 0;
     box-shadow: 0 8px 25px rgba(239, 68, 68, 0.15);
     animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
@@ -197,6 +285,12 @@ body {
 @keyframes popIn {
     0% { transform: scale(0.95) translateY(10px); opacity: 0; }
     100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.diag-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .diag-label {

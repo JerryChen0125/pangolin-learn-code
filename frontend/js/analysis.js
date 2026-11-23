@@ -2,6 +2,8 @@
 
 document.addEventListener("DOMContentLoaded", async () => {
     const levelSelect = document.getElementById('level-select');
+    const prevLevelBtn = document.getElementById('prev-level');
+    const nextLevelBtn = document.getElementById('next-level');
     const summaryEl = document.getElementById('ai-summary');
 
     let summaryRequestId = 0;
@@ -121,7 +123,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (row.average > 0) {
             const marker = document.createElement('div');
             marker.className = 'comparison-avg-marker';
-            marker.style.left = `${(row.average / maxValue) * 100}%`;
+            // 平均剛好是最大值時，標記不要凸出長條右端。
+            marker.style.left = `min(${(row.average / maxValue) * 100}%, calc(100% - 1.5px))`;
             marker.title = `同關平均 ${row.average} 次／人`;
             track.appendChild(marker);
         }
@@ -281,8 +284,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             const urlParams = new URLSearchParams(window.location.search);
             const initialLevel = urlParams.get('level') || (levels.length > 0 ? levels[0].id : 1);
             levelSelect.value = initialLevel;
+            updateLevelNav();
 
-            // 同步載入：溫馨建議 + 錯誤時光機
+            // 同步載入：溫馨建議 + 比較 + 錯誤時光機
             fetchAndRenderAnalysis(initialLevel);
             fetchAndRenderComparison(initialLevel);
             fetchAndRenderTimeline(initialLevel);
@@ -292,13 +296,36 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
-    levelSelect.addEventListener('change', (e) => {
-        const selectedLevel = e.target.value;
+    function loadSelectedLevel() {
+        const selectedLevel = levelSelect.value;
         window.history.pushState({}, '', `?level=${selectedLevel}`);
+        updateLevelNav();
         fetchAndRenderAnalysis(selectedLevel);
         fetchAndRenderComparison(selectedLevel);
         fetchAndRenderTimeline(selectedLevel);
-    });
+    }
+
+    // 第一關／最後一關時，對應的箭頭停用。
+    function updateLevelNav() {
+        const index = levelSelect.selectedIndex;
+        const count = levelSelect.options.length;
+        const hasLevel = index >= 0 && levelSelect.value !== '';
+        prevLevelBtn.disabled = !hasLevel || index <= 0;
+        nextLevelBtn.disabled = !hasLevel || index >= count - 1;
+    }
+
+    // 箭頭只是切換下拉選單的值，之後走和手動選擇相同的流程。
+    function stepLevel(offset) {
+        const target = levelSelect.selectedIndex + offset;
+        if (target < 0 || target >= levelSelect.options.length) return;
+        levelSelect.selectedIndex = target;
+        loadSelectedLevel();
+    }
+
+    levelSelect.addEventListener('change', loadSelectedLevel);
+    prevLevelBtn.addEventListener('click', () => stepLevel(-1));
+    nextLevelBtn.addEventListener('click', () => stepLevel(1));
+    updateLevelNav();
 
     // =========================================
     //  2. 錯誤時光機渲染邏輯
@@ -424,9 +451,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (listEl.lastChild) {
                 listEl.lastChild.click();
 
-                // timeline 是橫向捲動，因此使用 scrollLeft / scrollWidth。
+                // 提交列表是直式捲動，捲到最底（最新一筆）。
                 setTimeout(() => {
-                    listEl.scrollLeft = listEl.scrollWidth;
+                    listEl.scrollTop = listEl.scrollHeight;
                 }, 100);
             }
         } catch (error) {
@@ -439,7 +466,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     // =========================================
     async function fetchAndRenderAnalysis(levelId) {
         const requestId = ++summaryRequestId;
-        document.getElementById('display-level-id').textContent = levelId;
+        const levelIdEl = document.getElementById('display-level-id');
+        if (levelIdEl) levelIdEl.textContent = levelId;
         summaryEl.innerText = '穿山甲助教正在回顧你的解題紀錄...';
         try {
             const res = await fetch(`/api/user/analysis/${levelId}`, {

@@ -30,24 +30,50 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
             """
             cache_record = await conn.fetchrow(cache_query, uid, level_id)
 
+            # 第一次通關的時間；尚未通關為 None
+            first_pass_at = await conn.fetchval(
+                """
+                SELECT MIN(created_at) FROM submission_logs
+                WHERE user_id = $1
+                  AND level_id = $2
+                  AND status = 'correct'
+                """,
+                uid,
+                level_id
+            )
+
             if cache_record:
                 last_updated = cache_record['last_updated']
 
-                new_error_query = """
-                    SELECT COUNT(*) FROM submission_logs 
+                # 比較在 SQL 內做：last_updated 是 timestamp、created_at 是 timestamptz，
+                # 直接在 Python 比較會因時區型別不同而出錯。
+                change_query = """
+                    SELECT
+                        COUNT(*) FILTER (
+                            WHERE status = 'error'
+                              AND created_at > $3
+                        ) AS new_errors,
+
+                        -- 快取產生後才第一次通關 → 需要重新生成（改成恭喜通關的內容）。
+                        -- 只看「第一次」通關，之後重複通關不會一直重新呼叫 AI。
+                        COALESCE(
+                            MIN(created_at) FILTER (WHERE status = 'correct') > $3,
+                            FALSE
+                        ) AS passed_after_cache
+                    FROM submission_logs
                     WHERE user_id = $1
-                    AND level_id = $2
-                    AND status = 'error'
-                    AND created_at > $3
+                      AND level_id = $2
                 """
-                new_errors_count = await conn.fetchval(
-                    new_error_query,
+                changes = await conn.fetchrow(
+                    change_query,
                     uid,
                     level_id,
                     last_updated
                 )
+                new_errors_count = changes['new_errors']
+                passed_after_cache = changes['passed_after_cache']
 
-                if new_errors_count == 0:
+                if new_errors_count == 0 and not passed_after_cache:
                     cached_data = json.loads(cache_record['analysis_data'])
 
                     # 相容舊版快取，只回傳溫馨建議，不補查教材或回傳能力評分。
@@ -76,8 +102,15 @@ async def get_personal_learning_report(level_id: int, user_id: int = Depends(get
         latest_code = logs[0]['code']
         ast_report = analyze_c_code(latest_code)
 
+        pass_status = (
+            "學生已經通關這一關（以下是通關前後的失敗紀錄）。"
+            if first_pass_at is not None
+            else "學生尚未通關這一關。"
+        )
+
         system_prompt = ANALYSIS_SYSTEM_PROMPT.format(
             level_id=level_id,
+            pass_status=pass_status,
             error_history="\n".join([
                 f"- {l['error_message']}"
                 for l in logs

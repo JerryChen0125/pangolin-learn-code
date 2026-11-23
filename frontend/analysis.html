@@ -12,25 +12,20 @@
     
 </head>
 <body>
-    <div class="bg-overlay"></div>
+    <!-- 左上角：獨立的返回按鈕 -->
+    <a href="levels.html" class="back-btn" id="page-back-btn">❮</a>
 
     <div class="dashboard-container">
         <div class="glass-card header-box">
-            <a href="levels.html" class="back-btn">❮</a>
             <h1 class="magic-title">🌸 學習診斷報告 🌸</h1>
-            <p class="subtitle">回顧第 <span id="display-level-id" style="color: #f472b6; font-weight: bold;">--</span> 關的挑戰紀錄與學習建議</p>
-            
-            <div class="level-selector-wrapper">
-                <label for="level-select">切換關卡：</label>
-                <select id="level-select" class="level-dropdown">
+
+            <div class="level-switcher">
+                <button type="button" id="prev-level" class="level-nav-btn" aria-label="上一關" title="上一關">‹</button>
+                <select id="level-select" class="level-dropdown" aria-label="切換關卡">
                     <option value="">載入中...</option>
                 </select>
+                <button type="button" id="next-level" class="level-nav-btn" aria-label="下一關" title="下一關">›</button>
             </div>
-        </div>
-
-        <div class="glass-card ai-summary-box">
-            <h3 class="box-title">穿山甲助教的溫馨建議</h3>
-            <div id="ai-summary" class="ai-text">大腦正在回憶你的解題過程...</div>
         </div>
 
         <div class="glass-card comparison-box">
@@ -52,26 +47,33 @@
                     </div>
                 </div>
             </div>
-        </div>        
+        </div>
+
+        <div class="glass-card ai-summary-box">
+            <h3 class="box-title">穿山甲助教的溫馨建議</h3>
+            <div id="ai-summary" class="ai-text">大腦正在回憶你的解題過程...</div>
+        </div>
 
         <div class="glass-card time-machine-wrapper">
             <div class="tm-header">
                 <h2 class="box-title">闖關紀錄</h2>
-                <p class="subtitle">點擊時間節點，回顧當時的闖關紀錄</p>
+                <p class="subtitle">點擊左側的提交，回顧當時的程式碼與診斷</p>
             </div>
 
-            <div class="timeline-container" id="timeline-list">
+            <div class="tm-body">
+                <div class="timeline-container" id="timeline-list">
                 </div>
 
-            <div class="code-viewer-card">
-                <div class="viewer-header">
-                    <span id="viewer-time" class="time-badge">--:--:--</span>
-                    <span id="viewer-status-tag" class="status-tag">等待選取</span>
+                <div class="code-viewer-card">
+                    <div class="viewer-header">
+                        <span id="viewer-time" class="time-badge">--:--:--</span>
+                        <span id="viewer-status-tag" class="status-tag">等待選取</span>
+                    </div>
+                    <div id="viewer-code-display" class="viewer-code-box">
+                        <pre id="viewer-code-content"></pre>
+                    </div>
+                    <div id="viewer-error-msg" class="viewer-error-box">請選取左側的提交紀錄以查看詳情。</div>
                 </div>
-                <div id="viewer-code-display" class="viewer-code-box">
-                    <pre id="viewer-code-content"></pre>
-                </div>
-                <div id="viewer-error-msg" class="viewer-error-box">請選取上方的提交紀錄以查看詳情。</div>
             </div>
         </div>
 
