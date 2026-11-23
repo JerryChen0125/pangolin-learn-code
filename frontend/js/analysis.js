@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const summaryEl = document.getElementById('ai-summary');
 
     let summaryRequestId = 0;
+    let comparisonRequestId = 0;
 
     function formatSeconds(seconds) {
         if (seconds === null || seconds === undefined) {
@@ -19,7 +20,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `${minutes}:${String(secs).padStart(2, '0')}`;
     }
 
-    function createComparisonBars(container, title, userValue, groupValue, formatter) {
+    // 0 不畫長條；大於 0 但比例很小時至少留 3px，才看得到。
+    function barWidth(value, maxValue) {
+        const numeric = Number(value) || 0;
+        if (numeric <= 0) return '0';
+        return `max(3px, ${(numeric / maxValue) * 100}%)`;
+    }
+
+    function isMissing(value) {
+        return value === null || value === undefined || Number.isNaN(Number(value));
+    }
+
+    // rows: [{ label, value, type }]；value 為 null 代表沒有資料，顯示「暫無資料」且不畫長條。
+    function createComparisonBars(container, title, rows, formatter) {
         const section = document.createElement('div');
         section.className = 'comparison-metric';
 
@@ -29,31 +42,14 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         section.appendChild(metricTitle);
 
-        const numericUser = Number(userValue) || 0;
-        const numericGroup = Number(groupValue) || 0;
-
         const maxValue = Math.max(
-            numericUser,
-            numericGroup,
+            ...rows.map(row => (isMissing(row.value) ? 0 : Number(row.value))),
             1
         );
 
-        const rows = [
-            {
-                label: '你',
-                value: numericUser,
-                display: formatter(userValue),
-                type: 'user'
-            },
-            {
-                label: '同關中位數',
-                value: numericGroup,
-                display: formatter(groupValue),
-                type: 'group'
-            }
-        ];
-
         rows.forEach(row => {
+            const missing = isMissing(row.value);
+
             const barRow = document.createElement('div');
             barRow.className = 'comparison-bar-row';
 
@@ -66,14 +62,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const fill = document.createElement('div');
             fill.className = `comparison-bar-fill ${row.type}`;
-
-            fill.style.width = `${(row.value / maxValue) * 100}%`;
+            fill.style.width = missing ? '0' : barWidth(row.value, maxValue);
 
             track.appendChild(fill);
 
             const value = document.createElement('span');
             value.className = 'comparison-bar-value';
-            value.textContent = row.display;
+            value.textContent = missing ? '暫無資料' : formatter(row.value);
 
             barRow.append(label, track, value);
             section.appendChild(barRow);
@@ -82,67 +77,56 @@ document.addEventListener("DOMContentLoaded", async () => {
         container.appendChild(section);
     }
 
-    function createErrorComparison(
-        container,
-        title,
-        userValue,
-        averageValue
-    ) {
+    function createCaption(text) {
+        const caption = document.createElement('div');
+        caption.className = 'comparison-caption';
+        caption.textContent = text;
+        return caption;
+    }
+
+    // 錯誤類型：一種錯誤只畫一條。
+    // 粉色長條 = 你的次數，直線標記 = 同關平均的位置。
+    function createErrorBullet(container, row, maxValue) {
         const section = document.createElement('div');
-        section.className = 'comparison-metric';
+        section.className = 'comparison-metric error-metric';
 
-        const metricTitle = document.createElement('div');
-        metricTitle.className = 'comparison-metric-title';
-        metricTitle.textContent = title;
+        const header = document.createElement('div');
+        header.className = 'error-metric-header';
 
-        section.appendChild(metricTitle);
+        const title = document.createElement('span');
+        title.className = 'comparison-metric-title';
+        title.textContent = row.label;
 
-        const maxValue = Math.max(
-            Number(userValue) || 0,
-            Number(averageValue) || 0,
-            1
-        );
+        const values = document.createElement('span');
+        values.className = 'error-metric-values';
 
-        const rows = [
-            {
-                label: '你',
-                value: Number(userValue) || 0,
-                display: `${userValue} 次`,
-                type: 'user'
-            },
-            {
-                label: '同關平均',
-                value: Number(averageValue) || 0,
-                display: `${averageValue} 次`,
-                type: 'group'
-            }
-        ];
+        const userText = document.createElement('strong');
+        userText.textContent = `你 ${row.user} 次`;
 
-        rows.forEach(row => {
-            const barRow = document.createElement('div');
-            barRow.className = 'comparison-bar-row';
+        const averageText = document.createElement('span');
+        averageText.className = 'error-metric-average';
+        averageText.textContent = `平均 ${row.average} 次／人`;
 
-            const label = document.createElement('span');
-            label.className = 'comparison-bar-label';
-            label.textContent = row.label;
+        values.append(userText, averageText);
+        header.append(title, values);
 
-            const track = document.createElement('div');
-            track.className = 'comparison-bar-track';
+        const track = document.createElement('div');
+        track.className = 'comparison-bar-track has-marker';
 
-            const fill = document.createElement('div');
-            fill.className = `comparison-bar-fill ${row.type}`;
-            fill.style.width = `${(row.value / maxValue) * 100}%`;
+        const fill = document.createElement('div');
+        fill.className = 'comparison-bar-fill user';
+        fill.style.width = barWidth(row.user, maxValue);
+        track.appendChild(fill);
 
-            track.appendChild(fill);
+        if (row.average > 0) {
+            const marker = document.createElement('div');
+            marker.className = 'comparison-avg-marker';
+            marker.style.left = `${(row.average / maxValue) * 100}%`;
+            marker.title = `同關平均 ${row.average} 次／人`;
+            track.appendChild(marker);
+        }
 
-            const value = document.createElement('span');
-            value.className = 'comparison-bar-value';
-            value.textContent = row.display;
-
-            barRow.append(label, track, value);
-            section.appendChild(barRow);
-        });
-
+        section.append(header, track);
         container.appendChild(section);
     }
 
@@ -151,6 +135,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         const errorEl = document.getElementById('error-comparison-chart');
 
         if (!performanceEl || !errorEl) return;
+
+        const requestId = ++comparisonRequestId;
 
         performanceEl.textContent = '統計資料載入中...';
         errorEl.textContent = '統計資料載入中...';
@@ -166,28 +152,38 @@ document.addEventListener("DOMContentLoaded", async () => {
 
             const data = await res.json();
 
+            // 快速切換關卡時，忽略舊關卡較晚回來的結果。
+            if (requestId !== comparisonRequestId) return;
+
             performanceEl.replaceChildren();
             errorEl.replaceChildren();
 
             // =========================================
             // 本關表現
             // =========================================
+            const perf = data.performance;
+            const timesText = value => `${value} 次`;
+
+            // 中位數只統計「已通關」玩家，未通關時你的數字是目前累積次數，
+            // 因此標示清楚比較對象，避免誤以為是同一種指標。
             createComparisonBars(
                 performanceEl,
-                data.passed
-                    ? '通關前嘗試次數'
-                    : '目前嘗試次數',
-                data.performance.user_attempts,
-                data.performance.median_attempts,
-                value => `${value} 次`
+                data.passed ? '通關前嘗試次數' : '目前嘗試次數（尚未通關）',
+                [
+                    { label: '你', value: perf.user_attempts, type: 'user' },
+                    { label: '通關玩家中位數', value: perf.median_attempts, type: 'group' }
+                ],
+                timesText
             );
 
             if (data.passed) {
                 createComparisonBars(
                     performanceEl,
                     '最佳通關時間',
-                    data.performance.user_best_time,
-                    data.performance.median_best_time,
+                    [
+                        { label: '你', value: perf.user_best_time, type: 'user' },
+                        { label: '通關玩家中位數', value: perf.median_best_time, type: 'group' }
+                    ],
                     formatSeconds
                 );
             } else {
@@ -197,6 +193,10 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                 performanceEl.appendChild(message);
             }
+
+            performanceEl.prepend(
+                createCaption(`共 ${perf.player_count} 位玩家通關此關・數值越低越好`)
+            );
 
             // =========================================
             // 錯誤類型
@@ -208,21 +208,48 @@ document.addEventListener("DOMContentLoaded", async () => {
                 ['執行逾時', 'time_limit_exceeded']
             ];
 
-            errorTypes.forEach(([label, key]) => {
-                createErrorComparison(
-                    errorEl,
-                    label,
-                    data.errors.user[key],
-                    data.errors.average[key]
-                );
+            errorEl.append(
+                createCaption(`平均值以 ${data.errors.player_count} 位挑戰過此關的玩家計算`)
+            );
+
+            const errorRows = errorTypes.map(([label, key]) => ({
+                label,
+                user: Number(data.errors.user[key]) || 0,
+                average: Number(data.errors.average[key]) || 0
+            }));
+
+            // 你和其他人都沒遇過的類型收成一行，不另外畫長條。
+            const shownRows = errorRows.filter(row => row.user > 0 || row.average > 0);
+            const hiddenLabels = errorRows
+                .filter(row => row.user === 0 && row.average === 0)
+                .map(row => row.label);
+
+            // 所有類型共用同一個比例尺，各列長度才能互相比較。
+            const errorMax = Math.max(
+                ...shownRows.flatMap(row => [row.user, row.average]),
+                1
+            );
+
+            shownRows.forEach(row => {
+                createErrorBullet(errorEl, row, errorMax);
             });
 
-                    } catch (error) {
-                        console.error('比較資料載入失敗:', error);
-                        performanceEl.textContent = '暫時無法載入比較資料。';
-                        errorEl.textContent = '暫時無法載入比較資料。';
-                    }
-                }
+            if (hiddenLabels.length > 0) {
+                const clean = document.createElement('div');
+                clean.className = 'comparison-clean';
+                clean.textContent = hiddenLabels.length === errorRows.length
+                    ? '✨ 這關大家都沒有遇到這些錯誤'
+                    : `✨ 你和其他人都沒遇過：${hiddenLabels.join('、')}`;
+                errorEl.appendChild(clean);
+            }
+
+        } catch (error) {
+            console.error('比較資料載入失敗:', error);
+            if (requestId !== comparisonRequestId) return;
+            performanceEl.textContent = '暫時無法載入比較資料。';
+            errorEl.textContent = '暫時無法載入比較資料。';
+        }
+    }
 
     // =========================================
     //  1. 初始化下拉選單

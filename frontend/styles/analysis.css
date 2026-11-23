@@ -245,7 +245,7 @@ body {
 
 .comparison-bar-row {
     display: grid;
-    grid-template-columns: 85px 1fr 65px;
+    grid-template-columns: 110px 1fr 65px;
     gap: 10px;
     align-items: center;
     margin: 8px 0;
@@ -266,7 +266,6 @@ body {
 
 .comparison-bar-fill {
     height: 100%;
-    min-width: 3px;
     border-radius: 999px;
     transition: width 0.5s ease;
 }
@@ -286,6 +285,71 @@ body {
     white-space: nowrap;
 }
 
+/* 人數說明：小字放在面板標題下方 */
+.comparison-caption {
+    margin: -12px 0 16px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--light-brown);
+    opacity: 0.85;
+}
+
+/* 錯誤類型：一列一條，粉色長條 = 你，直線 = 同關平均 */
+.error-metric {
+    margin-bottom: 18px;
+}
+
+.error-metric-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.error-metric-header .comparison-metric-title {
+    margin-bottom: 0;
+}
+
+.error-metric-values {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+.error-metric-average {
+    font-size: 0.8rem;
+    color: var(--light-brown);
+}
+
+.comparison-bar-track.has-marker {
+    position: relative;
+    overflow: visible;
+}
+
+.comparison-avg-marker {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 3px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: var(--dark-brown);
+    opacity: 0.7;
+}
+
+.comparison-clean {
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(214, 185, 140, 0.15);
+    color: var(--light-brown);
+    font-size: 0.85rem;
+    text-align: center;
+    line-height: 1.5;
+}
+
 .comparison-empty,
 .comparison-loading,
 .comparison-note {
@@ -301,6 +365,6 @@ body {
     }
 
     .comparison-bar-row {
-        grid-template-columns: 75px 1fr 60px;
+        grid-template-columns: 100px 1fr 60px;
     }
 }

@@ -629,6 +629,34 @@ async def get_level_timeline(
             detail="取得紀錄失敗"
         )
 
+# 舊 submission 的 result_type 可能是 NULL（只有該玩家打開時光機時才會補寫），
+# 統計時用和 _infer_legacy_result_type 相同的規則即時推斷，避免錯誤次數被低估。
+EFFECTIVE_RESULT_TYPE_SQL = """
+    COALESCE(
+        {p}result_type,
+        CASE
+            WHEN {p}status = 'correct' THEN 'accepted'
+            WHEN {p}error_message LIKE '%安全攔截%'
+              OR {p}error_message LIKE '%Security Violation%' THEN 'security_violation'
+            WHEN {p}error_message LIKE '%編譯超時%' THEN 'compile_timeout'
+            WHEN {p}error_message LIKE '%編譯錯誤%'
+              OR {p}error_message LIKE '%Compile Error%' THEN 'compile_error'
+            WHEN {p}error_message LIKE '%執行時期錯誤%'
+              OR {p}error_message LIKE '%Runtime Error%' THEN 'runtime_error'
+            WHEN {p}error_message LIKE '%答案錯誤%'
+              OR {p}error_message LIKE '%Wrong Answer%' THEN 'wrong_answer'
+            WHEN {p}error_message LIKE '%執行逾時%'
+              OR {p}error_message LIKE '%Time Limit Exceeded%' THEN 'time_limit_exceeded'
+            ELSE 'system_error'
+        END
+    )
+"""
+
+
+def _effective_result_type(prefix: str = "") -> str:
+    return EFFECTIVE_RESULT_TYPE_SQL.replace("{p}", prefix)
+
+
 @router.get("/api/user/comparison/{level_id}")
 async def get_level_comparison(
     level_id: int,
@@ -755,27 +783,31 @@ async def get_level_comparison(
             # ==========================================
 
             user_errors = await conn.fetchrow(
-                """
+                f"""
+                WITH typed AS (
+                    SELECT {_effective_result_type()} AS rt
+                    FROM submission_logs
+                    WHERE user_id = $1
+                      AND level_id = $2
+                )
                 SELECT
                     COUNT(*) FILTER (
-                        WHERE result_type = 'compile_error'
+                        WHERE rt = 'compile_error'
                     ) AS compile_error,
 
                     COUNT(*) FILTER (
-                        WHERE result_type = 'wrong_answer'
+                        WHERE rt = 'wrong_answer'
                     ) AS wrong_answer,
 
                     COUNT(*) FILTER (
-                        WHERE result_type = 'runtime_error'
+                        WHERE rt = 'runtime_error'
                     ) AS runtime_error,
 
                     COUNT(*) FILTER (
-                        WHERE result_type = 'time_limit_exceeded'
+                        WHERE rt = 'time_limit_exceeded'
                     ) AS time_limit_exceeded
 
-                FROM submission_logs
-                WHERE user_id = $1
-                  AND level_id = $2
+                FROM typed
                 """,
                 user_id,
                 level_id
@@ -790,39 +822,24 @@ async def get_level_comparison(
             # ==========================================
 
             group_errors = await conn.fetchrow(
-                """
-                WITH participants AS (
-                    SELECT DISTINCT user_id
+                f"""
+                WITH typed AS (
+                    -- 參與者 = 這關有任何提交的玩家；沒發生某錯誤的玩家計為 0
+                    SELECT
+                        user_id,
+                        {_effective_result_type()} AS rt
                     FROM submission_logs
                     WHERE level_id = $1
                 ),
                 error_counts AS (
                     SELECT
-                        p.user_id,
-
-                        COUNT(s.submission_id) FILTER (
-                            WHERE s.result_type = 'compile_error'
-                        ) AS compile_error,
-
-                        COUNT(s.submission_id) FILTER (
-                            WHERE s.result_type = 'wrong_answer'
-                        ) AS wrong_answer,
-
-                        COUNT(s.submission_id) FILTER (
-                            WHERE s.result_type = 'runtime_error'
-                        ) AS runtime_error,
-
-                        COUNT(s.submission_id) FILTER (
-                            WHERE s.result_type = 'time_limit_exceeded'
-                        ) AS time_limit_exceeded
-
-                    FROM participants p
-
-                    LEFT JOIN submission_logs s
-                      ON s.user_id = p.user_id
-                     AND s.level_id = $1
-
-                    GROUP BY p.user_id
+                        user_id,
+                        COUNT(*) FILTER (WHERE rt = 'compile_error') AS compile_error,
+                        COUNT(*) FILTER (WHERE rt = 'wrong_answer') AS wrong_answer,
+                        COUNT(*) FILTER (WHERE rt = 'runtime_error') AS runtime_error,
+                        COUNT(*) FILTER (WHERE rt = 'time_limit_exceeded') AS time_limit_exceeded
+                    FROM typed
+                    GROUP BY user_id
                 )
 
                 SELECT
