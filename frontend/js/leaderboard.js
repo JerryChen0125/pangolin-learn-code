@@ -16,21 +16,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // =========================================
     // 智慧判斷返回按鈕：未登入回首頁，已登入回關卡頁
+    // 改為點擊時即時向 /api/user/profile 確認登入狀態，
+    // 不再依賴排行榜的 current_user（admin / 無花瓣帳號會是 null）
     // =========================================
-    //  使用 *= 進行模糊比對，無論 HTML 寫 ./levels.html 還是 levels.html 都能抓到！
-    //  新增：一併處理 <button onclick="..."> 的情況
     const backBtns = document.querySelectorAll('a[href*="levels.html"], .back-btn, .back-button, button[onclick*="levels.html"]');
     backBtns.forEach(btn => {
-        // 為了確保萬無一失，如果按鈕上有 onclick 屬性，先把它移除
         if (btn.hasAttribute('onclick')) {
             btn.removeAttribute('onclick');
         }
 
-        btn.addEventListener('click', (e) => {
-            e.preventDefault(); // 阻止 <a> 標籤的預設跳轉行為
+        btn.addEventListener('click', async (e) => {
+            e.preventDefault();
+
+            // 排行榜 API 已確認登入，直接走
             if (isLoggedIn) {
                 window.location.href = "levels.html";
-            } else {
+                return;
+            }
+
+            // 否則即時確認一次 session
+            try {
+                const res = await fetch('/api/user/profile', { credentials: 'include' });
+                window.location.href = res.ok ? "levels.html" : "index.html";
+            } catch (err) {
                 window.location.href = "index.html";
             }
         });
