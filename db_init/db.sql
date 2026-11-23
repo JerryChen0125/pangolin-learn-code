@@ -385,7 +385,13 @@ INSERT INTO level (title, description, difficulty, label, petals, pass_crystal, 
 ('使用浮點數','使用浮點數運算','easy','basic concept',10,5,2,TRUE,'C','輸入','輸出'),
 ('資料型態轉換','使用資料型態轉換','easy','basic concept',10,5,2,TRUE,'C','輸入','輸出'),
 ('猜數字','猜一個1到100之間的數字','easy','flow control',10,5,2,TRUE,'C','輸入','輸出'),
-('計算閏年','輸入年份，判斷是否為閏年','easy','flow control',10,5,2,TRUE,'C','輸入','輸出');
+('計算閏年','輸入年份，判斷是否為閏年','easy','flow control',10,5,2,TRUE,'C','輸入','輸出'),
+-- 指標
+('穿山甲找數字',E'給定兩個整數 a、b，以及一個選擇代號 c 和變化量 k。\n請根據 c 的值，讓指標 ptr 指向指定的變數，再透過指標將該變數的值增加 k。\n當 c = 1，指標指向 a。\n當 c = 2，指標指向 b。\n最後輸出修改後的 a 與 b。','easy','pointer',10,5,2,TRUE,'C','輸入','輸出'),
+('穿山甲找數字',E'給定兩個整數 a、b，以及一個選擇代號 c 和變化量 k。\n請根據 c 的值，讓指標 ptr 指向指定的變數，再透過指標將該變數的值增加 k。\n當 c = 1，指標指向 a。\n當 c = 2，指標指向 b。\n最後輸出修改後的 a 與 b。','easy','pointer',10,5,2,TRUE,'C','輸入','輸出'),
+('穿山甲找數字',E'給定兩個整數 a、b，以及一個選擇代號 c 和變化量 k。\n請根據 c 的值，讓指標 ptr 指向指定的變數，再透過指標將該變數的值增加 k。\n當 c = 1，指標指向 a。\n當 c = 2，指標指向 b。\n最後輸出修改後的 a 與 b。','easy','pointer',10,5,2,TRUE,'C','輸入','輸出'),
+('穿山甲找數字',E'給定兩個整數 a、b，以及一個選擇代號 c 和變化量 k。\n請根據 c 的值，讓指標 ptr 指向指定的變數，再透過指標將該變數的值增加 k。\n當 c = 1，指標指向 a。\n當 c = 2，指標指向 b。\n最後輸出修改後的 a 與 b。','easy','pointer',10,5,2,TRUE,'C','輸入','輸出'),
+('穿山甲找數字',E'給定兩個整數 a、b，以及一個選擇代號 c 和變化量 k。\n請根據 c 的值，讓指標 ptr 指向指定的變數，再透過指標將該變數的值增加 k。\n當 c = 1，指標指向 a。\n當 c = 2，指標指向 b。\n最後輸出修改後的 a 與 b。','easy','pointer',10,5,2,TRUE,'C','輸入','輸出');
 -- # 測資表資料
 INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES 
 -- (1, 'world', 'hello, world', FALSE),
@@ -534,7 +540,16 @@ INSERT INTO testcases (level_id, input_data, output_data, is_hidden) VALUES
 (37, '', '', FALSE),
 (38, '', '', FALSE),
 (39, '', '', FALSE),
-(40, '', '', FALSE);
+(40, '', '', FALSE),
+-- 指標
+(41, E'10\n20\n1\n5', '15 20', FALSE),
+(41, E'10\n20\n2\n-7', '10 13', FALSE),
+(41, E'-4\n9\n1\n10', '6 9', TRUE),
+(41, E'50\n60\n1\n0', '50 60', TRUE),
+(42, '', '', FALSE),
+(43, '', '', FALSE),
+(44, '', '', FALSE),
+(45, '', '', FALSE);
 -- # 商店表資料
 INSERT INTO shop (good_name, goods_price, goods_info) VALUES 
 ('普通肥料', 10, '單價為10礦石，可以增加樹苗的培養進度。');
