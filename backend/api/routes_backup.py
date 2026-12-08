@@ -4,6 +4,7 @@ import json
 import asyncio
 import subprocess
 from datetime import datetime
+from urllib.parse import urlparse, unquote
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from api.routes_admin import get_current_admin
@@ -47,12 +48,28 @@ def save_config(config):
     with open(CONFIG_FILE, "w") as f:
         json.dump(config, f)
 
+def pg_env():
+    """把 DATABASE_URL 拆成 libpq 的環境變數 (PGHOST、PGPASSWORD...) 交給 pg_dump / psql。
+
+    連線資訊 (含密碼) 不再放在指令參數上，避免被 `ps` 等工具看到。
+    """
+    url = urlparse(DB_URL or "")
+    env = os.environ.copy()
+    env.update({
+        "PGHOST": url.hostname or "localhost",
+        "PGPORT": str(url.port or 5432),
+        "PGUSER": unquote(url.username or ""),
+        "PGPASSWORD": unquote(url.password or ""),
+        "PGDATABASE": unquote(url.path.lstrip("/")),
+    })
+    return env
+
 def execute_backup(filename_prefix="backup_manual"):
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     filepath = os.path.join(BACKUP_DIR, f"{filename_prefix}_{timestamp}.sql")
     
-    cmd = ["pg_dump", "-d", DB_URL, "-c", "-f", filepath]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    cmd = ["pg_dump", "-c", "-f", filepath]
+    result = subprocess.run(cmd, capture_output=True, text=True, env=pg_env())
     
     if result.returncode != 0:
         raise Exception(f"Backup failed: {result.stderr}")
@@ -119,8 +136,8 @@ async def restore_backup(req: RestoreRequest, admin_id: int = Depends(get_curren
         await close_async_pool()
         
         # 執行 psql 進行還原
-        cmd = ["psql", "-d", DB_URL, "-f", filepath]
-        result = subprocess.run(cmd, capture_output=True, text=True)
+        cmd = ["psql", "-f", filepath]
+        result = subprocess.run(cmd, capture_output=True, text=True, env=pg_env())
         
         #  還原結束，重新啟動連線池
         print("資料庫還原完成，正在重新啟動連線池...")
