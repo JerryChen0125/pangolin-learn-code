@@ -15,12 +15,16 @@ RUN apt-get update && \
 # 先複製 requirements.txt 以利用 Docker 快取機制
 COPY requirements.txt .
 
-# 先從 PyTorch 官方 CPU 套件來源安裝 CPU 版 torch，
-# 避免 pip 從 PyPI 抓 CUDA 版 (會多出好幾 GB)。
+# 先安裝 CPU 版 torch (2.11.0+cpu)，避免 pip 從 PyPI 抓 CUDA 版 (會多出好幾 GB)。
+# torch 本體從 PyTorch CPU 來源下載；它的相依套件 (typing-extensions 等) 從 PyPI 下載，
+# 因為 PyTorch 來源上的部分相依套件 metadata 有問題，單獨使用會安裝失敗。
 # 之後安裝 requirements.txt 時，torch==2.11.0 已被 2.11.0+cpu 滿足，不會重裝。
 RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu && \
-    pip install -r requirements.txt
+    pip install "torch==2.11.0+cpu" \
+        --index-url https://download.pytorch.org/whl/cpu \
+        --extra-index-url https://pypi.org/simple && \
+    pip install -r requirements.txt && \
+    python -c "import torch; assert not torch.cuda.is_available() and '+cpu' in torch.__version__, torch.__version__; print('torch', torch.__version__)"
 
 # 複製後端所有程式碼
 COPY . .
