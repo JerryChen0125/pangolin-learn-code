@@ -1,5 +1,6 @@
 # backend/Dockerfile
-FROM python:3.10-slim
+# Python 3.10 已於 2026/10 停止維護 (EOL)，不再有安全性修補，改用 3.11 (維護到 2027/10)
+FROM python:3.11-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

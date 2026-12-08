@@ -1,6 +1,9 @@
 # frontend/Dockerfile
 FROM nginx:alpine
 
+# 套用 Alpine 最新的安全性更新 (例如 zlib CVE-2026-4738)，不必等官方 nginx image 重新發佈
+RUN apk upgrade --no-cache
+
 # 將自訂的 Nginx 設定檔覆蓋進容器中
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 

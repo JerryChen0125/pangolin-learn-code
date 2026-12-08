@@ -14,7 +14,7 @@ numpy<2.0.0
 websockets==16.0
 pycparser==2.21
 chromadb==0.4.24         # 本地向量資料庫
-sentence-transformers==5.4.1    # 負責將文字轉為向量的模型工具
+sentence-transformers==5.6.0    # 負責將文字轉為向量的模型工具 (5.6.0 修補 GHSA-jhr6-gm9c-rqjv)
 langchain-text-splitters==1.1.2 # 專門處理 Markdown 的切片器
 torch==2.11.0
 requests==2.33.0
