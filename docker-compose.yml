@@ -42,6 +42,8 @@ services:
       context: ./backend
     container_name: pangolin_backend
     restart: always
+    # 本機開發保留熱重載；k3s 部署時使用 Dockerfile 的 CMD (不含 --reload)
+    command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
     ports:
       - "5000:5000"
     environment:

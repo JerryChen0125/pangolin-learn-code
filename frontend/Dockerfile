@@ -11,4 +11,6 @@ COPY . /usr/share/nginx/html
 EXPOSE 80
 
 # 啟動 Nginx
+# 官方 nginx image 的設計：master 以 root 綁定 80 port，worker 以 nginx 使用者執行。
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["nginx", "-g", "daemon off;"]

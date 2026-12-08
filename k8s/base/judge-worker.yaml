@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: judge-worker
+spec:
+  selector:
+    app: judge-worker
+  ports:
+    - name: http
+      port: 5001
+      targetPort: 5001
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: judge-worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: judge-worker
+  template:
+    metadata:
+      labels:
+        app: judge-worker
+    spec:
+      # 判題機不需要 Kubernetes API 權限
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: judge-worker
+          image: pangolin-judge-worker
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5001
+          env:
+            - name: TZ
+              value: Asia/Taipei
+          readinessProbe:
+            tcpSocket: { port: 5001 }
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 5001 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          # 與 docker-compose 相同：最多半顆 CPU、512MB，防止無窮迴圈或記憶體炸彈
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }

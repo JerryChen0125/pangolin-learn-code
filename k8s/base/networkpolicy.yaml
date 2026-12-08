@@ -1,0 +1,45 @@
+# 取代 docker-compose 的 judge_net (internal: true)：
+# 判題機只接受 backend 的連線，而且完全不能對外 (連 DNS 都不行)。
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: judge-worker-isolation
+spec:
+  podSelector:
+    matchLabels:
+      app: judge-worker
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: backend
+      ports:
+        - protocol: TCP
+          port: 5001
+  egress: []
+---
+# 資料庫只允許 backend 與 pgAdmin 連線
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-access
+spec:
+  podSelector:
+    matchLabels:
+      app: db
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: backend
+        - podSelector:
+            matchLabels:
+              app: pgadmin
+      ports:
+        - protocol: TCP
+          port: 5432

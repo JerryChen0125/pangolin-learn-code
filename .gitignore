@@ -56,3 +56,6 @@ qdrant_storage/
 # 忽略 ChromaDB 
 pangolin_vdb/
 knowledge/
+
+# pytest
+.pytest_cache/

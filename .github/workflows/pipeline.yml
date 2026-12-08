@@ -1,0 +1,646 @@
+# ==================================================================
+# Pangolin Learn Code — CI/CD Pipeline
+#
+# 觸發：分支合併 (push) 到 main，或在 Actions 頁面手動執行
+#
+#   static-analysis ─┐                         ┌─ (報告) codeql
+#   unit-test ───────┼─> build ─> test-deploy ─> deploy-production
+#                    │   (GHCR)   (cicd-test     (正式 VM，需設定
+#   codeql / fossa ──┘ 只出報告     VM 的 k3s)     PROD_DEPLOY_ENABLED)
+#
+# 會擋住上線的檢查：
+#   Semgrep ERROR、k8s manifest 驗證、pytest、image build、
+#   Grype Critical (有修補版本者)、部署/smoke test、判題機網路隔離、ZAP FAIL
+# 只出報告不擋：Biome、Hadolint、Semgrep WARNING 以下、CodeQL、FOSSA、ZAP WARN
+# ==================================================================
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PREFIX: ghcr.io/jerrychen0125/pangolin-learn-code
+
+jobs:
+  # ----------------------------------------------------------------
+  # 1. 靜態分析 (GitHub 雲端 runner)
+  # ----------------------------------------------------------------
+  static-analysis:
+    name: Static Analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Semgrep (SAST)
+        id: semgrep
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" --version
+
+          set +e
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan \
+            --config p/python \
+            --config p/javascript \
+            --config p/dockerfile \
+            --config p/secrets \
+            --metrics off \
+            --exclude tests \
+            --exclude frontend/assets \
+            --json --output semgrep-report.json \
+            .
+          set -e
+
+          if [ ! -s semgrep-report.json ]; then
+            echo "Semgrep 沒有產生報告，視為工具錯誤"
+            exit 1
+          fi
+
+          TOTAL=$(jq '.results | length' semgrep-report.json)
+          ERRORS=$(jq '[.results[] | select(.extra.severity == "ERROR")] | length' semgrep-report.json)
+          echo "total=${TOTAL}"   >> "$GITHUB_OUTPUT"
+          echo "errors=${ERRORS}" >> "$GITHUB_OUTPUT"
+
+          echo "Semgrep 發現 ${TOTAL} 筆，其中 ERROR ${ERRORS} 筆："
+          jq -r '.results[] | "[\(.extra.severity)] \(.path):\(.start.line)  \(.check_id)"' semgrep-report.json || true
+
+          [ "${ERRORS}" -eq 0 ]
+
+      - name: Hadolint (Dockerfile lint)
+        id: hadolint
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          status=0
+          : > hadolint-report.txt
+          for f in backend/Dockerfile judge_worker/Dockerfile frontend/Dockerfile; do
+            echo "### ${f}" | tee -a hadolint-report.txt
+            docker run --rm -i hadolint/hadolint:v2.12.0 < "${f}" 2>&1 | tee -a hadolint-report.txt || status=1
+          done
+          exit "${status}"
+
+      - name: Setup Biome
+        uses: biomejs/setup-biome@v2
+        with:
+          version: latest
+
+      - name: Biome (frontend JS lint)
+        id: biome
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          biome lint --reporter=github frontend/js 2>&1 | tee biome-report.txt
+
+      - name: Validate k8s manifests (kustomize + kubeconform)
+        id: k8s
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          sed -i 's/__NAMESPACE__/ci-validate/; s/__IMAGE_TAG__/validate/g' k8s/overlays/test/kustomization.yaml
+          sed -i 's/__IMAGE_TAG__/validate/g' k8s/overlays/prod/kustomization.yaml
+          for env in test prod; do
+            echo "### ${env}"
+            kubectl kustomize "k8s/overlays/${env}" > "rendered-${env}.yaml"
+            docker run --rm -i ghcr.io/yannh/kubeconform:latest -strict -summary - < "rendered-${env}.yaml"
+          done
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-analysis-reports
+          path: |
+            semgrep-report.json
+            hadolint-report.txt
+            biome-report.txt
+            rendered-*.yaml
+          if-no-files-found: warn
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Static Analysis"
+            echo ""
+            echo "| 檢查 | 結果 | 擋上線 |"
+            echo "|---|---|---|"
+            echo "| Semgrep (ERROR ${{ steps.semgrep.outputs.errors || '?' }} / 全部 ${{ steps.semgrep.outputs.total || '?' }}) | ${{ steps.semgrep.outcome }} | ✅ |"
+            echo "| k8s manifests | ${{ steps.k8s.outcome }} | ✅ |"
+            echo "| Hadolint | ${{ steps.hadolint.outcome }} | 只出報告 |"
+            echo "| Biome | ${{ steps.biome.outcome }} | 只出報告 |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Enforce gate
+        if: steps.semgrep.outcome != 'success' || steps.k8s.outcome != 'success'
+        run: |
+          echo "Semgrep 有 ERROR 等級的問題，或 k8s manifest 驗證失敗，停止上線流程。"
+          exit 1
+
+  # ----------------------------------------------------------------
+  # 2. 單元測試 (GitHub 雲端 runner)
+  # ----------------------------------------------------------------
+  unit-test:
+    name: Unit Test (pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install test dependencies
+        run: python -m pip install -r tests/requirements.txt
+
+      # judge_core 執行學生程式前會 setuid 成 nobody，需要 root，所以用 sudo
+      - name: Run pytest
+        run: |
+          sudo -E env "PATH=$PATH" python -m pytest tests -v \
+            -p no:cacheprovider \
+            --junitxml=pytest-report.xml
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report
+          path: pytest-report.xml
+          if-no-files-found: warn
+
+  # ----------------------------------------------------------------
+  # 3. CodeQL (只出報告，結果在 Security → Code scanning)
+  # ----------------------------------------------------------------
+  codeql:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  # ----------------------------------------------------------------
+  # 4. FOSSA 授權與供應鏈掃描 (只出報告)
+  # ----------------------------------------------------------------
+  fossa:
+    name: FOSSA
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      FOSSA_API_KEY: ${{ secrets.FOSSA_API_KEY }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check FOSSA API key
+        id: key
+        run: |
+          if [ -z "${FOSSA_API_KEY:-}" ]; then
+            echo "尚未設定 FOSSA_API_KEY secret，略過 FOSSA 掃描。" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: FOSSA analyze
+        if: steps.key.outputs.present == 'true'
+        continue-on-error: true
+        uses: fossas/fossa-action@v1.9.0
+        with:
+          api-key: ${{ secrets.FOSSA_API_KEY }}
+
+  # ----------------------------------------------------------------
+  # 5. Build 三個 image 並推到 GHCR (GitHub 雲端 runner)
+  # ----------------------------------------------------------------
+  build:
+    name: Build ${{ matrix.service }}
+    needs: [static-analysis, unit-test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - service: backend
+            context: backend
+          - service: judge-worker
+            context: judge_worker
+          - service: frontend
+            context: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}:main
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+
+  # ----------------------------------------------------------------
+  # 6. 測試環境：image 掃描 + 部署到 k3s 臨時 namespace + smoke test + ZAP
+  #    (cicd-test VM 上的 self-hosted runner)
+  # ----------------------------------------------------------------
+  test-deploy:
+    name: Test on k3s (Grype + Smoke + ZAP)
+    needs: build
+    runs-on: [self-hosted, k3s-test]
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    env:
+      NS: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      TAG: ${{ github.sha }}
+      REG_USER: ${{ github.actor }}
+      REG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check tools
+        run: |
+          set -euo pipefail
+          kubectl version --client
+          kubectl get nodes
+          syft version | grep '^Version'
+          grype version | grep '^Version'
+          echo "Namespace: ${NS}"
+          echo "Image tag: ${TAG}"
+
+      - name: SBOM (Syft) + vulnerability scan (Grype)
+        id: grype
+        run: |
+          set -uo pipefail
+          export SYFT_REGISTRY_AUTH_AUTHORITY=ghcr.io
+          export SYFT_REGISTRY_AUTH_USERNAME="${REG_USER}"
+          export SYFT_REGISTRY_AUTH_PASSWORD="${REG_TOKEN}"
+          mkdir -p reports
+          status=0
+          for svc in backend judge-worker frontend; do
+            img="${IMAGE_PREFIX}/${svc}:${TAG}"
+            echo "==================== ${svc} ===================="
+            syft scan "registry:${img}" -o "spdx-json=reports/sbom-${svc}.spdx.json" || { status=1; continue; }
+            # 完整報告 (全部等級)
+            grype "sbom:reports/sbom-${svc}.spdx.json" -o table | tee "reports/grype-${svc}.txt"
+            grype "sbom:reports/sbom-${svc}.spdx.json" -o json --file "reports/grype-${svc}.json"
+            # Gate：只擋「已有修補版本」的 Critical 漏洞
+            if ! grype "sbom:reports/sbom-${svc}.spdx.json" --only-fixed --fail-on critical -o table > /dev/null; then
+              echo "❌ ${svc} 有已可修補的 Critical 漏洞"
+              status=1
+            fi
+          done
+          exit "${status}"
+
+      - name: Create namespace, secrets and config
+        run: |
+          set -euo pipefail
+          kubectl create namespace "${NS}"
+          kubectl label namespace "${NS}" purpose=ci
+
+          kubectl -n "${NS}" create secret docker-registry ghcr-pull \
+            --docker-server=ghcr.io \
+            --docker-username="${REG_USER}" \
+            --docker-password="${REG_TOKEN}"
+
+          # 測試環境一律使用假值，避免 ZAP 掃描時觸發真的 AI 呼叫或寄信
+          kubectl -n "${NS}" create secret generic pangolin-secrets \
+            --from-literal=DB_USER=root \
+            --from-literal=DB_PASSWORD="$(openssl rand -hex 16)" \
+            --from-literal=DB_NAME=db \
+            --from-literal=OPENAI_API_KEY=sk-ci-fake-key \
+            --from-literal=BACKUP_PASSWORD="$(openssl rand -hex 16)" \
+            --from-literal=SMTP_HOST=smtp.invalid \
+            --from-literal=SMTP_PORT=587 \
+            --from-literal=SMTP_USER=ci@example.com \
+            --from-literal=SMTP_PASSWORD=fake \
+            --from-literal=SMTP_FROM=ci@example.com \
+            --from-literal=SMTP_FROM_NAME=CI
+
+          kubectl -n "${NS}" create configmap db-init --from-file=db.sql=db_init/db.sql
+
+      - name: Deploy to test namespace
+        run: |
+          set -euo pipefail
+          sed -i "s/__NAMESPACE__/${NS}/; s/__IMAGE_TAG__/${TAG}/g" k8s/overlays/test/kustomization.yaml
+          kubectl apply -k k8s/overlays/test
+
+          kubectl -n "${NS}" rollout status statefulset/db --timeout=300s
+          for d in judge-worker backend frontend; do
+            kubectl -n "${NS}" rollout status "deployment/${d}" --timeout=900s
+          done
+          kubectl -n "${NS}" get pods -o wide
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          FRONT_IP="$(kubectl -n "${NS}" get svc frontend -o jsonpath='{.spec.clusterIP}')"
+          echo "frontend: http://${FRONT_IP}"
+
+          echo "--- 1. 首頁 ---"
+          for i in $(seq 1 30); do
+            curl -fsS "http://${FRONT_IP}/" -o /tmp/index-${NS}.html && break
+            echo "等待 frontend... ${i}"; sleep 5
+          done
+          grep -qi "<html" /tmp/index-${NS}.html
+          echo "✅ 首頁正常"
+
+          echo "--- 2. frontend → backend → db (排行榜 API) ---"
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /tmp/lb-${NS}.json -w '%{http_code}' "http://${FRONT_IP}/api/leaderboard" || true)"
+            [ "${code}" = "200" ] && break
+            echo "等待 backend... ${i} (HTTP ${code})"; sleep 5
+          done
+          [ "${code}" = "200" ]
+          jq -e '.rankings' /tmp/lb-${NS}.json > /dev/null
+          echo "✅ 排行榜 API 正常"
+
+          echo "--- 3. backend → judge-worker (編譯執行 C 程式) ---"
+          kubectl -n "${NS}" exec -i deploy/backend -- python - < tests/smoke/judge_check.py
+
+          echo "--- 4. 判題機網路隔離 (NetworkPolicy) ---"
+          kubectl -n "${NS}" exec -i deploy/judge-worker -- python - < tests/smoke/egress_check.py
+
+      - name: OWASP ZAP baseline (DAST)
+        id: zap
+        run: |
+          set -euo pipefail
+          ZAP_DIR="/tmp/zap-${NS}"
+          mkdir -p "${ZAP_DIR}" && chmod 777 "${ZAP_DIR}"
+          TARGET="http://frontend.${NS}.svc.cluster.local"
+
+          cat <<EOF | kubectl apply -f -
+          apiVersion: batch/v1
+          kind: Job
+          metadata:
+            name: zap-baseline
+            namespace: ${NS}
+          spec:
+            backoffLimit: 0
+            ttlSecondsAfterFinished: 600
+            template:
+              spec:
+                restartPolicy: Never
+                containers:
+                  - name: zap
+                    image: ghcr.io/zaproxy/zaproxy:stable
+                    command: ["/bin/bash", "-c"]
+                    args:
+                      - |
+                        zap-baseline.py -t "${TARGET}" -I \
+                          -J zap-report.json -r zap-report.html -w zap-report.md
+                        echo \$? > /zap/wrk/exit_code
+                    resources:
+                      requests: { cpu: 250m, memory: 1Gi }
+                      limits:   { cpu: "2", memory: 3Gi }
+                    volumeMounts:
+                      - name: wrk
+                        mountPath: /zap/wrk
+                volumes:
+                  - name: wrk
+                    hostPath:
+                      path: ${ZAP_DIR}
+                      type: Directory
+          EOF
+
+          kubectl -n "${NS}" wait --for=condition=complete job/zap-baseline --timeout=1200s || {
+            kubectl -n "${NS}" logs job/zap-baseline --tail=100 || true
+            echo "ZAP 沒有在時限內完成"; exit 1; }
+
+          kubectl -n "${NS}" logs job/zap-baseline | tee reports/zap-console.log
+          cp "${ZAP_DIR}"/zap-report.* reports/ 2>/dev/null || true
+
+          ZAP_EXIT="$(cat "${ZAP_DIR}/exit_code" 2>/dev/null || echo 3)"
+          FAIL_NEW="$( (grep -Eo 'FAIL-NEW: [0-9]+' reports/zap-console.log || true) | tail -1 | awk '{print $2}')"
+          WARN_NEW="$( (grep -Eo 'WARN-NEW: [0-9]+' reports/zap-console.log || true) | tail -1 | awk '{print $2}')"
+          echo "fail=${FAIL_NEW:-?}" >> "$GITHUB_OUTPUT"
+          echo "warn=${WARN_NEW:-?}" >> "$GITHUB_OUTPUT"
+          echo "ZAP exit=${ZAP_EXIT} FAIL-NEW=${FAIL_NEW:-?} WARN-NEW=${WARN_NEW:-?}"
+
+          # -I：WARN 只出報告；exit 1 = 有 FAIL，exit 3 = ZAP 本身出錯
+          if [ "${ZAP_EXIT}" != "0" ]; then
+            echo "❌ ZAP baseline 未通過 (exit ${ZAP_EXIT})"
+            exit 1
+          fi
+          echo "✅ ZAP baseline 通過"
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          kubectl -n "${NS}" get all -o wide || true
+          kubectl -n "${NS}" get events --sort-by=.lastTimestamp | tail -40 || true
+          for d in backend judge-worker frontend; do
+            echo "==================== logs: ${d} ===================="
+            kubectl -n "${NS}" logs "deploy/${d}" --all-containers --tail=80 || true
+          done
+          kubectl -n "${NS}" logs statefulset/db --tail=40 || true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-deploy-reports
+          path: reports/
+          if-no-files-found: warn
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Test on k3s"
+            echo ""
+            echo "| 項目 | 值 |"
+            echo "|---|---|"
+            echo "| Namespace | \`${NS}\` |"
+            echo "| Image tag | \`${TAG}\` |"
+            echo "| Grype (Critical gate) | ${{ steps.grype.outcome }} |"
+            echo "| ZAP FAIL-NEW / WARN-NEW | ${{ steps.zap.outputs.fail || '-' }} / ${{ steps.zap.outputs.warn || '-' }} |"
+            echo ""
+            echo "完整報告請下載 artifact：test-deploy-reports"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Cleanup test namespace
+        if: always()
+        run: |
+          kubectl delete namespace "${NS}" --ignore-not-found --wait=false || true
+          rm -rf "/tmp/zap-${NS}" /tmp/index-${NS}.html /tmp/lb-${NS}.json || true
+
+  # ----------------------------------------------------------------
+  # 7. 正式部署 (正式 VM 上的 self-hosted runner)
+  #    正式 VM 建好、runner 註冊好之後，到 repo 的
+  #    Settings → Secrets and variables → Actions → Variables
+  #    新增 PROD_DEPLOY_ENABLED = true 才會啟用
+  # ----------------------------------------------------------------
+  deploy-production:
+    name: Deploy to Production
+    needs: test-deploy
+    if: vars.PROD_DEPLOY_ENABLED == 'true'
+    runs-on: [self-hosted, k3s-prod]
+    environment: production
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    env:
+      NS: pangolin
+      TAG: ${{ github.sha }}
+      REG_USER: ${{ github.actor }}
+      REG_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create namespace, secrets and config
+        env:
+          PROD_DB_PASSWORD: ${{ secrets.PROD_DB_PASSWORD }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          PGADMIN_PASSWORD: ${{ secrets.PGADMIN_PASSWORD }}
+          SMTP_USER: ${{ vars.SMTP_USER || 'pancodeling@gmail.com' }}
+          PGADMIN_EMAIL: ${{ vars.PGADMIN_EMAIL || 'admin@pangolin.com' }}
+        run: |
+          set -euo pipefail
+          for v in PROD_DB_PASSWORD OPENAI_API_KEY BACKUP_PASSWORD SMTP_PASSWORD PGADMIN_PASSWORD; do
+            if [ -z "${!v:-}" ]; then echo "❌ 缺少 secret：${v}"; exit 1; fi
+          done
+
+          apply() { kubectl apply -f -; }
+          kubectl create namespace "${NS}" --dry-run=client -o yaml | apply
+
+          kubectl -n "${NS}" create secret docker-registry ghcr-pull \
+            --docker-server=ghcr.io \
+            --docker-username="${REG_USER}" \
+            --docker-password="${REG_TOKEN}" \
+            --dry-run=client -o yaml | apply
+
+          # 注意：DB_PASSWORD 只在資料庫第一次初始化時生效，之後不要更改 PROD_DB_PASSWORD
+          kubectl -n "${NS}" create secret generic pangolin-secrets \
+            --from-literal=DB_USER=root \
+            --from-literal=DB_PASSWORD="${PROD_DB_PASSWORD}" \
+            --from-literal=DB_NAME=db \
+            --from-literal=OPENAI_API_KEY="${OPENAI_API_KEY}" \
+            --from-literal=BACKUP_PASSWORD="${BACKUP_PASSWORD}" \
+            --from-literal=SMTP_HOST=smtp.gmail.com \
+            --from-literal=SMTP_PORT=587 \
+            --from-literal=SMTP_USER="${SMTP_USER}" \
+            --from-literal=SMTP_PASSWORD="${SMTP_PASSWORD}" \
+            --from-literal=SMTP_FROM="${SMTP_USER}" \
+            --from-literal=SMTP_FROM_NAME="穿山甲陪你學程式-驗證碼寄送" \
+            --dry-run=client -o yaml | apply
+
+          kubectl -n "${NS}" create secret generic pgadmin-secrets \
+            --from-literal=PGADMIN_DEFAULT_EMAIL="${PGADMIN_EMAIL}" \
+            --from-literal=PGADMIN_DEFAULT_PASSWORD="${PGADMIN_PASSWORD}" \
+            --dry-run=client -o yaml | apply
+
+          kubectl -n "${NS}" create configmap db-init --from-file=db.sql=db_init/db.sql \
+            --dry-run=client -o yaml | apply
+
+      - name: Deploy
+        run: |
+          set -euo pipefail
+          sed -i "s/__IMAGE_TAG__/${TAG}/g" k8s/overlays/prod/kustomization.yaml
+          kubectl apply -k k8s/overlays/prod
+          echo "DEPLOYED=true" >> "$GITHUB_ENV"
+
+          kubectl -n "${NS}" rollout status statefulset/db --timeout=300s
+          for d in judge-worker backend frontend pgadmin; do
+            kubectl -n "${NS}" rollout status "deployment/${d}" --timeout=900s
+          done
+          kubectl -n "${NS}" get pods -o wide
+
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          FRONT_IP="$(kubectl -n "${NS}" get svc frontend -o jsonpath='{.spec.clusterIP}')"
+          for i in $(seq 1 30); do
+            code="$(curl -s -o /dev/null -w '%{http_code}' "http://${FRONT_IP}/api/leaderboard" || true)"
+            [ "${code}" = "200" ] && break
+            echo "等待 backend... ${i} (HTTP ${code})"; sleep 5
+          done
+          [ "${code}" = "200" ]
+          curl -fsS "http://${FRONT_IP}/" | grep -qi "<html"
+          kubectl -n "${NS}" exec -i deploy/backend -- python - < tests/smoke/judge_check.py
+          kubectl -n "${NS}" exec -i deploy/judge-worker -- python - < tests/smoke/egress_check.py
+          echo "✅ 正式環境 smoke test 通過"
+
+      - name: Rollback on failure
+        if: failure() && env.DEPLOYED == 'true'
+        run: |
+          echo "部署或 smoke test 失敗，回滾到上一個版本"
+          for d in backend frontend judge-worker; do
+            kubectl -n "${NS}" rollout undo "deployment/${d}" || true
+          done
+          for d in backend frontend judge-worker; do
+            kubectl -n "${NS}" rollout status "deployment/${d}" --timeout=600s || true
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Production Deploy"
+            echo ""
+            echo "| 項目 | 值 |"
+            echo "|---|---|"
+            echo "| Namespace | \`${NS}\` |"
+            echo "| Image tag | \`${TAG}\` |"
+            echo "| Result | ${{ job.status }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
