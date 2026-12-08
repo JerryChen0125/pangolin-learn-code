@@ -14,4 +14,7 @@ RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
 COPY . .
 
 # 開啟內部的 5001 Port 供 backend 呼叫
+# 判題機需要 root：judge_core 會在執行學生程式前 setuid(65534) 降級成 nobody。
+# 網路隔離由 k8s NetworkPolicy 負責 (k8s/base/networkpolicy.yaml)。
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["uvicorn", "main1:app", "--host", "0.0.0.0", "--port", "5001"]

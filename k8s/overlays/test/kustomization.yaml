@@ -1,0 +1,28 @@
+# 測試環境 (cicd-test VM 上的 k3s)
+# __NAMESPACE__ 與 __IMAGE_TAG__ 由 workflow 在部署前用 sed 取代，請勿手動修改
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: __NAMESPACE__
+
+resources:
+  - ../../base
+
+configMapGenerator:
+  - name: pangolin-config
+    literals:
+      - COOKIE_SECURE=false
+      # 測試環境不下載 AI 模型 (RAG 會優雅地停用)，節省時間與頻寬
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+
+images:
+  - name: pangolin-backend
+    newName: ghcr.io/jerrychen0125/pangolin-learn-code/backend
+    newTag: __IMAGE_TAG__
+  - name: pangolin-judge-worker
+    newName: ghcr.io/jerrychen0125/pangolin-learn-code/judge-worker
+    newTag: __IMAGE_TAG__
+  - name: pangolin-frontend
+    newName: ghcr.io/jerrychen0125/pangolin-learn-code/frontend
+    newTag: __IMAGE_TAG__

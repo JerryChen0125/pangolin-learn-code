@@ -1,0 +1,19 @@
+# 共用設定：test 與 prod 兩個 overlay 都從這裡出發
+# 注意：以下資源由 workflow 在部署前建立，不放在 Git：
+#   - Secret  pangolin-secrets   (DB 帳密、OpenAI、SMTP、備份密碼)
+#   - Secret  ghcr-pull          (拉 GHCR image 用)
+#   - ConfigMap db-init          (db_init/db.sql)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: pangolin
+    includeSelectors: false
+
+resources:
+  - db.yaml
+  - judge-worker.yaml
+  - backend.yaml
+  - frontend.yaml
+  - networkpolicy.yaml

@@ -1,20 +1,34 @@
-#backend/Dockerfile
+# backend/Dockerfile
 FROM python:3.10-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
 # 設定工作目錄
 WORKDIR /app
 
-#  新增：安裝 PostgreSQL 用戶端工具 (提供 pg_dump 與 psql 指令)
+# 安裝 PostgreSQL 用戶端工具 (提供 pg_dump 與 psql 指令，給備份功能使用)
 RUN apt-get update && \
-    apt-get install -y postgresql-client && \
+    apt-get install -y --no-install-recommends postgresql-client && \
     rm -rf /var/lib/apt/lists/*
 
 # 先複製 requirements.txt 以利用 Docker 快取機制
 COPY requirements.txt .
-RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
+
+# 先從 PyTorch 官方 CPU 套件來源安裝 CPU 版 torch，
+# 避免 pip 從 PyPI 抓 CUDA 版 (會多出好幾 GB)。
+# 之後安裝 requirements.txt 時，torch==2.11.0 已被 2.11.0+cpu 滿足，不會重裝。
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cpu && \
+    pip install -r requirements.txt
 
 # 複製後端所有程式碼
 COPY . .
 
-# 預設啟動指令
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
+EXPOSE 5000
+
+# 正式/測試環境啟動指令 (本機開發的 --reload 改由 docker-compose.yml 的 command 指定)
+# 目前以 root 執行：docker-compose 的 hf_cache/備份 volume 與 k8s PVC 都以 root 掛載。
+# TODO: 之後可改成非 root 使用者並調整 HF_HOME 與 volume 權限。
+# nosemgrep: dockerfile.security.missing-user.missing-user
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]

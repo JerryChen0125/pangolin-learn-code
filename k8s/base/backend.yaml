@@ -1,0 +1,121 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: 5000
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-vdb          # ChromaDB 向量資料庫 (/app/pangolin_vdb)
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-knowledge    # 教材原始檔 (/knowledge)
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 5Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-backup       # 自動備份 (/app/backup)
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 10Gi } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backend-hf-cache     # HuggingFace 模型快取，避免每次重啟重新下載
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources: { requests: { storage: 10Gi } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  # PVC 是 ReadWriteOnce，更新時先停舊的再起新的
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      initContainers:
+        # 等資料庫可以連線再啟動，避免 backend 啟動時連不到 DB 而崩潰
+        - name: wait-for-db
+          image: postgres:15-alpine
+          command: ["sh", "-c", "until pg_isready -h db -p 5432; do echo waiting for db; sleep 2; done"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
+      containers:
+        - name: backend
+          image: pangolin-backend
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          envFrom:
+            - secretRef:
+                name: pangolin-secrets
+            - configMapRef:
+                name: pangolin-config
+          env:
+            - name: DATABASE_URL
+              value: postgresql://$(DB_USER):$(DB_PASSWORD)@db:5432/$(DB_NAME)
+            - name: JUDGE_URL
+              value: http://judge-worker:5001
+            - name: HF_HOME
+              value: /root/.cache/huggingface
+            - name: TZ
+              value: Asia/Taipei
+          # 載入 torch / chromadb 需要一點時間，給最多 5 分鐘啟動
+          startupProbe:
+            tcpSocket: { port: 5000 }
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket: { port: 5000 }
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket: { port: 5000 }
+            periodSeconds: 30
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits:   { cpu: "4", memory: 6Gi }
+          volumeMounts:
+            - { name: vdb,       mountPath: /app/pangolin_vdb }
+            - { name: knowledge, mountPath: /knowledge }
+            - { name: backup,    mountPath: /app/backup }
+            - { name: hf-cache,  mountPath: /root/.cache/huggingface }
+      volumes:
+        - name: vdb
+          persistentVolumeClaim: { claimName: backend-vdb }
+        - name: knowledge
+          persistentVolumeClaim: { claimName: backend-knowledge }
+        - name: backup
+          persistentVolumeClaim: { claimName: backend-backup }
+        - name: hf-cache
+          persistentVolumeClaim: { claimName: backend-hf-cache }

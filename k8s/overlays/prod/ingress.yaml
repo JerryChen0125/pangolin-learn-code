@@ -1,0 +1,18 @@
+# 對外入口：PVE 上的 Nginx (處理 HTTPS) → 正式 VM:80 (k3s Traefik) → frontend
+# 不限定 host，PVE Nginx 不論有沒有轉送 Host 標頭都能對應到
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pangolin
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
